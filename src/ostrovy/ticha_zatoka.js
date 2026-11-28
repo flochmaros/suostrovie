@@ -105,6 +105,7 @@ export const tichaZatoka = {
 export default {
   meno: 'Tichá zátoka', podnadpis: 'Pokojná lagúna', biom: 'palmovy', R: 140, ext: 300, H: 14, seed: 612,
   teleport: [-24, -55],
+  flase: [[J.JX + J.os(34) - 2.9, J.JZ + 34]],        // posledny list moreplavca - pri jeho tabore v jaskyni
 
   vyska(x, z) {
     const h = vyskaBezJaskyne(x, z);

@@ -77,14 +77,15 @@ function plazBod(o, uhol) {                // plaz ostrova v danom smere (vyska 
   return null;
 }
 // poradie flias na rucnych ostrovoch (index = index spravy v SPRAVY); kazdy ostrov ma v subore flase: [[x, z], ...]
-const FLASE_OSTROVY = ['domov', 'domov', 'sumivy_haj', 'zahrada', 'hlinisko', 'perlovy_atol', 'dzungla_predkov'];
+const FLASE_OSTROVY = ['domov', 'domov', 'sumivy_haj', 'zahrada', 'hlinisko', 'perlovy_atol', 'dzungla_predkov', 'ticha_zatoka'];
+const FLASE_POD_ZEMOU = new Set(['ticha_zatoka']);   // flasa v jaskyni: dno je pod hladinou mora, nezdvihat ju na 0
 function miestaFlias() {
   const pouzite = {};
   return FLASE_OSTROVY.map(id => {
     const o = MENOVANE_OSTROVY.find(o => o.id === id);
     if (!o) return null;
     const k = pouzite[id] = (pouzite[id] ?? -1) + 1, b = o.flase?.[k];
-    return b ? [o.x + b[0], o.z + b[1]] : plazBod(o, 0.9 + k * 2.7);
+    return b ? [o.x + b[0], o.z + b[1], FLASE_POD_ZEMOU.has(id)] : plazBod(o, 0.9 + k * 2.7);
   });
 }
 function miestaFliasNahodne() {             // povodne rozmiestnenie (nahodny svet)
@@ -265,8 +266,9 @@ export function initMajaky(s, c) {
   }
   mp.forEach((b, i) => {
     if (!b || precitane.has(i)) return;
-    const g = modelFlase(); g.position.set(b[0], Math.max(vyskaTerenu(b[0], b[1]), 0.05), b[1]); g.rotation.y = i * 1.9; scena.add(g);
-    flase.push({ i, x: b[0], z: b[1], g });
+    const g = modelFlase(); g.position.set(b[0], 0, b[1]); g.rotation.y = i * 1.9; scena.add(g);
+    flase.push({ i, x: b[0], z: b[1], g, min: b[2] ? -Infinity : 0.05 });
+    g.position.y = Math.max(vyskaTerenu(b[0], b[1]), flase.at(-1).min);
   });
   nepUdalosti.priFaze = (e, def) => ctx.oznam(`⚠ ${def.meno} zbesnel!`);
 }
@@ -314,7 +316,7 @@ export function aktualizujMajak(dt, t, { hrac, tma = 0, pesi = true }) {
   // flase
   let fl = null, fd = 2.4;
   for (const f of flase) {
-    f.g.position.y = Math.max(vyskaTerenu(f.x, f.z), 0.05) + Math.sin(t * 1.6 + f.i) * 0.015;
+    f.g.position.y = Math.max(vyskaTerenu(f.x, f.z), f.min) + (f.min < 0 ? 0.09 : 0) + Math.sin(t * 1.6 + f.i) * 0.015;
     const d = Math.hypot(f.x - hx, f.z - hz);
     if (d < fd && pesi && zivy) { fd = d; fl = f; }
   }

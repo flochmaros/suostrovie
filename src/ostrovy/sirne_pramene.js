@@ -14,6 +14,15 @@ for (let i = 0; i < PR_N; i++) {
   const u = (i + 0.5) / PR_N;
   JAZIERKA.push({ x: PR_A[0] + (PR_B[0] - PR_A[0]) * u, z: PR_A[1] + (PR_B[1] - PR_A[1]) * u, r: 8.5 - i * 0.5, L: PR_HORE - i * PR_KROK });
 }
+const HLADINA = 0.25;                       // hladina vody nad urovnou terasy L
+// kupel a kalenie (src/termal.js): x, y, z su LOKALNE suradnice ostrova; vrati jazierko alebo null.
+// okraj = 0: stojis vo vode (nohy pod hladinou); okraj > 0: stojis pri prameni (do `okraj` m od vody)
+export function vTermalnomPrameni(x, y, z, okraj = 0) {
+  return JAZIERKA.find(j => Math.hypot(x - j.x, z - j.z) < j.r - 0.8 + okraj
+    && y < j.L + HLADINA + (okraj ? 2 : -0.05) && y > j.L - 2) || null;
+}
+// hladiny vsetkych jazierok (lokalne) - odtial stupa para
+export const PRAMENE = JAZIERKA.map(j => ({ x: j.x, z: j.z, r: j.r - 0.8, y: j.L + HLADINA }));
 const SIRA = [-58, -22, 34];                // sirove pole: stred a polomer
 const UZ = [[-5, 35], [-45, 62], [-92, 98]];   // zelena uzlabina (lomena ciara k moru na JZ)
 
@@ -143,14 +152,30 @@ export default {
     const r = P.rng(SEED + 1), objekty = [], kolizie = [];
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), S = new THREE.Vector3(), V = new THREE.Vector3();
 
-    // --- hladiny teplych prameňov (tyrkysovo-mliecne, jemne svietia) ---
-    const hladiny = JAZIERKA.map(j => new THREE.CircleGeometry(j.r - 0.8, 20).rotateX(-Math.PI / 2).translate(j.x, j.L + 0.25, j.z));
-    objekty.push(new THREE.Mesh(mergeGeometries(hladiny), P.mat(0x9fe3da, { transparent: true, opacity: 0.85, roughness: 0.08,
-      emissive: 0x46bdb4, emissiveIntensity: 0.35 })));
+    // --- hladiny teplych prameňov (mliecne zelenkave, jemne svietia) s teplym okrovym lemom mineralov ---
+    // hladina vyssieho jazierka konci na hrane terasy (inak by visela nad nizsim jazierkom pod nim)
+    const dl = Math.hypot(PR_B[0] - PR_A[0], PR_B[1] - PR_A[1]), ax = (PR_B[0] - PR_A[0]) / dl, az = (PR_B[1] - PR_A[1]) / dl;
+    const orez = (geo, i) => {
+      if (i === PR_N - 1) return geo;
+      const j = PRAMENE[i], hrana = dl / PR_N - JAZIERKA[i + 1].r, p = geo.attributes.position;
+      for (let k = 0; k < p.count; k++) {
+        const von = (p.getX(k) - j.x) * ax + (p.getZ(k) - j.z) * az - hrana;
+        if (von > 0) p.setXYZ(k, p.getX(k) - ax * von, p.getY(k), p.getZ(k) - az * von);
+      }
+      return geo;
+    };
+    const hladiny = PRAMENE.map((j, i) => orez(new THREE.CircleGeometry(j.r, 28).rotateX(-Math.PI / 2).translate(j.x, j.y, j.z), i));
+    objekty.push(new THREE.Mesh(mergeGeometries(hladiny), P.mat(0x35a88c, { transparent: true, opacity: 0.82, roughness: 0.3,
+      emissive: 0x155c46, emissiveIntensity: 0.35, envMapIntensity: 0.35 })));
+    const lemy = PRAMENE.map((j, i) => orez(new THREE.RingGeometry(j.r - 0.45, j.r + 0.05, 32).rotateX(-Math.PI / 2).translate(j.x, j.y + 0.012, j.z), i));
+    objekty.push(new THREE.Mesh(mergeGeometries(lemy), P.mat(0xd8903c, { transparent: true, opacity: 0.8, depthWrite: false,
+      emissive: 0x8a5420, emissiveIntensity: 0.3 })));
 
-    // --- para nad prameňmi a nad sirovym polom ---
+    // hladiny kreslit ako prve z priehladnych veci, inak prekreslia paru (castice maju stred v pocitku sveta)
+    for (const m of objekty) m.renderOrder = -1;
+
+    // --- para nad sirovym polom (para nad prameňmi je zo zivych castic, src/termal.js) ---
     const para = [];
-    for (const j of JAZIERKA) for (let k = 0; k < 3; k++) para.push([j.x + (r() - 0.5) * j.r, j.L + 1.2 + k * 2.2, j.z + (r() - 0.5) * j.r, 1.6 + k * 0.9]);
     for (let k = 0; k < 7; k++) {
       const a = r() * 6.28, d = r() * SIRA[2] * 0.6, x = SIRA[0] + Math.cos(a) * d, z = SIRA[1] + Math.sin(a) * d, y = P.vyska(x, z);
       for (let l = 0; l < 3; l++) para.push([x + l * 0.8, y + 1 + l * 2, z - l * 0.4, 0.9 + l * 0.7]);

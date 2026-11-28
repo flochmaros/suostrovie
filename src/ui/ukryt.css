@@ -5,4 +5,5 @@
 #ukryt-hud #uk-mokry.mokry { color: #bfeaff; border-color: #5cc6e8; animation: uk-kvap 1.6s infinite; }
 #ukryt-hud #uk-strecha { color: var(--tyrkys); border-color: var(--tyrkys); }
 #ukryt-hud #uk-oddych { color: var(--zlata); border-color: var(--zlata); }
+#ukryt-hud #uk-pramen { color: #ffd9a8; border-color: #f0a860; }
 @keyframes uk-kvap { 50% { box-shadow: 0 0 0 2px rgba(92,198,232,.5); } }
