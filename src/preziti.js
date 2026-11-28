@@ -119,12 +119,13 @@ function umri(pricina) {
 
 // poskodenie od okolia (zralok, pad...). pricina: text/kod
 // vystroj (src/vystroj.js): prilba = -25 % poskodenia, plast = lava nepali, cizmy = +25 % v mociari (mociar nastavuje vystroj.js), amulet = dych (hrac.js)
-export const vystroj = { obrana: 0, plast: false, cizmy: false, amulet: false, mociar: false };   // obrana 0-1 = sucet kusov brnenia (src/vystroj.js)
+export const vystroj = { obrana: 0, odolnostLavy: 0, plast: false, cizmy: false, amulet: false, mociar: false };   // obrana 0-1 = sucet kusov brnenia (src/vystroj.js)
 export const cheat = { nesmrtelny: false };   // dev panel: ziadne poskodenie, hlad ani smad
 export function zran(n, pricina = 'zranenie') {
   if (stav.mrtvy || n <= 0 || cheat.nesmrtelny) return;
   if (vystroj.plast && pricina === 'lava') return;    // ohnivzdorny plast
   n *= 1 - vystroj.obrana;                              // nasadene brnenie
+  if (pricina === 'lava') n *= 1 - vystroj.odolnostLavy;   // cela zelezna sada
   stav.zdravie = clamp(stav.zdravie - n);
   blesk = Math.min(1, blesk + 0.4 + n / 40);
   if (stav.zdravie <= 0) umri(pricina);

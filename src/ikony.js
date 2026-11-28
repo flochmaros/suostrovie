@@ -7,6 +7,13 @@
 
 // vlastne tvary (v hre su veci, pre ktore game-icons nema vhodnu ikonu)
 const VLASTNE = {
+  // zelezne brnenie: kovana prilba s nosnikom, pancier, platove nohavice, cizmy
+  zel_prilba: '<path d="M80 300 Q84 66 256 56 Q428 66 432 300 L432 340 L372 340 L372 436 L304 392 L304 300 L282 300 L282 390 L230 390 L230 300 L208 300 L208 392 L140 436 L140 340 L80 340Z"/>',
+  zel_pancier: '<path d="M150 56 L206 56 Q256 126 306 56 L362 56 L470 130 L436 220 L388 196 L376 340 L136 340 L124 196 L76 220 L42 130Z"/>'
+    + '<path d="M140 362 H372 L378 404 H134Z"/><path d="M132 424 H380 L388 466 H124Z"/>',
+  zel_nohavice: '<path d="M116 48 H396 V108 H116Z"/><path d="M112 130 H246 L232 300 L112 300Z"/><path d="M266 130 H400 L400 300 L280 300Z"/>'
+    + '<path d="M112 322 H228 L214 468 H128Z"/><path d="M284 322 H400 L384 468 H298Z"/>',
+  zel_cizmy: '<path d="M100 56 H250 L250 106 H100Z"/><path d="M106 128 H246 L246 296 Q330 322 428 350 Q472 366 468 412 L106 412Z"/><path d="M94 434 H478 V470 H94Z"/>',
   // kovovy ingot (zelezna hruda)
   ingot: '<path d="M150 190 H362 L396 262 H116 Z"/><path d="M108 286 H404 L460 392 H52 Z"/>',
   // hojdacia siet medzi dvoma kolmi
