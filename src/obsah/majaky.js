@@ -5,6 +5,7 @@
 //   ostrov  - pravidlo vyberu: { minR: min. polomer ostrova, minH: min. vyska ostrova (sucho), bez: [biomy, ktore sa nehodia] };
 //             vyberie sa ostrov najblizsie k startu (okrem startoveho), ktory pravidlo splna
 //   potreby - [[predmet, pocet]] - co treba vlozit do majaka (E pri pate); posledny je srdce strazcu
+//   list    - (nepovinne) id spravy z obsah/spravy.js; flasa s nou lezi pri zrucanom majaku
 //   strazca - id nepriatela z obsah/nepriatelia.js (boss); spawne sa, ked hrac pride k majaku
 //   tlmenie - o kolko sa po zapaleni znizia vlny v pasme (nasobok, 0.4 = 40 % povodnych)
 export const MAJAKY = [
@@ -12,7 +13,7 @@ export const MAJAKY = [
     ostrov: { minR: 42, minH: 5, bez: ['plytcina', 'atol', 'mangrovy'] },
     potreby: [['drevo', 20], ['kamen', 15], ['vlakno', 10], ['srdce_strazcu_1', 1]],
     strazca: 'obrovsky_krab', tlmenie: 0.4 },
-  { pasmo: 2, meno: 'Maják v močiari', ostrovId: 'krokodili_mociar',
+  { pasmo: 2, meno: 'Maják v močiari', ostrovId: 'krokodili_mociar', list: 'list_mocariar',
     potreby: [['drevo', 30], ['zivica', 8], ['hlina', 10], ['srdce_strazcu_2', 1]], strazca: 'obrovsky_krokodil', tlmenie: 0.4 },
   { pasmo: 3, meno: 'Maják Ohnivej hory', ostrovId: 'ohniva_hora',
     potreby: [['obsidian', 20], ['kamen', 20], ['sira', 10], ['srdce_strazcu_3', 1]], strazca: 'lavovy_obr', tlmenie: 0.4 },

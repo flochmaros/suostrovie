@@ -3,6 +3,7 @@
 // 3 Záhrada strážcov, 4 Hlinisko, 5 Perlový atol). Listy vedu hraca ostrov po ostrove (SUOSTROVIE.md). Text moze obsahovat:
 //   {{smer1}} {{vzd1}} - svetova strana a vzdialenost prveho majaka od startu (dosadi majak.js)
 // odhal: cislo pasma, ktorého maják sa po precitani objavi na mape
+// id + odhalOstrov: list pri zrucanom majaku (majaky.js, pole `list`); po precitani sa okolie ostrova odkryje na mape ako z utrzku
 export const SPRAVY = [
   { nadpis: 'Prvý list', text: 'Tretí deň na pustom ostrove. Loď sa rozbila o útesy a ja som prežil len vďaka sudu a kúsku šťastia. Nazbieraj drevo a kamene, vyrob si sekeru a zapáľ oheň – noci tu bývajú dlhé a plné klepetiek. Na tomto ostrove rastú len palmy a kríky. Bambus som videl až na kopcovitom ostrove na severovýchode – odtiaľ šumí aj cez more. Bez bambusu nepostavíš lodenicu.' },
   { nadpis: 'O majákoch', text: 'Starí ľudia hovorili, že v každom pásme súostrovia svietil jeden maják. Svetlo krotilo búrky – kým horelo, more bolo milosrdné. Strážcovia majákov si okolité ostrovy rozdelili: na juhozápade mali ovocnú záhradu pod horou s vodopádom, na juhu kopali červenú hlinu na pece. Ak chceš prežiť, nauč sa plávať od ostrova k ostrovu.' },
@@ -10,4 +11,5 @@ export const SPRAVY = [
   { nadpis: 'Strážca', text: 'Pri majáku som sa neodvážil prísť bližšie. Žije tam obrovský krab, veľký ako chata. Klepetom udiera ako kladivo, ale pred každým úderom sa zdvihne – vtedy uhni! Keď dupne, zem sa trasie okolo neho, vtedy treba odskočiť ďalej. Najedz sa tu v záhrade dosýta – mangá, banány a ananásy nikde inde nerastú. Jeho srdce je jediné, čo dokáže zažať lampu.' },
   { nadpis: 'Oprava', text: 'Na opravu majáka treba 20 kusov dreva, 15 kameňov a 10 zväzkov vlákna, nad to srdce strážcu. Všetko treba vložiť priamo pri päte veže (E). Strážcovia tu v hlinisku kopali hlinu na pece – bez nej kamennú pec nepostavíš a ani trup kanoe neutesníš. Keď lampa zažne, more v tomto pásme sa upokojí.' },
   { nadpis: 'Za obzorom', text: 'Tu v lagúne leží moja loď. Mušle z tohto atolu sú tvrdé ako kameň – na sekeru aj na rýchle lode. Ak sa ti podarí zažať prvý maják, dívaj sa na západ a sever za hranicu domovských ostrovov. Tam sú mangrovové močiare a džungľa predkov, kde stromy ronia živicu. V kanáloch číha obrovský krokodíl. Sopky, ktoré dymia ďaleko na východe, si nechaj na neskôr. Zabudni na kanoe s jednou plachtou – budeš potrebovať lepšiu loď.' },
+  { id: 'list_mocariar', nadpis: 'Maják padol', odhalOstrov: 'dzungla_predkov', text: 'Maják padol. Trámy drží pokope len živica z gumovníkov a tie rastú na severovýchode, v džungli predkov. Bez nej vežu neopravíš. Cestu k džungli som ti zakreslil do mapy.' },
 ];

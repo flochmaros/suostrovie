@@ -33,11 +33,11 @@ export const KAPITOLY = [
   ] },
   { id: 'k2', meno: 'Močiare predkov', popis: 'Maják svieti a more je pokojnejšie. Na západe a severe ležia mangrovové močiare a džungľa so starými ruinami.', ulohy: [
     { id: 'k2_pasmo', text: 'Doplávaj do pásma Mangrovové močiare (cca 1200 m od štartu, na západ alebo sever)', typ: 'pasmo', ciel: 2, pocet: 1, odmena: [['vlakno', 6]] },
-    { id: 'k2_zivica', text: 'V Džungli predkov (sever) získaj 5 kusov živice z gumovníkov', typ: 'mat', ciel: 'zivica', pocet: 5, odmena: [['kamen', 6]] },
+    { id: 'k2_majak', text: 'Nájdi druhý maják v Krokodílom močiari (západ; priplávaj do 30 m od neho)', typ: 'majak_blizko', ciel: 2, pocet: 1, odmena: [['banan', 4]] },
+    { id: 'k2_zivica', text: 'Získaj živicu z gumovníka v Džungli predkov (5 kusov; stopa je v liste pri zrúcanom majáku)', typ: 'mat', ciel: 'zivica', pocet: 5, odmena: [['kamen', 6]] },
     { id: 'k2_hlina', text: 'Na Hlinisku (juh domovských ostrovov) vykop 6 hliny', typ: 'mat', ciel: 'hlina', pocet: 6, odmena: [['kamen', 4]] },
     { id: 'k2_pec', text: 'Postav kamennú pec z kameňa a hliny (stavebné menu B)', typ: 'postav', ciel: 'kamenna_pec', pocet: 1, odmena: [['drevo', 10]] },
     { id: 'k2_upec', text: 'Upeč na ohni ďalšie 2 jedlá', typ: 'upec', pocet: 3, odmena: [['vlakno', 8]] },
-    { id: 'k2_majak', text: 'Nájdi druhý maják v Krokodílom močiari (západ; priplávaj do 30 m od neho)', typ: 'majak_blizko', ciel: 2, pocet: 1, odmena: [['banan', 4]] },
     { id: 'k2_krokodil', text: 'Poraz Prastarého krokodíla – strážcu majáka (pred jeho výpadom uhni do strany)', typ: 'zabi', ciel: 'obrovsky_krokodil', pocet: 1, odmena: [['vlakno', 6], ['drevo', 6]] },
     { id: 'k2_zapal', text: 'Zapáľ druhý maják (E pri päte: 30 dreva, 8 živice, 10 hliny a srdce strážcu)', typ: 'majak', ciel: 2, pocet: 1, odmena: [['vlakno', 8], ['kamen', 8]] },
   ] },
