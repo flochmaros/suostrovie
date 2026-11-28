@@ -7,7 +7,7 @@ import * as J from './ticha_zatoka_jaskyna.js';
 import { pamiatkyZatoky, MIESTA } from './ticha_zatoka_modely.js';
 import * as L from './ticha_zatoka_les.js';
 
-export const STRED = [1650, 1560];      // poloha vo svete (pasmo 2, juhovychod, bokom od trasy)
+export const STRED = [2330, 2370];      // poloha vo svete (pasmo 3, juhovychod, bokom od trasy)
 const LAGUNA = [-34, -16], LA = 40, LB = 30;
 const OS = [35, 15, 165, 135];            // elipsa ostrova: stred x, z, polosi (2.5x plocha oproti 1. verzii)
 const CHATKA = MIESTA.chatka, SIET = MIESTA.siet;

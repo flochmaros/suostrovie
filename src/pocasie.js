@@ -399,18 +399,18 @@ export function aktualizujPocasie(dt, cas, stred) {
   MLHA.far = 1300 * (1 - 0.55 * mokro) * (1 - 0.2 * noc);
   const hustaTma = tma * (1 - 0.7 * jas);                       // cim tmavsie, tym blizsie sa dialka straca v tme
   MLHA.near *= 1 - 0.8 * hustaTma; MLHA.far *= 1 - 0.4 * hustaTma;
-  // atmosfera podla pasma (plynule): 2 oranzovy opar, 3 zelenkava hustejsia hmla, 4 sivsie, 5 hustá biela hmla
+  // atmosfera podla pasma (plynule): 2 zelenkava hustejsia hmla, 3 oranzovy opar, 4 sivsie, 5 hustá biela hmla
   if (stred) {
     const pf = pasmoPlynule(stred.x, stred.z), w = i => Math.max(0, 1 - Math.abs(pf - i));   // vaha pasma i (1..5)
     const svetlo = lerp(0.35 + 0.65 * den2, 0.01 + 0.07 * mm, noc);   // v noci nech tinty nesvietia
-    FARBA_HMLY.lerp(PAS_T2.set(1.0, 0.62, 0.38).multiplyScalar(svetlo), 0.35 * w(2));
-    FARBA_HMLY.lerp(PAS_T3.set(0.42, 0.62, 0.38).multiplyScalar(svetlo), 0.45 * w(3));
+    FARBA_HMLY.lerp(PAS_T2.set(0.42, 0.62, 0.38).multiplyScalar(svetlo), 0.45 * w(2));
+    FARBA_HMLY.lerp(PAS_T3.set(1.0, 0.62, 0.38).multiplyScalar(svetlo), 0.35 * w(3));
     FARBA_HMLY.lerp(PAS_T4.set(0.52, 0.56, 0.62).multiplyScalar(svetlo), 0.5 * w(4));
     FARBA_HMLY.lerp(PAS_T5.set(0.9, 0.93, 0.96).multiplyScalar(lerp(0.25 + 0.75 * den2, 0.015 + 0.09 * mm, noc)), 0.75 * w(5));
-    const hustota = 1 + 0.25 * w(2) + 0.55 * w(3) + 0.35 * w(4) + 1.6 * w(5);   // vacsie = hustejsia hmla
+    const hustota = 1 + 0.55 * w(2) + 0.25 * w(3) + 0.35 * w(4) + 1.6 * w(5);   // vacsie = hustejsia hmla
     MLHA.near /= hustota; MLHA.far /= hustota;
     pasmoVietor = 0.18 * w(4) + 0.08 * w(3);
-    pasmoPopol = w(2);
+    pasmoPopol = w(3);
   }
   POD_VODOU.set(0x0d5468).multiplyScalar(lerp(0.1 + 0.9 * clamp01(den2 * (1 - 0.35 * cover)), 0.012 + 0.06 * mm + 0.08 * jas, noc));
 

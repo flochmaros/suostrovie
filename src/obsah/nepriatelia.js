@@ -24,26 +24,26 @@ export const NEPRIATELIA = {
   nocny_krab: { meno: 'Nočný krab', zdravie: 3, rychlost: [0.6, 2.4, 3.4], zbadaj: 9, utok: 1.1, napriah: 0.5, oddych: 1.1,
     dmg: 6, knock: 7, utek: 0, pasmo: 1, noc: true, biom: null, max: 5, bar: [0.8, 0.12], vyska: 0.75,
     loot: [['krab', 1, 2, 1], ['musla', 1, 1, 0.3]] },
-  lavovy_jaster: { meno: 'Lávový jašter', zdravie: 20, rychlost: [0.9, 2.6, 4.0], zbadaj: 14, utok: 2.0, napriah: 0.65, oddych: 1.3,
-    dmg: 18, knock: 10, utek: 0.2, pasmo: 2, noc: false, biom: 'sopecny', max: 3, bar: [1.3, 0.16], vyska: 1.2,
+  lavovy_jaster: { meno: 'Lávový jašter', zdravie: 26, rychlost: [0.9, 2.6, 4.0], zbadaj: 14, utok: 2.0, napriah: 0.65, oddych: 1.3,
+    dmg: 22, knock: 10, utek: 0.2, pasmo: 3, noc: false, biom: 'sopecny', max: 3, bar: [1.3, 0.16], vyska: 1.2,
     loot: [['jasterie_supiny', 2, 3, 1], ['sira', 1, 2, 0.5]] },
   obrovsky_krab: { meno: 'Obrovský krab', zdravie: 60, rychlost: [0.4, 1.4, 2.2], zbadaj: 24, utok: 3.6, napriah: 1.0, oddych: 1.7,
     dmg: 22, knock: 12, utek: 0, pasmo: 1, noc: false, biom: null, max: 1, bar: [3, 0.3], vyska: 2.6,
     boss: true, scale: 3.6, polomer: 1.2, dupot: { dosah: 6.5, napriah: 1.8, dmg: 28, knock: 16 }, fazaHp: 0.5,
     loot: [['srdce_strazcu_1', 1, 1, 1], ['nacrt', 1, 1, 1], ['krabi_pancier', 2, 2, 1], ['obrie_klepeto', 1, 1, 1], ['krab', 3, 4, 1], ['musla', 2, 3, 1]] },
   // ===== strazcovia majakov 2-5: velki a tazki (hrac ma 100 zivotov, ich uder berie tretinu) =====
-  lavovy_obr: { meno: 'Pradávny lávový jašter', zdravie: 170, rychlost: [0.5, 2.0, 3.6], zbadaj: 32, utok: 3.5, predok: 4.5, napriah: 0.9, oddych: 1.3,
-    dmg: 30, knock: 14, utek: 0, pasmo: 2, noc: false, biom: null, max: 1, bar: [3, 0.3], vyska: 4.5,
+  lavovy_obr: { meno: 'Pradávny lávový jašter', zdravie: 230, rychlost: [0.5, 2.0, 3.6], zbadaj: 32, utok: 3.5, predok: 4.5, napriah: 0.9, oddych: 1.3,
+    dmg: 34, knock: 14, utek: 0, pasmo: 3, noc: false, biom: null, max: 1, bar: [3, 0.3], vyska: 4.5,
     boss: true, scale: 4.2, polomer: 2.4, farba: 0xff6a20, ohnivzdorny: true, fazaHp: 0.5,
-    dupot: { dosah: 8, napriah: 1.6, dmg: 34, knock: 18 },
-    vrh: { dosah: 32, min: 7, napriah: 1.2, sanca: 0.35, dmg: 26, r: 2.8, pocet: 1, pocet2: 3, druh: 'lava' },
-    loot: [['srdce_strazcu_2', 1, 1, 1], ['nacrt', 1, 1, 1], ['lavova_supina', 3, 3, 1], ['zerave_jadro', 1, 1, 1], ['obsidian', 3, 5, 1], ['sira', 2, 3, 1]] },
-  obrovsky_krokodil: { meno: 'Prastarý krokodíl', zdravie: 230, rychlost: [0.4, 1.8, 3.0], zbadaj: 32, utok: 3.5, predok: 7, napriah: 0.8, oddych: 1.5,
-    dmg: 34, knock: 14, utek: 0, pasmo: 3, noc: false, biom: null, max: 1, bar: [3, 0.3], vyska: 3,
+    dupot: { dosah: 8, napriah: 1.6, dmg: 38, knock: 18 },
+    vrh: { dosah: 32, min: 7, napriah: 1.2, sanca: 0.35, dmg: 30, r: 2.8, pocet: 1, pocet2: 3, druh: 'lava' },
+    loot: [['srdce_strazcu_3', 1, 1, 1], ['nacrt', 1, 1, 1], ['lavova_supina', 3, 3, 1], ['zerave_jadro', 1, 1, 1], ['obsidian', 3, 5, 1], ['sira', 2, 3, 1]] },
+  obrovsky_krokodil: { meno: 'Prastarý krokodíl', zdravie: 170, rychlost: [0.4, 1.8, 3.0], zbadaj: 32, utok: 3.5, predok: 7, napriah: 0.8, oddych: 1.5,
+    dmg: 28, knock: 14, utek: 0, pasmo: 2, noc: false, biom: null, max: 1, bar: [3, 0.3], vyska: 3,
     boss: true, scale: 4, polomer: 2.4, farba: 0x9ab060, fazaHp: 0.5,
-    dupot: { dosah: 9, napriah: 1.4, dmg: 28, knock: 20 },
-    vypad: { dosah: 24, napriah: 1.1, cas: 0.8, rychlost: 19, dmg: 40, knock: 22, sanca: 0.45 },
-    loot: [['srdce_strazcu_3', 1, 1, 1], ['nacrt', 1, 1, 1], ['krokodili_zub', 4, 4, 1], ['krokodilia_koza', 2, 2, 1]] },
+    dupot: { dosah: 9, napriah: 1.4, dmg: 24, knock: 18 },
+    vypad: { dosah: 24, napriah: 1.1, cas: 0.8, rychlost: 19, dmg: 32, knock: 20, sanca: 0.4 },
+    loot: [['srdce_strazcu_2', 1, 1, 1], ['nacrt', 1, 1, 1], ['krokodili_zub', 4, 4, 1], ['krokodilia_koza', 2, 2, 1]] },
   kraken: { meno: 'Kraken', zdravie: 270, rychlost: [0, 0, 0], zbadaj: 42, utok: 9, napriah: 1.0, oddych: 1.2,
     dmg: 32, knock: 16, utek: 0, pasmo: 4, noc: false, biom: null, max: 1, bar: [3, 0.3], vyska: 6,
     boss: true, scale: 3, polomer: 3.6, farba: 0xb070a0, staticky: true, voda: true, fazaHp: 0.5,
@@ -74,8 +74,8 @@ predmet('obrie_klepeto', { meno: 'Obrie klepeto', kopa: 5, ikona: ik('crab', '#d
 // ---- srdcia strazcov 2-5 (patria do lampy majaka v danom pasme) ----
 const srdce = (n, meno, hex, kde) => predmet(`srdce_strazcu_${n}`, { meno: 'Srdce strážcu', kopa: 1, ikona: ik('hearts', '#' + hex.toString(16).padStart(6, '0')), popis: `Srdce, ktoré vypadlo z ${meno}. Patrí do lampy majáka ${kde}.`,
   model: [new THREE.IcosahedronGeometry(0.16, 1).translate(0, 0.16, 0), new THREE.MeshStandardMaterial({ color: hex, roughness: 0.4, emissive: hex, emissiveIntensity: 0.9 })] });
-srdce(2, 'Pradávneho lávového jaštera', 0xff7020, 'Sopečných ostrovov');
-srdce(3, 'Prastarého krokodíla', 0x7ac040, 'v močiaroch');
+srdce(2, 'Prastarého krokodíla', 0x7ac040, 'v močiaroch');
+srdce(3, 'Pradávneho lávového jaštera', 0xff7020, 'Sopečných ostrovov');
 srdce(4, 'Krakena', 0xb050e0, 'na Búrkových útesoch');
 srdce(5, 'Kamenného golema', 0x40d8ff, 'v Hmlistých ostrovoch');
 

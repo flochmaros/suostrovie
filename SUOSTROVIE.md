@@ -11,12 +11,16 @@ kde stojí prvý maják a kde stroskotala jeho loď. Každý ostrov teda **exist
 
 ## Mapa (stred štartu = 260, 260; sever = −z)
 ```
-                       Džungľa predkov (P3, ďaleko na S)
-          Perlový atol (SZ)        Šumivý háj (SV)
-                   Ostrov Stroskotanca (štart)      Strážna skala (V, maják 1)        Ohnivá hora (P2, V)
-          Záhrada strážcov (JZ)      Hlinisko (J)
- Krokodílí močiar (P3, Z)                       Sírne pramene (P2, J)          Tichá zátoka (P2, JV, bokom)
+                       Džungľa predkov (P2, S)
+              Perlový atol (SZ)        Šumivý háj (SV)                              Ohnivá hora (P3, V, maják 3)
+ Krokodílí močiar      Ostrov Stroskotanca (štart)      Strážna skala (V, maják 1)
+ (P2, Z, maják 2)    Záhrada strážcov (JZ)      Hlinisko (J)                       Sírne pramene (P3, V)
+
+                                                                          Tichá zátoka (P3, JV, bokom)
 ```
+
+Pásma (vzdialenosť od štartu, hranice zvlnené ±12 %): **1** Domovské ostrovy do 1200 m · **2** Mangrovové močiare 1200–2400 m ·
+**3** Sopečné ostrovy 2400–3800 m. Horor (Tichá zátoka) prichádza až v 3. pásme.
 
 | # | Ostrov | Pásmo | Veľkosť | Len tu (výhradná surovina) | Ďalej | Príbeh / účel |
 |---|---|---|---|---|---|---|
@@ -26,11 +30,11 @@ kde stojí prvý maják a kde stroskotala jeho loď. Každý ostrov teda **exist
 | 4 | **Hlinisko** | 1 | malý, plochý | **hlina, trstina** | akácie, taro, aloe | hlinené jamy a pec strážcov |
 | 5 | **Strážna skala** | 1 | malý, vysoké útesy | veľa kameňa | aloe, prílivové jazierka | **maják 1** + Obrovský krab |
 | 6 | **Perlový atol** | 1 | veľký prstenec | **mušle** (veľa) | palmy, koraly v lagúne | vrak moreplavcovej lode, poklad |
-| 7 | **Ohnivá hora** | 2 | veľmi veľký | **obsidián** | lávové jaštery | sopka, (maják 2 neskôr) |
-| 8 | **Sírne pramene** | 2 | stredný | **síra** | čadičové stĺpy, teplé pramene | |
-| 9 | **Krokodílí močiar** | 3 | veľký, rozliaty | mangrovy | trstina, taro | kanály, (krokodíl neskôr) |
-| 10 | **Džungľa predkov** | 3 | veľký | **živica** (gumovník) | obrie stromy, liany | ruiny predkov |
-| 11 | **Tichá zátoka** | 2 | stredný, lagúna + útes | – (žiadna výhradná) | palmy, kokosy, bobule, kvety | cez deň najmilší ostrovček, v noci horor: pri nočnom odlive sa otvorí jaskyňa (`PLAN_HOROR.md`) |
+| 7 | **Krokodílí močiar** | 2 | veľký, rozliaty | mangrovy | trstina, taro | kanály, **maják 2** + Prastarý krokodíl |
+| 8 | **Džungľa predkov** | 2 | veľký | **živica** (gumovník) | obrie stromy, liany | ruiny predkov |
+| 9 | **Ohnivá hora** | 3 | veľmi veľký | **obsidián** | lávové jaštery | sopka, **maják 3** + Pradávny lávový jašter |
+| 10 | **Sírne pramene** | 3 | stredný | **síra** | čadičové stĺpy, teplé pramene | blízko Ohnivej hory |
+| 11 | **Tichá zátoka** | 3 | stredný, lagúna + útes | – (žiadna výhradná) | palmy, kokosy, bobule, kvety | cez deň najmilší ostrovček, v noci horor: pri nočnom odlive sa otvorí jaskyňa (`PLAN_HOROR.md`) |
 
 ## Postup hráča (prečo plávať ďalej)
 1. Štart: sekera, oheň, kanoe I (drevo, listy, vlákno).
@@ -38,8 +42,15 @@ kde stojí prvý maják a kde stroskotala jeho loď. Každý ostrov teda **exist
 3. **Jedlo** pestrejšie v Záhrade (mango, banány, ananás).
 4. **Hlina** z Hliniska → kamenná pec, utesnenie trupu (kanoe III).
 5. **Mušle** z atolu → lastúrová sekera, rýchle lode.
-6. Strážna skala → maják 1 → more sa upokojí → pásmo 2: **obsidián** a **síra**.
-7. Pásmo 3: **živica** (kanoe IV – dvojtrup), mangrovy.
+6. Strážna skala → maják 1 → more sa upokojí → pásmo 2 (močiare).
+7. Pásmo 2: **živica** z Džungle predkov (kamenná dielňa, kanoe IV – dvojtrup), mangrovy, Krokodílí močiar → maják 2 (krokodíl: harpúna, kožené čižmy).
+8. Pásmo 3: **obsidián** a **síra** (sopky), lávové jaštery, Ohnivá hora → maják 3 (žeravý meč, šupinová zbroj, ohňovzdorný plášť).
+
+**Plánovaný kov** (pridávajú ho ďalšie kroky):
+1. P2: **močiarna železná ruda** v Krokodílom močiari – dá sa vykopať, ale ešte sa nedá roztaviť.
+2. P3: **lávová taviaca pec** na Ohnivej hore → **železná hruda**.
+3. Z hrudy **nástroje na výhni**.
+4. **Kalenie** nástrojov v Sírnych prameňoch.
 
 ## Technika
 - Každý ostrov = jeden súbor `src/ostrovy/<id>.js` (tvar terénu, farby, zóny vegetácie, predmety, pamiatky).
