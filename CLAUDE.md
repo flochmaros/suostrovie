@@ -51,7 +51,7 @@ Vlastná 3D hra v prehliadači (PC): **open world tropické súostrovie** – ne
 | `src/hrac.js` | postava s kĺbmi, procedurálne animácie, pohyb, kolízie, potápanie, úder |
 | `src/kamera.js` | kamera tretej osoby (rýchla, kolízia s terénom) |
 | `src/ohen.js` | táborák: položenie, palivo/pahreba, plamene+dym+svetlo, pečenie (`PECENIE` v `obsah/jedlo.js`), praskanie |
-| `src/lavova_pec.js` | **železo**: pec predkov na Ohnivej hore (zrúcanina → oprava `OPRAVA` → zapálenie žeravým jadrom/mečom), stanica pre `zelezna_hruda`, značka na mape; ruda len na Krokodílom močiari |
+| `src/dielna.js`, `src/dielna_model.js`, `src/obsah/dielna.js` | **železo**: Kováčska dielňa predkov na JZ svahu Ohnivej hory (terasy v teréne: `DIELNA` v `ostrovy/ohniva_hora.js`, model `modely/dielna/dielna.glb` z `nastroje/blender/dielna.py`, fallback kódom, animovaná láva). Oprava po častiach (stavidlo + žeravé jadro/meč, kotol, formy, kovadlina), tavba klávesou E: ruda → stavidlo → forma (Q) → liatie → korýtko → buchar. Železné nástroje sa nerobia na podložke; ruda len na Krokodílom močiari; konzola `hra.dielna()` |
 | `src/termal.js` | Sírne pramene: kúpeľ (suší, lieči), kalenie predmetov s `kalitelny: true` (E pri prameni → `kaleny`, výdrž ×1,5) |
 | `src/jaskyna_poklad.js` | truhlica s pokladom v jaskyni Tichej zátoky (jednorazová) |
 | `src/kanoe.js` | lode: `DRUHY` (kanoe 4 úrovne `STATY`, pretekárske, barža, katamaran), sklad, vylepšenia, fyzika, plachta + vietor, brázda; voda v lodi + trup (`VODA`, `maxTrup`, V = vylievať, G = oprava), potopenie → sudy s nákladom (`vypustNaklad` v more.js); `stat.maska` = voda pod palubou (ocean.js) |

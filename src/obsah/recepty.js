@@ -61,9 +61,4 @@ recept({ id: 'kozene_cizmy', stanica: 'zbrojnica', skupina: 'Výstroj', vysledok
 recept({ id: 'amulet_hlbin', stanica: 'ponk', skupina: 'Výstroj', vysledok: ['amulet_hlbin', 1], podmienka: malTrofej('atrament'), suroviny: [['atrament', 1], ['perla', 1], ['vlakno', 1]] });
 recept({ id: 'kompas_hmly', stanica: 'ponk', skupina: 'Výstroj', vysledok: ['kompas_hmly', 1], podmienka: malTrofej('kamenne_jadro'), suroviny: [['kamenne_jadro', 1], ['kamen', 3], ['zivica', 1]] });
 
-// zelezo: ruda z Krokodilieho mociara sa tavi len v lavovej peci na Ohnivej hore, nastroje sa kuju na vyhni
-recept({ id: 'zelezna_hruda', kluc: 'zelezna_ruda', stanica: 'lavova_pec', skupina: N, vysledok: ['zelezna_hruda', 1], suroviny: [['zelezna_ruda', 2], ['drevo', 1]] });
-recept({ id: 'zelezna_sekera', kluc: 'zelezna_hruda', stanica: 'vyhen', skupina: N, vysledok: ['zelezna_sekera', 1], suroviny: [['palica', 1], ['zelezna_hruda', 3], ['vlakno', 2]] });
-recept({ id: 'zelezny_krompac', kluc: 'zelezna_hruda', stanica: 'vyhen', skupina: N, vysledok: ['zelezny_krompac', 1], suroviny: [['palica', 2], ['zelezna_hruda', 3], ['vlakno', 2]] });
-recept({ id: 'zelezny_noz', kluc: 'zelezna_hruda', stanica: 'vyhen', skupina: N, vysledok: ['zelezny_noz', 1], suroviny: [['palica', 1], ['zelezna_hruda', 2], ['vlakno', 1]] });
-recept({ id: 'zelezny_mec', objav: true, kluc: 'zelezna_hruda', stanica: 'vyhen', skupina: N, vysledok: ['zelezny_mec', 1], suroviny: [['drevo', 1], ['zelezna_hruda', 5], ['vlakno', 3]] });
+// zelezo nema recepty na podlozke: tavi, odlieva a kuje sa len v Dielni predkov na Ohnivej hore (src/dielna.js, obsah/dielna.js)

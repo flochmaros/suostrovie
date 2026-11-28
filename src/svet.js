@@ -434,7 +434,10 @@ function postavTeren(o) {
   const geo = new THREE.PlaneGeometry(o.ext * 2, o.ext * 2, seg, seg).rotateX(-Math.PI / 2);
   geo.deleteAttribute('uv');
   const poz = geo.attributes.position;
-  for (let i = 0; i < poz.count; i++) poz.setY(i, vyskaOstrova(o, o.x + poz.getX(i), o.z + poz.getZ(i)));
+  for (let i = 0; i < poz.count; i++) {
+    const y = vyskaOstrova(o, o.x + poz.getX(i), o.z + poz.getZ(i));
+    poz.setY(i, o.vyskaSiete ? o.vyskaSiete(poz.getX(i), poz.getZ(i), y, P_ZAKLAD) : y);   // napr. dielna predkov: siet pod murivom
+  }
   geo.computeVertexNormals();
 
   // color = trava/hora, aPiesok = farba plaze (rgb) + kolko travy (w); shader ich zmiesa (trsy travy na okraji plaze)

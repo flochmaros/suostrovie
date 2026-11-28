@@ -71,8 +71,21 @@ predmet('taro', { meno: 'Taro', ikona: ik('potato', '#a07a8a'), popis: 'Škrobov
   model: modelTaro() });
 predmet('zelezna_ruda', { meno: 'Močiarna železná ruda', ikona: ik('ore', '#c0652e'), popis: 'Ťažké hrdzavé hrudy z bahna Krokodílieho močiara. Obyčajný oheň ich neroztaví.',
   model: modelZeleznaRuda() });
-predmet('zelezna_hruda', { meno: 'Železná hruda', ikona: ik('ingot', '#aab6c0'), popis: 'Roztavené železo z lávovej pece. Na výhni z neho ukuješ odolné nástroje.',
+predmet('zelezna_hruda', { meno: 'Železná hruda', ikona: ik('ingot', '#aab6c0'), popis: 'Kovaný ingot z Dielne predkov na Ohnivej hore.',
   model: modelZeleznaHruda() });
+
+// odliatky z foriem v Dielni predkov (src/dielna.js): ploche surove tvary, vykuju sa na kovadline
+const MAT_ODLIATOK = mat(0x6a6460, { roughness: 0.6, metalness: 0.55 });
+const odliatok = (id, meno, ikona, obrys) => {
+  const tvar = new THREE.Shape(obrys.map(([x, y]) => new THREE.Vector2(x * 0.32, y * 0.32)));
+  predmet(id, { meno, ikona, kopa: 5, popis: 'Surový odliatok z formy predkov. Vykuj ho na kovadline v Dielni predkov.',
+    model: [new THREE.ExtrudeGeometry(tvar, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 1 }).rotateX(-Math.PI / 2).translate(0, 0.01, 0), MAT_ODLIATOK] });
+};
+odliatok('odliatok_hrudy', 'Odliatok hrudy', ik('ingot', '#8a8078'), [[-0.55, -0.34], [0.55, -0.44], [0.55, 0.44], [-0.55, 0.34]]);
+odliatok('odliatok_noza', 'Odliatok noža', ik('plain-dagger', '#8a8078'), [[-0.75, -0.13], [-0.68, 0.1], [0.05, 0.17], [0.22, 0.14], [0.24, 0.3], [0.34, 0.3], [0.36, 0.1], [0.76, 0.1], [0.76, -0.1], [0.36, -0.1], [0.3, -0.16], [-0.35, -0.15]]);
+odliatok('odliatok_sekery', 'Odliatok sekery', ik('stone-axe', '#8a8078'), [[-0.62, -0.52], [-0.5, -0.14], [-0.5, 0.16], [-0.66, 0.18], [-0.66, 0.42], [0.06, 0.42], [0.06, 0.18], [-0.1, 0.16], [-0.1, -0.14], [0.05, -0.52], [-0.28, -0.6]]);
+odliatok('odliatok_krompaca', 'Odliatok krompáča', ik('war-pick', '#8a8078'), [[0.12, -0.6], [-0.26, -0.44], [-0.47, -0.17], [-0.47, 0.17], [-0.26, 0.44], [0.12, 0.6], [-0.08, 0.38], [-0.2, 0.14], [-0.06, 0.12], [-0.06, -0.12], [-0.2, -0.14], [-0.08, -0.38]]);
+odliatok('odliatok_meca', 'Odliatok meča', ik('shard-sword', '#8a8078'), [[-0.84, 0], [-0.6, 0.14], [0.28, 0.13], [0.3, 0.42], [0.43, 0.42], [0.45, 0.09], [0.68, 0.09], [0.74, 0.16], [0.84, 0], [0.74, -0.16], [0.68, -0.09], [0.45, -0.09], [0.43, -0.42], [0.3, -0.42], [0.28, -0.13], [-0.6, -0.14]]);
 
 // ---- svetlo do tmy ----
 // horenie: sekundy horenia (zostatok je v policku batohu ako trv, ukazovatel ako pri nastrojoch); logika je v fakla.js

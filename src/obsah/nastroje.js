@@ -202,7 +202,7 @@ predmet('obsidianovy_mec', { kopa: 1, meno: 'Obsidiánový meč', ikona: ik('sha
   nastroj: { ...nastroj('mec', 2.2, { drevo: 0.6, kamen: 0, list: 3 }, 28), zivocichy: 9 }, drzanie: drzanie(0.12, 0.7),
   model: mec({ L: 0.68, W: 0.03, hrub: 0.007, telo: 0x22252c, ostrie: 0x8a8fa8, zastita: 0x4a3f36 }) });
 
-// zelezo (mociarna ruda -> lavova pec -> vyhen): odolne; sekera a krompac silnejsie nez obsidian, mec o nieco slabsi
+// zelezo (mociarna ruda -> Dielna predkov na Ohnivej hore): odolne; sekera a krompac silnejsie nez obsidian, mec o nieco slabsi
 // kalitelny: da sa zakalit v Sirnych pramenoch (logika inde)
 predmet('zelezna_sekera', { kopa: 1, kalitelny: true, meno: 'Železná sekera', ikona: ik('stone-axe', '#aab6c0'), popis: 'Kovaná čepeľ. Rúbe silno a vydrží veľmi dlho.',
   nastroj: nastroj('sekera', 2.1, { drevo: 2, kamen: 0.25, list: 1.4 }, 180), drzanie: drzanie(0.15), model: kovovy(sekera(C.zelezo, C.zeleznyOstrie, 1.12)) });

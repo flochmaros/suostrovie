@@ -203,6 +203,12 @@ export const zvuky = {
   pad: () => { burst(0.9, 'lowpass', 300, 0.6); ton(70, 0.5, 0.3, 40); },
   zober: () => ton(700, 0.12, 0.07, 1100),
   majak: () => { [392, 523, 659, 784, 1047].forEach((f, i) => setTimeout(() => ton(f, 0.9, 0.09), i * 260)); burst(1.2, 'lowpass', 500, 0.2); },
+  // dielna predkov: oprava (kamene dosadaju), stavidlo (drhnutie kamena + retaze), ruda do kotla, liatie, buchar
+  oprava: () => { for (let i = 0; i < 12; i++) setTimeout(() => { burst(0.16, 'bandpass', 500 + Math.random() * 1400, 0.22, 2); ton(90 + Math.random() * 70, 0.14, 0.14, 50); }, i * 170 + Math.random() * 90); burst(2.2, 'lowpass', 220, 0.45); },
+  stavidlo: () => { burst(1.6, 'lowpass', 340, 0.55); burst(1.5, 'bandpass', 900, 0.1, 1.5); for (let i = 0; i < 11; i++) setTimeout(() => { ton(900 + Math.random() * 700, 0.07, 0.05, 600); burst(0.05, 'bandpass', 3200, 0.14, 4); }, i * 130); setTimeout(() => { burst(0.4, 'lowpass', 260, 0.6); ton(55, 0.5, 0.35, 32); }, 1550); },
+  rudaDoKotla: () => { for (let i = 0; i < 7; i++) setTimeout(() => { burst(0.09, 'bandpass', 1500 + Math.random() * 1800, 0.2, 3); ton(220 + Math.random() * 260, 0.18, 0.09, 140); }, i * 85); },
+  liatie: sekundy => { for (let i = 0; i < sekundy * 5; i++) setTimeout(() => { burst(0.35, 'bandpass', 600 + Math.random() * 900, 0.09, 0.7); burst(0.2, 'highpass', 3800, 0.035); if (i % 2) ton(120 + Math.random() * 160, 0.12, 0.05, 260); }, 800 + i * 200 + Math.random() * 80); },
+  buchar: (h = 1, posledny = false) => { burst(0.12, 'bandpass', 2200, 0.4 * h, 2); ton(95, 0.3, 0.45 * h, 40); [1320, 1980, 2710].forEach((f, i) => ton(f * (0.98 + Math.random() * 0.04), (posledny ? 1.6 : 0.6) - i * 0.15, (0.1 - i * 0.025) * h, f * 0.995)); },
   syc: () => { burst(0.6, 'highpass', 3500, 0.06); burst(0.4, 'bandpass', 1200, 0.05, 0.5); },
   // kalenie: rozpalena cepel v teplej vode - dlhe syčanie, ktore doznie, a cinknutie na konci
   kalenie: () => { burst(1.8, 'highpass', 3200, 0.22); burst(1.3, 'bandpass', 1500, 0.14, 0.7); for (let i = 0; i < 8; i++) setTimeout(() => burst(0.04, 'bandpass', 2400 + Math.random() * 3000, 0.1, 3), 90 + i * 150 + Math.random() * 80); setTimeout(() => ton(1320, 0.7, 0.07), 1700); },
@@ -239,6 +245,24 @@ export const zvuky = {
   recept: () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => ton(f, 0.35, 0.07), i * 90)),
   drzanie: k => { ton(260 + 360 * k, 0.07, 0.04, 300 + 400 * k); burst(0.05, 'bandpass', 900 + 900 * k, 0.07, 2); },   // tukanie pri vyrobe (k = 0..1)
 };
+
+// ---------- Dielna predkov (src/dielna.js): hukot lavy, stavidlo, liatie, buchar ----------
+let lavaG = null, dalsiaLava = 0;
+export function lavaHukot(sila) {                    // volat kazdy snimok; sila 0..1 podla vzdialenosti
+  if (!ctx) return;
+  const n = ctx.currentTime;
+  if (!lavaG) {
+    if (!sila) return;
+    lavaG = ctx.createGain(); lavaG.gain.value = 0;
+    smycka().connect(filter('lowpass', 150)).connect(lavaG).connect(bProstredie);
+  }
+  lavaG.gain.setTargetAtTime(sila * 0.22, n, 0.4);
+  if (sila > 0.1 && n > dalsiaLava) {                // hlboke bublanie lavy
+    const f = 55 + Math.random() * 70;
+    ton(f, 0.16, 0.09 * sila, f * 1.7);
+    dalsiaLava = n + 0.15 + Math.random() * 0.7;
+  }
+}
 
 // ---------- fakla: sycive horenie (hukot plamena) + praskanie; sila 0..1 (vola fakla.js kazdy snimok) ----------
 let faklaG = null, faklaF = null, dalsiPrask = 0;

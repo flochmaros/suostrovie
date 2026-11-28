@@ -48,7 +48,7 @@ Pásma (vzdialenosť od štartu, hranice zvlnené ±12 %): **1** Domovské ostro
 
 **Plánovaný kov** (pridávajú ho ďalšie kroky):
 1. P2: **močiarna železná ruda** v Krokodílom močiari – dá sa vykopať, ale ešte sa nedá roztaviť.
-2. P3: **lávová taviaca pec** na Ohnivej hore → **železná hruda**.
+2. P3: **Kováčska dielňa predkov** na Ohnivej hore (oprava po častiach, odlievanie a kovanie) → **železná hruda**.
 3. Z hrudy **nástroje na výhni**.
 4. **Kalenie** nástrojov v Sírnych prameňoch.
 
