@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { diely } from './stavba.js';
 import { PREDMETY } from './obsah/predmety.js';
 import { PECENIE, SUSENIE } from './obsah/jedlo.js';
+import { STANICE } from './recepty_odomknute.js';
 
 export const TRUHLICA_POLICOK = 16;
 const VODA_MAX = 5, VODA_DUSOK = 22;          // dusky v zberaci, kolko smadu zahasi jeden dusok
@@ -88,7 +89,7 @@ function dymZ(d) {
 }
 
 // ---------- interakcia (E) ----------
-const FUNKCNE = new Set(['truhlica', 'zberac_vody', 'susiak', 'kamenna_pec', 'hamaka', 'ponk', 'kamenna_dielna']);
+const FUNKCNE = new Set(['truhlica', 'zberac_vody', 'susiak', 'kamenna_pec', 'hamaka', 'ponk', 'kamenna_dielna', 'tkacsky_stav', 'hrnciarsky_kruh', 'vyhen', 'zbrojnica']);
 export function najdiFunkcnu(x, z, fx, fz) {
   let naj = null, najD = 2.4;
   for (const d of diely) {
@@ -106,7 +107,7 @@ export function najdiFunkcnu(x, z, fx, fz) {
 export function obsluha(d, h) {
   const st = d.st, v = h.vybrany;
   const mmss = s => `${Math.floor(s / 60)}:${String(Math.ceil(s % 60)).padStart(2, '0')}`;
-  if (d.typ === 'ponk' || d.typ === 'kamenna_dielna') return { text: `<kbd>E</kbd> vyrábať (${d.typ === 'ponk' ? 'ponk' : 'kamenná dielňa'})`, akcia: () => h.otvorVyrobu() };
+  if (STANICE[d.typ]) return { text: `<kbd>E</kbd> vyrábať (${STANICE[d.typ].toLowerCase()})`, akcia: () => h.otvorVyrobu() };
   if (d.typ === 'truhlica') {
     const plne = st.sk.filter(Boolean).length;
     return { text: `<kbd>E</kbd> otvoriť truhlicu (${plne}/${st.sk.length})`, akcia: () => h.otvorSklad(st.sk, 'Truhlica') };

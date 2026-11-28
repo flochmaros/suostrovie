@@ -20,15 +20,15 @@ const SADY = [
   ['bambus', 'Bambusová', 0.20, [['bambusova_prilba', 'Bambusová prilba'], ['bambusovy_pancier', 'Bambusový pancier'], ['bambusove_nohavice', 'Bambusové nohavice'], ['bambusove_cizmy', 'Bambusové čižmy']],
     [[['bambus', 3], ['vlakno', 2]], [['bambus', 6], ['vlakno', 4]], [['bambus', 5], ['vlakno', 3]], [['bambus', 3], ['vlakno', 2]]]],
   ['lastura', 'Lastúrová', 0.30, [['lasturova_prilba', 'Lastúrová prilba'], ['lasturovy_pancier', 'Lastúrový pancier'], ['lasturove_nohavice', 'Lastúrové nohavice'], ['lasturove_cizmy', 'Lastúrové čižmy']],
-    [[['musla', 4], ['vlakno', 2]], [['musla', 8], ['bambus', 2], ['vlakno', 4]], [['musla', 6], ['vlakno', 3]], [['musla', 4], ['vlakno', 2]]]],
+    [[['musla', 4], ['vlakno', 2]], [['musla', 8], ['bambus', 2], ['lano', 1], ['vlakno', 2]], [['musla', 6], ['vlakno', 3]], [['musla', 4], ['vlakno', 2]]]],
   ['krab', 'Krabia', 0.40, [['krabia_prilba', 'Krabia prilba'], ['krabie_brnenie', 'Krabie brnenie'], ['krabie_nohavice', 'Krabie nohavice'], ['krabie_cizmy', 'Krabie čižmy']],
-    [[['krabi_pancier', 3], ['vlakno', 1]], [['krabi_pancier', 5], ['vlakno', 3]], [['krabi_pancier', 3], ['vlakno', 2]], [['krabi_pancier', 2], ['vlakno', 1]]], 'krabi_pancier'],
+    [[['krabi_pancier', 3], ['vlakno', 1]], [['krabi_pancier', 5], ['lano', 1], ['vlakno', 2]], [['krabi_pancier', 3], ['vlakno', 2]], [['krabi_pancier', 2], ['vlakno', 1]]], 'krabi_pancier'],
   ['supina', 'Šupinová', 0.50, [['supinova_prilba', 'Šupinová prilba'], ['supinove_brnenie', 'Šupinové brnenie'], ['supinove_nohavice', 'Šupinové nohavice'], ['supinove_cizmy', 'Šupinové čižmy']],
     [[['lavova_supina', 1], ['jasterie_supiny', 2], ['vlakno', 1]], [['lavova_supina', 3], ['jasterie_supiny', 4], ['vlakno', 3]], [['lavova_supina', 2], ['jasterie_supiny', 3], ['vlakno', 2]], [['lavova_supina', 1], ['jasterie_supiny', 2], ['vlakno', 1]]], 'lavova_supina'],
 ];
 const SLOTY_SADY = ['hlava', 'telo', 'nohy', 'cizmy'];
 // odomykanie a stanica podla sady (vid recepty_odomknute.js); sady z trofeji chrani podmienka
-const ODOMKNUTIE = { list: { kluc: 'list' }, bambus: { kluc: 'bambus', stanica: 'ponk' }, lastura: { nacrt: 'lastura', stanica: 'ponk' }, krab: { stanica: 'ponk' }, supina: { stanica: 'ponk' } };
+const ODOMKNUTIE = { list: { kluc: 'list', stanica: 'zbrojnica' }, bambus: { kluc: 'bambus', stanica: 'zbrojnica' }, lastura: { nacrt: 'lastura', stanica: 'zbrojnica' }, krab: { stanica: 'zbrojnica' }, supina: { stanica: 'zbrojnica' } };
 export const SADA_PODLA_TIERU = {};   // tier -> [id x4] (pre bonus celej sady)
 
 // recept z trofeje je viditelny, ked hrac trofej niekedy mal (pamata si localStorage)

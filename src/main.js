@@ -34,11 +34,13 @@ import { initOhen, polozOhen, najblizsiOhen, aktualizujOhne, ulozOhne, nacitajOh
 import { initVarenie, obsluhaOhna, aktualizujVarenie, uvarene, jeHrniec, zavriHrniec, ulozVarenie, nacitajVarenie } from './varenie.js';
 import { initFakla, aktualizujFaklu, skusZapalit, zapichni, najblizsiaFakla, zoberFaklu, horiVRuke, horiaceFakle, minHorenie, ulozFakle, nacitajFakle } from './fakla.js';
 import { aktualizujStrach, nastavStrach, pridajStrach, nastavZonu, hororZvuk, skusZvuk, stavStrachu, diagnostika as strachStav } from './strach.js';
-import { initStavba, aktualizujStavby, zacniStavat, zrusStavanie, stavim, najdiDiel, uderDiel, ulozStavby, nacitajStavby, diely as postaveneDiely } from './stavba.js';
+import { initStavba, aktualizujStavby, zacniStavat, zrusStavanie, stavim, najdiDiel, uderDiel, ulozStavby, nacitajStavby, diely as postaveneDiely, stavStanice } from './stavba.js';
 import { sloty, pocet, pridaj, odober, nacitaj, vyber, prepniBatoh, jeOtvoreny, rezimOkna, vykresli as vykresliInventar, initInventar, vybranyPredmet, vybranyIndex, otvorVyrobu } from './inventar.js';
 import { nacitajRecepty, ulozRecepty, nastavStanice } from './recepty_odomknute.js';
 import { PREDMETY } from './obsah/predmety.js';
 import { UI } from './ikony.js';
+import { podStrechou, pocitajKomfort, vykresliUkryt } from './ukryt.js';
+import { nastavOddych, nastavMokrotu } from './preziti.js';
 import { initVystroj } from './vystroj.js';
 import { aktualizujFunkcne, najdiFunkcnu, obsluha, nastavDym } from './funkcne.js';
 import { ZDROJE } from './obsah/zdroje.js';
@@ -298,7 +300,7 @@ vykresliInventar();
 hrac.drz(vybranyPredmet());
 
 // pracovne stanice: hrac musi stat do 5 m od ponku / kamennej dielne
-nastavStanice(typ => postaveneDiely.some(d => d.typ === typ && Math.hypot(d.x - hrac.poz.x, d.z - hrac.poz.z) < 5 && Math.abs(d.y - hrac.poz.y) < 3));
+nastavStanice(typ => stavStanice(typ, hrac.poz));
 
 // ---------- funkcne stavby: sluzby pre funkcne.js + spanok v hamake ----------
 const hodinaHry = () => ((9 + cas / (24 * 60) * 24) % 24 + 24) % 24;   // 9 = START_HODINA v pocasie.js, den = 24 min
@@ -318,10 +320,14 @@ function spi(d, noc) {
     cas += dalej * 60;                                                // 1 herna hodina = 60 s
     stavPreziti.hlad = Math.max(5, stavPreziti.hlad - dalej * 2.5);
     stavPreziti.smad = Math.max(5, stavPreziti.smad - dalej * 3);
-    stavPreziti.zdravie = Math.min(100, stavPreziti.zdravie + dalej * 8);
+    const podStrechouSpanok = podStrechou(d.x, d.z, d.y + 1.2);   // hamaka pod strechou = plne zdravie + uschnes
+    stavPreziti.zdravie = podStrechouSpanok ? 100 : Math.min(100, stavPreziti.zdravie + dalej * 8);
+    if (podStrechouSpanok) { nastavMokrotu(0); oznam('☂ V úkryte si sa vyspal do sucha a zotavil'); }
     hrac.poz.set(postel[0], vyskaTerenu(postel[0], postel[1]), postel[1]);
     oznam(noc ? '☀️ Dobré ráno! Vyspal si sa do rána' : '😴 Zdriemol si si hodinku');
     oznam(`${UI.hamaka} Tu sa zobudíš, ak omdlieš`);
+    const komfort = pocitajKomfort(d.x, d.z);
+    if (nastavOddych(komfort)) oznam(`😌 Oddýchnutý (komfort ${komfort}) – pomalší hlad a smäd`);
     setTimeout(() => { z.style.opacity = 0; spim = false; }, 700);
   }, 1300);
 }
@@ -565,9 +571,12 @@ function aktualizuj(dt) {
   aktualizujUlohy(dt);
   ohne.uvarene.forEach(uvarene);
   aktualizujVarenie({ ohen: !vKanoe && !naPalube && !jeOtvoreny() && najblizsiOhen(hrac.poz.x, hrac.poz.z, 5), kamera });
-  if (zivy) aktualizujPreziti(dt, { priOhni: ohne.priOhni && !vKanoe, beh: !vKanoe && klavesy.has('ShiftLeft') && hrac.rych.length() > 5, plava: hrac.plava && !vKanoe,
+  const podStrechouHrac = !vKanoe && !naPalube && podStrechou(hrac.poz.x, hrac.poz.z, hrac.poz.y + 1.8);   // ukryt pred dazdom (src/ukryt.js)
+  const hh = hodinaHry();
+  if (zivy) aktualizujPreziti(dt, { dazd: poc.dazd, burka: poc.burka, slnko: poc.svetlo, podStrechou: podStrechouHrac, noc: hh >= 19.5 || hh < 5.5, priOhni: ohne.priOhni && !vKanoe, beh: !vKanoe && klavesy.has('ShiftLeft') && hrac.rych.length() > 5, plava: hrac.plava && !vKanoe,
     vKanoe, padluje: vKanoe && (klavesy.has('KeyW') || klavesy.has('KeyS')), teplo: 0.6 + 0.8 * poc.svetlo });
   vykresliPreziti();
+  vykresliUkryt({ dazd: poc.dazd, pod: podStrechouHrac });
   pena.aktualizuj(dt);
   pena.jas(Math.min(1, 0.04 + 0.96 * (1 - tmaNoci()) ** 2));      // biela pena (castice nemaju osvetlenie) v tme nesvieti
   triesky.aktualizuj(dt);

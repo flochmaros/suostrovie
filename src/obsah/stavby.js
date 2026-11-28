@@ -293,6 +293,75 @@ export const STAVBY = {
     ]),
   },
 
+  tkacsky_stav: {
+    meno: 'Tkáčsky stav', ikona: ik('rope-coil', '#d9c79a'), skupina: 'Tábor', kluc: 'bambus', strecha: true,
+    suroviny: [['bambus', 8], ['drevo', 4], ['vlakno', 10]],
+    popis: 'Bambusový rám s napnutými niťami. Pri ňom upleješ lano. Musí stáť pod strechou.',
+    prichyt: 'volne', polomer: 0.9,
+    model: zloz([
+      [BAMBUS, [...[-0.75, 0.75].map(x => C(0.05, 0.05, 1.6, 6, x, 0.8, -0.1)), C(0.05, 0.05, 1.7, 6, 0, 1.55, -0.1, 0, 0, PI / 2),
+        C(0.04, 0.04, 1.6, 6, 0, 0.22, -0.1, 0, 0, PI / 2), C(0.04, 0.04, 1.6, 6, 0, 0.95, -0.1, 0, 0, PI / 2),
+        ...[-0.75, 0.75].map(x => C(0.04, 0.04, 0.8, 6, x, 0.05, 0.25, PI / 2))]],
+      [LANO, Array.from({ length: 13 }, (_, i) => B(0.012, 1.3, 0.012, -0.6 + i * 0.1, 0.9, -0.1))],
+      [TYRKYS, [B(1.2, 0.2, 0.03, 0, 0.35, -0.1), B(1.2, 0.06, 0.035, 0, 0.55, -0.1)]],
+      [CERVENA, [B(1.2, 0.05, 0.035, 0, 0.45, -0.1), B(1.2, 0.05, 0.035, 0, 0.27, -0.1)]],
+      [PLATNO, [B(0.3, 0.06, 0.06, 0.2, 0.7, -0.05, 0, 0.3, 0.15)]],
+      [DREVO, [B(0.9, 0.07, 0.3, 0, 0.42, 0.6), ...[-0.35, 0.35].map(x => B(0.07, 0.4, 0.07, x, 0.2, 0.6)), B(1.3, 0.04, 0.06, 0, 1.3, -0.1)]],
+    ]),
+  },
+
+  hrnciarsky_kruh: {
+    meno: 'Hrnčiarsky kruh', ikona: ik('rock', '#b5603a'), skupina: 'Tábor', kluc: 'hlina', strecha: true,
+    suroviny: [['kamen', 8], ['drevo', 3], ['hlina', 6]],
+    popis: 'Točivý kruh na hlinu. Pri ňom vypáliš hrnce. Musí stáť pod strechou.',
+    prichyt: 'volne', polomer: 0.7,
+    model: zloz([
+      [KAMEN, [C(0.32, 0.4, 0.55, 8, 0, 0.28, 0), C(0.52, 0.52, 0.07, 12, 0, 0.6, 0), C(0.2, 0.22, 0.06, 8, 0.8, 0.03, 0.2)]],
+      [DREVO, [B(0.7, 0.07, 0.3, -0.05, 0.4, 0.78), ...[-0.35, 0.3].map(x => B(0.07, 0.38, 0.07, x, 0.19, 0.78)),
+        B(0.4, 0.04, 0.28, 0.8, 0.5, -0.4), ...[0.65, 0.95].flatMap(x => [-0.3, -0.5].map(z => B(0.04, 0.5, 0.04, x, 0.25, z)))]],
+      [HLINA, [Sph(0.22, 0.2, 0.22, 0, 0.74, 0), C(0.13, 0.17, 0.3, 9, 0, 0.8, 0), Sph(0.15, 0.1, 0.15, 0.8, 0.58, -0.4),
+        C(0.12, 0.09, 0.2, 8, 0.75, 0.1, 0.3), Sph(0.15, 0.1, 0.15, 0.82, 0.12, 0.2)]],
+      [VODA, [C(0.17, 0.14, 0.12, 8, 0.8, 0.12, 0.2)]],
+    ]),
+  },
+
+  vyhen: {
+    meno: 'Výheň', ikona: ik('fire', '#e8742a'), skupina: 'Tábor', kluc: 'obsidian',
+    suroviny: [['kamen', 20], ['hlina', 6], ['drevo', 4], ['obsidian', 2]],
+    popis: 'Kamenná pec s mechom a nákovou. Pri nej sa tavia a kujú žeravé a lávové veci.',
+    prichyt: 'volne', polomer: 1.0,
+    model: zloz([
+      [KAMEN, [B(1.2, 0.8, 1.0, 0, 0.4, 0), B(1.0, 0.3, 0.8, 0, 0.95, 0), C(0.2, 0.3, 1.1, 8, 0, 1.55, -0.1),
+        ...kamene(-0.65, -0.55, 0.65, -0.55, 3, 0.1, 0.18, 0.3)]],
+      [SAZE, [B(0.55, 0.4, 0.06, 0, 0.5, 0.5), C(0.2, 0.2, 0.04, 8, 0, 2.12, -0.1)]],
+      [UHLIK, [B(0.45, 0.1, 0.1, 0, 0.32, 0.5)]],
+      [PLAMEN, [new THREE.ConeGeometry(0.16, 0.3, 6).translate(0, 0.48, 0.52)]],
+      [PLAMEN2, [new THREE.ConeGeometry(0.08, 0.18, 5).translate(0.05, 0.44, 0.54)]],
+      [DREVO, [B(0.4, 0.05, 0.3, 0.95, 0.55, 0.1, 0, 0, 0.35), B(0.4, 0.05, 0.3, 0.95, 0.55, 0.1, 0, 0, -0.35), B(0.08, 0.6, 0.08, 0.8, 0.3, 0.4)]],
+      [LANO, [C(0.2, 0.2, 0.05, 8, 0.95, 0.62, 0.1, 0, 0, 0.35)]],
+      [KMEN, [C(0.28, 0.32, 0.6, 8, -1.2, 0.3, 0.1)]],
+      [KOV, [B(0.5, 0.1, 0.22, -1.2, 0.66, 0.1), B(0.2, 0.16, 0.16, -1.2, 0.76, 0.1), B(0.2, 0.05, 0.05, -1.5, 0.72, 0.1), C(0.03, 0.03, 0.4, 5, 0.95, 0.7, 0.35, PI / 2, 0, 0.35)]],
+    ]),
+  },
+
+  zbrojnica: {
+    meno: 'Zbrojnica', ikona: ik('shard-sword', '#9aa7ad'), skupina: 'Tábor', kluc: 'drevo',
+    suroviny: [['drevo', 8], ['palica', 4], ['vlakno', 4]],
+    popis: 'Stojan s figurínou a policou na výstroj. Pri nej vyrobíš brnenie.',
+    prichyt: 'volne', polomer: 0.8,
+    model: zloz([
+      [DREVO, [B(0.9, 0.07, 0.55, 0, 0.04, 0), C(0.045, 0.045, 1.5, 6, 0, 0.8, 0), B(0.8, 0.06, 0.06, 0, 1.4, 0),
+        ...[0.65, 1.15].map(x => B(0.07, 1.5, 0.07, x, 0.75, 0.05)), B(0.07, 0.07, 0.5, 0.65, 1.5, 0.05), B(0.07, 0.07, 0.5, 1.15, 1.5, 0.05)]],
+      [LANO, [B(0.42, 0.55, 0.26, 0, 1.12, 0), Sph(0.14, 0.15, 0.14, 0, 1.58, 0), Sph(0.12, 0.08, 0.12, 0, 0.82, 0)]],
+      [TYRKYS, [B(0.5, 0.3, 0.3, 0, 1.2, 0), B(0.46, 0.1, 0.3, 0, 1.0, 0)]],
+      [KOV, [new THREE.SphereGeometry(0.17, 7, 4, 0, PI * 2, 0, PI / 2).translate(0, 1.6, 0), B(0.2, 0.04, 0.04, 0, 1.58, 0.15),
+        B(0.05, 0.04, 0.3, -0.38, 1.38, 0)]],
+      [CERVENA, [C(0.28, 0.28, 0.05, 12, 0.9, 1.05, 0.1, PI / 2)]],
+      [KAMEN, [C(0.07, 0.07, 0.06, 8, 0.9, 1.05, 0.14, PI / 2)]],
+      [DREVO, [C(0.3, 0.3, 0.03, 12, 0.9, 1.05, 0.07, PI / 2)]],
+    ]),
+  },
+
   pochoden: {
     meno: 'Tiki pochodeň', ikona: ik('primitive-torch', '#ef7a2f'), skupina: 'Tábor', kluc: 'palica', svetlo: true,
     suroviny: [['palica', 2], ['vlakno', 1], ['list', 1]],

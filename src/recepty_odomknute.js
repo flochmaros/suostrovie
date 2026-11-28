@@ -18,7 +18,7 @@ export const NACRTY = {
   plavak: 'Dvojtrupová plachetnica',
   katamaran: 'Katamarán',
 };
-export const STANICE = { ponk: 'Ponk', kamenna_dielna: 'Kamenná dielňa' };
+export const STANICE = { ponk: 'Ponk', kamenna_dielna: 'Kamenná dielňa', tkacsky_stav: 'Tkáčsky stav', hrnciarsky_kruh: 'Hrnčiarsky kruh', vyhen: 'Výheň', zbrojnica: 'Zbrojnica' };
 
 const odomknute = new Set();        // id receptov s kluc / nacrt, ktore hrac uz pozna
 let aktivne = false;                // az po nacitani ulozenia (inak by sa toasty ukazali pri starte)
@@ -116,4 +116,6 @@ function ukazToast() {
 // ---------- pracovne stanice ----------
 let blizkost = () => false;                     // main.js doda: stoji hrac pri stavbe typu t?
 export function nastavStanice(fn) { blizkost = fn; }
-export function jeStanicaBlizko(typ) { return !typ || blizkost(typ); }
+export function jeStanicaBlizko(typ) { return !typ || blizkost(typ) === true; }
+// stanica je blizko, ale nestoji pod strechou (blizkost vrati 'strecha')
+export function stanicaBezStrechy(typ) { return !!typ && blizkost(typ) === 'strecha'; }

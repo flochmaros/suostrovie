@@ -28,12 +28,15 @@ recept({ id: 'obsidianovy_krompac', kluc: 'obsidian', stanica: 'kamenna_dielna',
 recept({ id: 'obsidianovy_noz', kluc: 'obsidian', stanica: 'kamenna_dielna', skupina: N, vysledok: ['obsidianovy_noz', 1], suroviny: [['palica', 1], ['obsidian', 2], ['vlakno', 1]] });
 recept({ id: 'obsidianovy_mec', objav: true, kluc: 'obsidian', stanica: 'kamenna_dielna', skupina: N, vysledok: ['obsidianovy_mec', 1], suroviny: [['drevo', 1], ['obsidian', 5], ['vlakno', 3]] });
 
+// tkacsky stav: lano z vlakna (pouziva sa na brnenie)
+recept({ id: 'lano', kluc: 'bambus', stanica: 'tkacsky_stav', skupina: 'Tábor', vysledok: ['lano', 1], suroviny: [['vlakno', 6]] });
+
 // svetlo do tmy: lacne od zaciatku
 recept({ id: 'fakla', skupina: N, vysledok: ['fakla', 1], suroviny: [['palica', 1], ['vlakno', 2]] });
 
 // tabor: taborak (polozi sa klavesou F)
 recept({ id: 'taborak', skupina: 'Tábor', vysledok: ['taborak', 1], suroviny: [['kamen', 5], ['drevo', 2], ['palica', 2]] });
-recept({ id: 'hrniec', kluc: 'hlina', skupina: 'Tábor', vysledok: ['hrniec', 1], suroviny: [['hlina', 4], ['palica', 1]] });
+recept({ id: 'hrniec', kluc: 'hlina', stanica: 'hrnciarsky_kruh', skupina: 'Tábor', vysledok: ['hrniec', 1], suroviny: [['hlina', 4], ['palica', 1]] });
 
 // stavba: zakladne diely sa stavaju z menu B na mriezku 2 m (stavba.js), nevyrabaju sa do batohu
 recept({ id: 'podlaha', kluc: 'drevo', stavba: 'podlaha', skupina: 'Stavba', meno: 'Podlaha', ikona: ik('packed-planks', '#b88a56'), popis: 'Drevená plošina 2×2 m na nohách.', suroviny: [['drevo', 3], ['palica', 4], ['vlakno', 2]] });
@@ -48,12 +51,12 @@ const MA_TROFEJ = () => { try { if (pocet('krabi_pancier') + pocet('obrie_klepet
 recept({ id: 'klepetovy_kyj', stanica: 'ponk', skupina: N, vysledok: ['klepetovy_kyj', 1], podmienka: MA_TROFEJ, suroviny: [['obrie_klepeto', 1], ['krabi_pancier', 2], ['drevo', 1], ['vlakno', 1]] });
 // trofeje strazcov 2-5: recept sa ukaze, ked hrac niekedy mal danu trofej
 const malTrofej = id => () => { try { if (pocet(id) > 0) localStorage.setItem('hra_trofej_' + id, '1'); return localStorage.getItem('hra_trofej_' + id) === '1'; } catch (e) { return true; } };
-recept({ id: 'zeravy_mec', stanica: 'kamenna_dielna', skupina: N, vysledok: ['zeravy_mec', 1], podmienka: malTrofej('zerave_jadro'), suroviny: [['zerave_jadro', 1], ['lavova_supina', 2], ['obsidian', 3], ['drevo', 1]] });
+recept({ id: 'zeravy_mec', stanica: 'vyhen', skupina: N, vysledok: ['zeravy_mec', 1], podmienka: malTrofej('zerave_jadro'), suroviny: [['zerave_jadro', 1], ['lavova_supina', 2], ['obsidian', 3], ['drevo', 1]] });
 recept({ id: 'krokodilia_harpuna', stanica: 'ponk', skupina: N, vysledok: ['krokodilia_harpuna', 1], podmienka: malTrofej('krokodili_zub'), suroviny: [['krokodili_zub', 3], ['krokodilia_koza', 1], ['drevo', 2], ['vlakno', 2]] });
 recept({ id: 'trojzubec', stanica: 'ponk', skupina: N, vysledok: ['trojzubec', 1], podmienka: malTrofej('krakenove_chapadlo'), suroviny: [['krakenove_chapadlo', 1], ['atrament', 2], ['perla', 3], ['drevo', 2]] });
 recept({ id: 'runove_kladivo', stanica: 'kamenna_dielna', skupina: N, vysledok: ['runove_kladivo', 1], podmienka: malTrofej('kamenne_jadro'), suroviny: [['kamenne_jadro', 1], ['kamen', 10], ['zivica', 2], ['drevo', 2]] });
 // vystroj z trofeji strazcov 2-5 (src/vystroj.js)
-recept({ id: 'ohnivzdorny_plast', stanica: 'ponk', skupina: 'Výstroj', vysledok: ['ohnivzdorny_plast', 1], podmienka: malTrofej('lavova_supina'), suroviny: [['lavova_supina', 1], ['jasterie_supiny', 4], ['vlakno', 3]] });
-recept({ id: 'kozene_cizmy', stanica: 'ponk', skupina: 'Výstroj', vysledok: ['kozene_cizmy', 1], podmienka: malTrofej('krokodilia_koza'), suroviny: [['krokodilia_koza', 1], ['vlakno', 2]] });
+recept({ id: 'ohnivzdorny_plast', stanica: 'zbrojnica', skupina: 'Výstroj', vysledok: ['ohnivzdorny_plast', 1], podmienka: malTrofej('lavova_supina'), suroviny: [['lavova_supina', 1], ['jasterie_supiny', 4], ['vlakno', 3]] });
+recept({ id: 'kozene_cizmy', stanica: 'zbrojnica', skupina: 'Výstroj', vysledok: ['kozene_cizmy', 1], podmienka: malTrofej('krokodilia_koza'), suroviny: [['krokodilia_koza', 1], ['vlakno', 2]] });
 recept({ id: 'amulet_hlbin', stanica: 'ponk', skupina: 'Výstroj', vysledok: ['amulet_hlbin', 1], podmienka: malTrofej('atrament'), suroviny: [['atrament', 1], ['perla', 1], ['vlakno', 1]] });
 recept({ id: 'kompas_hmly', stanica: 'ponk', skupina: 'Výstroj', vysledok: ['kompas_hmly', 1], podmienka: malTrofej('kamenne_jadro'), suroviny: [['kamenne_jadro', 1], ['kamen', 3], ['zivica', 1]] });

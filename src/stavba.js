@@ -250,7 +250,8 @@ export function aktualizujStavby(o) {
   }
   const meno = (rezim.rec.meno ?? rezim.typ).toLowerCase();
   const ot = s.prichyt === 'podlaha' || s.specialne ? '' : ' · <kbd>koliesko</kbd>/<kbd>Q</kbd> otočiť';
-  return `Staviaš: ${meno}${p.ok ? '' : ` – <span style="color:#ff8a7a">${p.dovod}</span>`} · <kbd>klik</kbd> postaviť${ot} · <kbd>pravý klik</kbd> zrušiť`;
+  const bezStrechy = p.ok && s.strecha && !podStrechou(p.x, p.z, p.y ?? 0);
+  return `Staviaš: ${meno}${p.ok ? '' : ` – <span style="color:#ff8a7a">${p.dovod}</span>`}${bezStrechy ? ' – <span style="color:#ffd35a">potrebuje strechu ☂</span>' : ''} · <kbd>klik</kbd> postaviť${ot} · <kbd>pravý klik</kbd> zrušiť`;
 }
 
 function aktualizujSvetla(h, t) {
@@ -303,6 +304,29 @@ export function vyskaPodlahy(x, z, y, strechy = true) {
     v = Math.max(v, h);
   }
   return v;
+}
+
+// je nad bodom (x,z) postavena strecha vyssie ako y? (stanice so `strecha: true` stoja len pod strechou)
+export function podStrechou(x, z, y) {
+  for (const d of diely) {
+    if (d.typ !== 'strecha') continue;
+    const dx = x - d.x, dz = z - d.z, c = Math.cos(d.u), s = Math.sin(d.u);
+    const lx = dx * c - dz * s, lz = dx * s + dz * c;
+    if (Math.abs(lx) > (M + 0.5) / 2 || Math.abs(lz) > 1.2) continue;
+    if (d.y + M + 0.62 - lz * Math.tan(SKLON) > y) return true;
+  }
+  return false;
+}
+
+// stanica typu `typ` pri hracovi: true / 'strecha' (je blizko, ale nestoji pod strechou) / false
+export function stavStanice(typ, poz) {
+  let pri = false;
+  for (const d of diely) {
+    if (d.typ !== typ || Math.hypot(d.x - poz.x, d.z - poz.z) >= 5 || Math.abs(d.y - poz.y) >= 3) continue;
+    if (!STAVBY[typ]?.strecha || podStrechou(d.x, d.z, d.y + 0.5)) return true;
+    pri = 'strecha';
+  }
+  return pri;
 }
 
 // kamera: vzdialenost od bodu po prvu stavbu v smere (alebo max) – raycast na modely stavieb

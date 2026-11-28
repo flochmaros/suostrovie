@@ -1,7 +1,7 @@
 // Preziti: hlad, smad, zdravie. Cisto logika + HUD (ziadny import z ineho modulu hry).
 // hlad/smad: 100 = sity/napity, 0 = prazdne. zdravie: 100 = plne.
 
-export const stav = { hlad: 90, smad: 90, zdravie: 100, mrtvy: false };
+export const stav = { hlad: 90, smad: 90, zdravie: 100, mrtvy: false, mokrota: 0 };   // mokrota 0 = sucho, 100 = premoknuty
 // docasne ucinky jedal: { veslo|dych|regen|odvaha: zostavajuce sekundy } (zoznam v obsah/jedlo.js)
 export const efekty = {};
 export const maEfekt = k => efekty[k] > 0;
@@ -16,6 +16,31 @@ const REGEN_JEDLA = 1.2;             // ucinok 'regen': za sekundu navyse (aj ke
 const OBNOVA_ZDRAVIA = 0.6;          // za sekundu pri hlade aj smade > 60
 const TEPLO_OHNA = 0.5;              // za sekundu navyse pri horiacom ohni (ak nie si hladny/smadny)
 
+// ---- premoknutie a oddych (ladenie cisel) ----
+const MOK_DAZD = 2.0;                // mokrota (0-100) za sekundu pri dazdi sily 1 (bezny dazd ma ~0.65)
+const MOK_BURKA = 1.6;               // nasobok pri burke
+const MOK_PLAVANIE = 40;             // za sekundu pri plavani/potapani (hned mokry)
+const SCHNE_SLNKO = 0.35;            // za sekundu na slnku (krat poc.svetlo, ked neprsi)
+const SCHNE_OHEN = 4;                // za sekundu pri horiacom ohni
+const SCHNE_STRECHA = 2;             // za sekundu pod strechou
+const MOKRY_PRAH = 50;               // nad tymto je hrac mokry: rychlejsi hlad/smad, v noci strata zdravia
+const MOKRY_NASOBOK = 1.3;           // hlad/smad ×1.3 ked je mokry
+const MOKRY_NOC_UBYTOK = 0.1;        // zdravie za sekundu (mokry v noci bez ohna a strechy) = ~1 HP / 10 s
+const MOKRY_NOC_MIN_ZDRAVIE = 10;    // nizsie to uz nezraňuje (nezabije)
+const ODDYCH_TRVANIE = 300;          // sekund realneho casu bonusu „Oddychnuty“ (~5 min = 5 hernych hodin)
+const ODDYCH_ZA_KOMFORT = 0.1;       // o kolko pomalsi hlad/smad za bod komfortu
+const ODDYCH_MAX = 0.4;              // maximalne spomalenie (−40 %)
+
+export const oddych = { zostava: 0, komfort: 0 };   // bonus po prebudeni v hamake
+export function nastavOddych(komfort) {
+  if (komfort < 1) return false;
+  oddych.zostava = ODDYCH_TRVANIE; oddych.komfort = komfort;
+  return true;
+}
+export const oddychNasobok = () => (oddych.zostava > 0 ? 1 - Math.min(ODDYCH_MAX, ODDYCH_ZA_KOMFORT * oddych.komfort) : 1);
+/** dev/spanok: nastav mokrotu */
+export function nastavMokrotu(v) { stav.mokrota = clamp(v); }
+
 let blesk = 0;            // cervene zablesnutie po zraneni (0..1)
 let casVarovania = 0;     // rate-limit varovani
 let posHlad = 100, posSmad = 100; // na detekciu prechodu pod prah
@@ -29,18 +54,32 @@ function varuj(text) {
 }
 
 // dt v sekundach; akcie: { beh, plava, vKanoe, padluje, teplo (nasobok smadu, 1 = normal, ~1.5 na slnku), priOhni (pri horiacom taboraku) }
-export function aktualizujPreziti(dt, { beh = false, plava = false, vKanoe = false, padluje = false, teplo = 1, priOhni = false } = {}) {
+export function aktualizujPreziti(dt, { beh = false, plava = false, vKanoe = false, padluje = false, teplo = 1, priOhni = false, dazd = 0, burka = 0, slnko = 0, podStrechou = false, noc = false } = {}) {
   if (stav.mrtvy) return;
-  if (cheat.nesmrtelny) { stav.hlad = stav.smad = stav.zdravie = 100; return; }
+  if (cheat.nesmrtelny) { stav.hlad = stav.smad = stav.zdravie = 100; stav.mokrota = 0; return; }
   dt = Math.min(dt, 0.25);
+  // premoknutie: dazd (mimo strechy) a plavanie mocia, slnko/ohen/strecha susia
+  if (plava) stav.mokrota = clamp(stav.mokrota + MOK_PLAVANIE * dt);
+  else if (dazd > 0.05 && !podStrechou) stav.mokrota = clamp(stav.mokrota + MOK_DAZD * dazd * (burka > 0.3 ? MOK_BURKA : 1) * dt);
+  else {
+    let s = SCHNE_SLNKO * slnko * (dazd > 0.05 ? 0 : 1);
+    if (podStrechou) s += SCHNE_STRECHA;
+    if (priOhni) s += SCHNE_OHEN;
+    stav.mokrota = clamp(stav.mokrota - s * dt);
+  }
+  const mokry = stav.mokrota > MOKRY_PRAH;
+  if (oddych.zostava > 0) oddych.zostava = Math.max(0, oddych.zostava - dt);
+  const spotreba = (mokry ? MOKRY_NASOBOK : 1) * oddychNasobok();
   let akt = 1;
   if (plava) akt = 1.8; else if (padluje) akt = 1.5; else if (beh) akt = 1.6; else if (vKanoe) akt = 1.1;
-  stav.hlad = clamp(stav.hlad - HLAD_ZA_S * akt * dt);
-  stav.smad = clamp(stav.smad - SMAD_ZA_S * akt * Math.max(0.5, teplo) * dt);
+  stav.hlad = clamp(stav.hlad - HLAD_ZA_S * akt * spotreba * dt);
+  stav.smad = clamp(stav.smad - SMAD_ZA_S * akt * spotreba * Math.max(0.5, teplo) * dt);
+  const chlad = mokry && noc && !priOhni && !podStrechou;   // mokry v noci bez ohna a strechy: zdravie neregeneruje a pomaly klesa
+  if (chlad && stav.zdravie > MOKRY_NOC_MIN_ZDRAVIE) zranTichy(MOKRY_NOC_UBYTOK * dt, 'chlad');
 
   if (stav.hlad <= 0) zranTichy(UBYTOK_ZDRAVIA * dt, 'hlad');
   if (stav.smad <= 0) zranTichy(UBYTOK_ZDRAVIA * dt, 'smad');
-  if (!stav.mrtvy && stav.hlad > 60 && stav.smad > 60 && stav.zdravie < 100) {
+  if (!stav.mrtvy && !chlad && stav.hlad > 60 && stav.smad > 60 && stav.zdravie < 100) {
     stav.zdravie = clamp(stav.zdravie + OBNOVA_ZDRAVIA * dt);
   }
   if (!stav.mrtvy && maEfekt('regen')) stav.zdravie = clamp(stav.zdravie + REGEN_JEDLA * dt);
@@ -128,10 +167,11 @@ export function oziv() {
   stav.hlad = 50; stav.smad = 50; stav.zdravie = 60; stav.mrtvy = false;
   for (const k in efekty) delete efekty[k];
   blesk = 0; casVarovania = 5; posHlad = 50; posSmad = 50;
+  stav.mokrota = 0; oddych.zostava = 0;
 }
 
 export function ulozPreziti() {
-  return { hlad: stav.hlad, smad: stav.smad, zdravie: stav.zdravie, efekty: { ...efekty } };
+  return { hlad: stav.hlad, smad: stav.smad, zdravie: stav.zdravie, efekty: { ...efekty }, mokrota: stav.mokrota, oddych: { ...oddych } };
 }
 
 export function nacitajPreziti(o) {
@@ -142,6 +182,9 @@ export function nacitajPreziti(o) {
   stav.zdravie = c(o.zdravie, stav.zdravie);
   if (stav.zdravie <= 0) stav.zdravie = 30;
   stav.mrtvy = false;
+  stav.mokrota = c(o.mokrota, 0);
+  oddych.zostava = o.oddych && o.oddych.zostava > 0 ? +o.oddych.zostava : 0;
+  oddych.komfort = o.oddych && o.oddych.komfort > 0 ? +o.oddych.komfort : 0;
   for (const k in efekty) delete efekty[k];
   for (const k in o.efekty || {}) if (o.efekty[k] > 0) efekty[k] = +o.efekty[k];
   posHlad = stav.hlad; posSmad = stav.smad;
