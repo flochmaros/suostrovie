@@ -16,8 +16,10 @@ const PRUDY = [[55, -58, 150, -150, 40], [55, 45, 100, 175, 38], [-15, -75, -45,
 // zatoky: [x, z, polomer, hlbka]
 const ZATOKY = [[-92, 172, 55, 0.32], [60, -196, 45, 0.25], [-205, -40, 50, 0.22]];
 
-// lavove prieduchy [x, z, vyska terasy]: ziar na tavenie zeleza - len pri nich sa da postavit lavova pec (stavba.js)
+// lavove prieduchy [x, z, vyska terasy]
 export const PRIEDUCHY = [[44, 140, 7.8], [-68, -172, 6.7]];
+// pec predkov pri juznom prieduchu (zrucanina, oprava a tavenie: src/lavova_pec.js)
+export const PEC_PREDKOV = { x: 39.2, z: 138.6, prieduch: PRIEDUCHY[0] };
 const vzdPrieduch = (x, z) => Math.min(...PRIEDUCHY.map(([px, pz]) => Math.hypot(x - px, z - pz)));
 
 // vyska kuzela bez krateru; za KUZEL_R strmo klesa pod more (aby hmax nevytvoril plytcinu)
@@ -173,6 +175,7 @@ export default {
     for (const [x, z, u] of PUKLINY) { puklina(x, z, u, 14 + r() * 8, 0.9); puklina(x + 3, z + 2, u + 0.6, 8, 0.6); }
 
     // --- lavove prieduchy: nizky val z ciernych kamenov, ziariace jazierko a praskliny okolo ---
+    kolizie.push([PEC_PREDKOV.x, PEC_PREDKOV.z, 1.25]);
     const val = [], zeravo = [], zlto = [];
     for (const [px, pz] of PRIEDUCHY) {
       const y = P.vyska(px, pz);
@@ -238,6 +241,6 @@ export default {
     return { objekty, kolizie };
   },
 
-  pamiatkyNahlad: [...PRIEDUCHY.map(([x, z]) => [x, z, 4, 'lavovy prieduch']), [CX, CZ, 18, 'krater s lavou + dym'], [108, -105, 12, 'obsidianove ihly'], [86, 125, 12, 'obsidianove ihly'],
+  pamiatkyNahlad: [[PEC_PREDKOV.x, PEC_PREDKOV.z, 3, 'zrucanina pece predkov'], ...PRIEDUCHY.map(([x, z]) => [x, z, 4, 'lavovy prieduch']), [CX, CZ, 18, 'krater s lavou + dym'], [108, -105, 12, 'obsidianove ihly'], [86, 125, 12, 'obsidianove ihly'],
     [-27, -130, 12, 'obsidianove ihly'], [88, -82, 8, 'puklina'], [-160, 80, 10, 'zeleny vybezok (pristanie)']],
 };

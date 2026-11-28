@@ -1,0 +1,11 @@
+/* panel pece predkov (oprava / zapalenie) – rovnaky styl ako panel majaka */
+#pec-panel { position: fixed; left: 24px; top: 34%; width: 270px; padding: 12px 14px; border-radius: 18px; background: var(--sklo); border: 1px solid var(--okraj-skla);
+  color: var(--text-svetly); font: 600 14px var(--font-text); display: none; z-index: 6; pointer-events: none; box-shadow: 0 4px 16px #0008; }
+#pec-panel h4 { margin: 0 0 6px; font-size: 16px; color: #ffa24a; }
+#pec-panel p { margin: 0 0 6px; opacity: .85; font-weight: 500; }
+#pec-panel div { display: flex; gap: 6px; align-items: center; padding: 2px 0; }
+#pec-panel div span { opacity: .7; }
+#pec-panel .ok { color: #8fe08a; }
+#pec-panel .nie { color: #f3a89b; }
+#pec-panel svg { width: 1.2em; height: 1.2em; }
+#pec-panel small { display: block; margin-top: 6px; opacity: .75; font-weight: 500; }

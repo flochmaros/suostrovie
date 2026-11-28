@@ -19,6 +19,7 @@ export const TYPY = {
   voda: { meno: 'Sladká voda', tvar: 'water-drop', farba: '#4aa8ea' },
   ryby: { meno: 'Ryby', tvar: 'flatfish', farba: '#7ab8d8' },
   poklad: { meno: 'Poklad', tvar: 'chest', farba: '#e0b040' },
+  pec: { meno: 'Pec predkov', tvar: 'fire', farba: '#ff6a20' },
   nebezpecenstvo: { meno: 'Nebezpečenstvo', tvar: 'shard-sword', farba: '#d0402f' },
 };
 

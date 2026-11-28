@@ -37,6 +37,7 @@ import { aktualizujStrach, nastavStrach, pridajStrach, nastavZonu, hororZvuk, sk
 import { initStavba, aktualizujStavby, zacniStavat, zrusStavanie, stavim, najdiDiel, uderDiel, ulozStavby, nacitajStavby, diely as postaveneDiely, stavStanice } from './stavba.js';
 import { sloty, pocet, pridaj, odober, nacitaj, vyber, prepniBatoh, jeOtvoreny, rezimOkna, vykresli as vykresliInventar, initInventar, vybranyPredmet, vybranyIndex, otvorVyrobu } from './inventar.js';
 import { nacitajRecepty, ulozRecepty, nastavStanice } from './recepty_odomknute.js';
+import { initPec, aktualizujPec, prvaRuda, pecBlizko, ulozPec, nacitajPec } from './lavova_pec.js';
 import { PREDMETY } from './obsah/predmety.js';
 import { UI } from './ikony.js';
 import { podStrechou, pocitajKomfort, vykresliUkryt } from './ukryt.js';
@@ -78,6 +79,7 @@ moreUdalosti.priSplachu = udalosti.priSplachu;
 moreUdalosti.priZraneni = (dmg, pricina) => zran(dmg, pricina);
 initPocasie(g);
 initOhen(scena);
+initPec(scena, { oznam: t => oznam(t) });          // pec predkov na Ohnivej hore (zelezo)
 initVarenie({ hrac, oznam: t => oznam(t), zavrete: () => zamkni() });
 initFakla(scena, { oznam: t => oznam(t) });
 initLodenice(scena);
@@ -124,6 +126,7 @@ try {
     nacitajUlohy(u.ulohy);
     nacitajMajaky(u.majaky);
     nacitajZnacky(u.znacky);
+    nacitajPec(u.lavovaPec);
     nacitajStaty(u.staty);
     nacitajHmlu(u);
     if (Array.isArray(u.postel)) postel = u.postel;
@@ -140,7 +143,7 @@ function uloz() {
   try {
     localStorage.setItem(KLUC, JSON.stringify({ hrac: hrac.poz.toArray(),
       lode: lode.map(l => ({ d: l.druh, x: +l.poz.x.toFixed(1), z: +l.poz.y.toFixed(1), s: +l.smer.toFixed(3), u: l.uroven, v: l.vyl, sk: l.sklad, tr: Math.round(l.trup), vo: +l.voda.toFixed(2) })), aktivna: lode.indexOf(kanoe), lodenice: ulozLodenice(),
-      ts: Date.now(), vKanoe, naPalube, objavene: [...objavene], zobrate: [...zobrate], inventar: sloty, cas, rastliny: stavRastlin(), preziti: ulozPreziti(), pocasie: ulozPocasie(), ohne: ulozOhne(), varenie: ulozVarenie(), fakle: ulozFakle(), stavby: ulozStavby(), ulohy: ulozUlohy(), majaky: ulozMajaky(), znacky: ulozZnacky(), hmla: ulozHmlu(), postel, staty: ulozStaty(), recepty: ulozRecepty() }));
+      ts: Date.now(), lavovaPec: ulozPec(), vKanoe, naPalube, objavene: [...objavene], zobrate: [...zobrate], inventar: sloty, cas, rastliny: stavRastlin(), preziti: ulozPreziti(), pocasie: ulozPocasie(), ohne: ulozOhne(), varenie: ulozVarenie(), fakle: ulozFakle(), stavby: ulozStavby(), ulohy: ulozUlohy(), majaky: ulozMajaky(), znacky: ulozZnacky(), hmla: ulozHmlu(), postel, staty: ulozStaty(), recepty: ulozRecepty() }));
     return true;
   } catch (e) { return false; /* ukladanie nedostupne */ }
 }
@@ -228,6 +231,7 @@ hrac.priUdere = info => {
   const vynos = poskod(u, fx, fz, dmg);
   if (!vynos) { if (zdroj.nastroj && !nastroj?.nastroj) oznam('Rukami to pôjde pomaly – vyrob si nástroj (Tab)'); return; }
   zobrate.add(u.id);
+  if (u.typ === 'zelezna_ruda') prvaRuda();
   if (material === 'drevo' && u.rKolizia > 0.2) pocitaj('stromy');
   if (material === 'drevo' && u.rKolizia > 0.2) setTimeout(() => { zvuky.pad(); kam.zatras(0.05); }, 1100);
   for (const [id, n] of vynos) {
@@ -300,7 +304,7 @@ vykresliInventar();
 hrac.drz(vybranyPredmet());
 
 // pracovne stanice: hrac musi stat do 5 m od ponku / kamennej dielne
-nastavStanice(typ => stavStanice(typ, hrac.poz));
+nastavStanice(typ => typ === 'lavova_pec' ? pecBlizko(hrac.poz) : stavStanice(typ, hrac.poz));
 
 // ---------- funkcne stavby: sluzby pre funkcne.js + spanok v hamake ----------
 const hodinaHry = () => ((9 + cas / (24 * 60) * 24) % 24 + 24) % 24;   // 9 = START_HODINA v pocasie.js, den = 24 min
@@ -539,6 +543,7 @@ function aktualizuj(dt) {
   }
   const tStavba = aktualizujStavby({ kamera, hlava: new THREE.Vector3(hrac.poz.x, hrac.poz.y + 1.55, hrac.poz.z), yaw: kam.yaw, t: cas, hrac: hrac.poz, aktivne: !vKanoe && !naPalube && zivy && !jeOtvoreny() });
   { const mj = aktualizujMajak(dt, cas, { hrac, tma: 1 - Math.min(1, poc?.svetlo ?? 1), pesi: !vKanoe && !naPalube && zivy && !jeOtvoreny() }); if (mj && !tStavba) napoveda = mj; }
+  { const lp = aktualizujPec(dt, cas, { hrac: hrac.poz, pesi: !vKanoe && !naPalube && zivy && !jeOtvoreny() }); if (lp && !tStavba) napoveda = lp; }
   if (tStavba) napoveda = tStavba;                       // rezim umiestnovania stavby (nahlad, klik, otacanie)
   $('napoveda').innerHTML = napoveda;
 

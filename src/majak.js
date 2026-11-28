@@ -215,7 +215,7 @@ export function zavriSpravu() {
 }
 function ukazSpravu(i) {
   const s = SPRAVY[i];
-  spravaOkno.innerHTML = `<b>✉ ${s.nadpis} <span style="opacity:.5">(${precitane.size}/${SPRAVY.length})</span></b>${textSpravy(i)}<small>E zavrie · všetky správy nájdeš v Denníku (J)</small>`;
+  spravaOkno.innerHTML = `<b>✉ ${s.nadpis} <span style="opacity:.5">(${precitane.size}/${SPRAVY.length})</span></b>${textSpravy(i)}${s.nakres || ''}<small>E zavrie · všetky správy nájdeš v Denníku (J)</small>`;
   spravaOkno.style.display = 'block'; spravaCas = 9 + textSpravy(i).length * 0.06;
 }
 
@@ -318,6 +318,7 @@ export function aktualizujMajak(dt, t, { hrac, tma = 0, pesi = true }) {
       scena.remove(fl.g); flase.splice(flase.indexOf(fl), 1); precitane.add(fl.i); zvuky.zober();
       const s = SPRAVY[fl.i]; if (s?.odhal) { const mm = polohaMajaka(s.odhal); if (mm) mm.objaveny = true; }
       ukazSpravu(fl.i);
+      if (s?.udalost) dispatchEvent(new Event(s.udalost));   // napr. utrzok mapy pripnuty k listu
     }
   } else if (panelM) {
     const m = panelM;
