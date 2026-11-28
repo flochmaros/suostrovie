@@ -213,6 +213,13 @@ export const zvuky = {
   liatie: sekundy => { for (let i = 0; i < sekundy * 5; i++) setTimeout(() => { burst(0.35, 'bandpass', 600 + Math.random() * 900, 0.09, 0.7); burst(0.2, 'highpass', 3800, 0.035); if (i % 2) ton(120 + Math.random() * 160, 0.12, 0.05, 260); }, 800 + i * 200 + Math.random() * 80); },
   buchar: (h = 1, posledny = false) => { burst(0.12, 'bandpass', 2200, 0.4 * h, 2); ton(95, 0.3, 0.45 * h, 40); [1320, 1980, 2710].forEach((f, i) => ton(f * (0.98 + Math.random() * 0.04), (posledny ? 1.6 : 0.6) - i * 0.15, (0.1 - i * 0.025) * h, f * 0.995)); },
   syc: () => { burst(0.6, 'highpass', 3500, 0.06); burst(0.4, 'bandpass', 1200, 0.05, 0.5); },
+  // rucne kovanie: 0 = tupy naraz (vedla / studeny kov), 1 = mimo ciela, 2 = dobry, 3 = presny (dlhy zvon)
+  kladivom: k => {
+    if (!k) { burst(0.08, 'bandpass', 700, 0.3, 1.5); ton(130, 0.1, 0.2, 80); return; }
+    burst(0.09, 'bandpass', 2400, 0.28 + 0.05 * k, 2); ton(120, 0.18, 0.3, 55);
+    [1480, 2220, 3140].forEach((f, i) => ton(f * (0.98 + Math.random() * 0.04), 0.18 + 0.22 * k - i * 0.05, 0.025 + 0.028 * k - i * 0.012, f * 0.996));
+  },
+  nahrev: () => { burst(1.6, 'lowpass', 500, 0.2); burst(1.4, 'highpass', 2800, 0.05); for (let i = 0; i < 9; i++) setTimeout(() => burst(0.03, 'bandpass', 2600 + Math.random() * 2600, 0.09, 3), 150 + i * 160 + Math.random() * 90); },
   // kalenie: rozpalena cepel v teplej vode - dlhe syčanie, ktore doznie, a cinknutie na konci
   kalenie: () => { burst(1.8, 'highpass', 3200, 0.22); burst(1.3, 'bandpass', 1500, 0.14, 0.7); for (let i = 0; i < 8; i++) setTimeout(() => burst(0.04, 'bandpass', 2400 + Math.random() * 3000, 0.1, 3), 90 + i * 150 + Math.random() * 80); setTimeout(() => ton(1320, 0.7, 0.07), 1700); },
   zasah: () => { burst(0.1, 'bandpass', 1500, 0.3, 2); ton(200, 0.1, 0.2, 90); },
