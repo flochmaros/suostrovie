@@ -88,6 +88,8 @@ export default {
 
   predmety: { nahodne: ['palica', 'palica', 'kamen'], pocet: 50 },
 
+  flase: [[28, 35.5]],          // nacrt o rude z mociara: na ceste od brany k pyramide (CHRAM - 14, + 1.5)
+
   pamiatkyNahlad: [[CHRAM[0], CHRAM[1], 30, 'chram predkov'], [ZALIV[0], ZALIV[1], 10, 'zaliv'], [8, -95, 6, 'pramen']],
 
   pamiatky(P) {

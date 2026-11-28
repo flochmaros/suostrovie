@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ik } from '../ikony.js';
-import { modelKokos, modelKamen, modelMusla, modelDrevo, modelPalica, modelObsidian, modelSira, modelList, modelVlakno, modelBambus, modelBobule, modelBanan, modelMango, modelAnanas, modelTrstina, modelKvet, modelHuba, modelAloe, modelHlina, modelZivica, modelTaro, modelTaborak, modelLodenica, modelFakla } from './modely_predmetov.js';
+import { modelKokos, modelKamen, modelMusla, modelDrevo, modelPalica, modelObsidian, modelSira, modelList, modelVlakno, modelBambus, modelBobule, modelBanan, modelMango, modelAnanas, modelTrstina, modelKvet, modelHuba, modelAloe, modelHlina, modelZivica, modelTaro, modelTaborak, modelLodenica, modelFakla, modelZeleznaRuda, modelZeleznaHruda } from './modely_predmetov.js';
 
 export const PREDMETY = {};
 export function predmet(id, def) { PREDMETY[id] = { id, kopa: 20, popis: '', ...def }; }
@@ -69,6 +69,10 @@ predmet('zivica', { meno: 'Živica', ikona: ik('water-drop', '#d89a30'), popis: 
   model: modelZivica() });
 predmet('taro', { meno: 'Taro', ikona: ik('potato', '#a07a8a'), popis: 'Škrobový koreň, treba ho uvariť.', jedlo: { sytost: 12, voda: 0 },
   model: modelTaro() });
+predmet('zelezna_ruda', { meno: 'Močiarna železná ruda', ikona: ik('ore', '#c0652e'), popis: 'Ťažké hrdzavé hrudy z bahna Krokodílieho močiara. Obyčajný oheň ich neroztaví.',
+  model: modelZeleznaRuda() });
+predmet('zelezna_hruda', { meno: 'Železná hruda', ikona: ik('ingot', '#aab6c0'), popis: 'Roztavené železo z lávovej pece. Na výhni z neho ukuješ odolné nástroje.',
+  model: modelZeleznaHruda() });
 
 // ---- svetlo do tmy ----
 // horenie: sekundy horenia (zostatok je v policku batohu ako trv, ukazovatel ako pri nastrojoch); logika je v fakla.js

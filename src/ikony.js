@@ -7,6 +7,8 @@
 
 // vlastne tvary (v hre su veci, pre ktore game-icons nema vhodnu ikonu)
 const VLASTNE = {
+  // kovovy ingot (zelezna hruda)
+  ingot: '<path d="M150 190 H362 L396 262 H116 Z"/><path d="M108 286 H404 L460 392 H52 Z"/>',
   // hojdacia siet medzi dvoma kolmi
   hamaka: '<rect x="44" y="70" width="44" height="410" rx="12"/><rect x="424" y="70" width="44" height="410" rx="12"/>'
     + '<path d="M80 140 L150 220 Q256 300 362 220 L432 140 L446 162 L384 290 Q256 440 128 290 L66 162Z"/>',

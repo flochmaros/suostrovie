@@ -917,3 +917,31 @@ export function modelFakla() {
   const uchop = lano(0.026, 0.008, 0xb89a62).rotateX(Math.PI / 2).translate(0.011, 0.2, 0);
   return [dokonci(rukovat, hlava, vrch, spodny, uchop), stylMat({ roughness: 0.85 }, 0.3)];
 }
+
+// ---------- ZELEZNA RUDA: hrbolate hrdzave hrudy (mociarna ruda), tmave bahno a kovove skvrny ----------
+export function modelZeleznaRuda() {
+  const hrdza = C(0x9a4a1e), oranz = C(0xd07a30), bahno = C(0x3a2416), kov = C(0x6e6a68);
+  const hruda = (rx, ry, rz, seed) => blob(rx, ry, rz, (v, c, d) => {
+    const n = fbm(d.x * 2.5 + seed, d.y * 2.5, d.z * 2.5, 3), n2 = fbm(d.x * 7 + seed, d.y * 7, d.z * 7, 2);
+    v.multiplyScalar(1 + (n - 0.5) * 0.55 + (n2 - 0.5) * 0.22);
+    c.copy(bahno).lerp(hrdza, smooth(0.3, 0.55, n)).lerp(oranz, smooth(0.55, 0.75, n2)).lerp(kov, smooth(0.42, 0.28, n2));
+  }, 4);
+  let g = dokonci(hruda(0.11, 0.08, 0.1, 1), hruda(0.07, 0.055, 0.065, 5).translate(0.13, -0.025, 0.03), hruda(0.055, 0.045, 0.05, 9).translate(-0.1, -0.035, 0.07));
+  g = naZem(g); ao(g, 0.04, 0.4);
+  return [g, stylMat({ roughness: 0.85, metalness: 0.15 }, 0.5)];
+}
+
+// ---------- ZELEZNA HRUDA: kovany ingot (zrezany hranol) so stopami po kladive ----------
+export function modelZeleznaHruda() {
+  const tmava = C(0x555c66), svetla = C(0xaab4bf);
+  const ingot = tvar(new THREE.BoxGeometry(0.3, 0.09, 0.13, 8, 3, 4), (v, c) => {
+    const hore = v.y > 0.02;
+    if (v.y > 0) { v.x *= 0.82; v.z *= 0.78; }
+    const n = fbm(v.x * 40 + 2, v.y * 40, v.z * 40, 3);
+    if (hore) v.y -= (n - 0.5) * 0.018;
+    c.copy(tmava).lerp(svetla, smooth(0.35, 0.75, n)).multiplyScalar(hore ? 1.1 : 0.85);
+  }).toNonIndexed();
+  ingot.computeVertexNormals();
+  const g = naZem(dokonci(ingot));
+  return [g, stylMat({ roughness: 0.42, metalness: 0.55 }, 0.7)];
+}

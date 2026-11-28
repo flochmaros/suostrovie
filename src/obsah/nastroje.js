@@ -10,8 +10,10 @@ import { hladka, tvar, dokonci, lano, fbm, sum, smooth, stylMat } from './styl.j
 import { krivka, tuba, valec, korFn, blob, fasety } from './modely_predmetov.js';
 import { mec, harpuna, trojzubec, kladivo } from './modely_zbrani.js';
 
-const C = { drevo: 0x7a5535, tmavy: 0x5a3d25, bambus: 0xc9b266, vlakno: 0xcfb87c, kamen: 0x8f8c86, kamen2: 0xb9b6ae, musla: 0xf1d2bf, ostrie: 0xd8d4c8, obsidian: 0x3d4248 };
+const C = { drevo: 0x7a5535, tmavy: 0x5a3d25, bambus: 0xc9b266, vlakno: 0xcfb87c, kamen: 0x8f8c86, kamen2: 0xb9b6ae, musla: 0xf1d2bf, ostrie: 0xd8d4c8, obsidian: 0x3d4248, zelezo: 0x7d8792, zeleznyOstrie: 0xe4ecf2, kozka: 0x4a2f1a };
 const MAT = stylMat({ roughness: 0.75 });
+const MAT_KOV = stylMat({ roughness: 0.42, metalness: 0.4 }, 0.7);
+const kovovy = ([g]) => [g, MAT_KOV];          // rovnaky tvar, kovovy lesk
 
 // zafarbi geometriu (vertex colors) a pripravi ju na spojenie
 const farba = (g, hex) => {
@@ -191,14 +193,26 @@ predmet('macheta', { kopa: 1, meno: 'Mačeta', ikona: ik('machete', '#c4beb2'), 
 
 // obsidian: silnejsi nez kamen, ale krehky (mala trvanlivost); 'zivocichy' = poskodenie zivocichom (pre buduci boj)
 predmet('obsidianova_sekera', { kopa: 1, meno: 'Obsidiánová sekera', ikona: ik('stone-axe', '#56487e'), popis: 'Veľmi ostrá, ale krehká.',
-  nastroj: nastroj('sekera', 1.7, { drevo: 2, kamen: 0.25, list: 1.4 }, 28), drzanie: drzanie(0.15), model: sekera(C.obsidian, 0x1a1d21) });
+  nastroj: nastroj('sekera', 1.7, { drevo: 2, kamen: 0.25, list: 1.4 }, 24), drzanie: drzanie(0.15), model: sekera(C.obsidian, 0x1a1d21) });
 predmet('obsidianovy_krompac', { kopa: 1, meno: 'Obsidiánový krompáč', ikona: ik('war-pick', '#56487e'), popis: 'Láme kameň rýchlo, ale rýchlo sa opotrebuje.',
-  nastroj: nastroj('krompac', 1.8, { drevo: 0.3, kamen: 2, list: 0.3 }, 30), drzanie: drzanie(0.15), model: krompac(0x1a1d21, C.drevo) });
+  nastroj: nastroj('krompac', 1.8, { drevo: 0.3, kamen: 2, list: 0.3 }, 26), drzanie: drzanie(0.15), model: krompac(0x1a1d21, C.drevo) });
 predmet('obsidianovy_noz', { kopa: 1, meno: 'Obsidiánový nôž', ikona: ik('plain-dagger', '#56487e'), popis: 'Ostrejší ako oceľ, no krehký.',
-  nastroj: nastroj('noz', 1.8, { drevo: 0.5, kamen: 0, list: 3.5 }, 35), drzanie: drzanie(0.08, 0.7), model: noz(0.26, 0x1a1d21, C.drevo) });
+  nastroj: nastroj('noz', 1.8, { drevo: 0.5, kamen: 0, list: 3.5 }, 30), drzanie: drzanie(0.08, 0.7), model: noz(0.26, 0x1a1d21, C.drevo) });
 predmet('obsidianovy_mec', { kopa: 1, meno: 'Obsidiánový meč', ikona: ik('shard-sword', '#56487e'), popis: 'Zbraň s obrovským poškodením. Čepeľ je krehká. Kombo 3 sekov.',
-  nastroj: { ...nastroj('mec', 2.2, { drevo: 0.6, kamen: 0, list: 3 }, 35), zivocichy: 9 }, drzanie: drzanie(0.12, 0.7),
+  nastroj: { ...nastroj('mec', 2.2, { drevo: 0.6, kamen: 0, list: 3 }, 28), zivocichy: 9 }, drzanie: drzanie(0.12, 0.7),
   model: mec({ L: 0.68, W: 0.03, hrub: 0.007, telo: 0x22252c, ostrie: 0x8a8fa8, zastita: 0x4a3f36 }) });
+
+// zelezo (mociarna ruda -> lavova pec -> vyhen): odolne; sekera a krompac silnejsie nez obsidian, mec o nieco slabsi
+// kalitelny: da sa zakalit v Sirnych pramenoch (logika inde)
+predmet('zelezna_sekera', { kopa: 1, kalitelny: true, meno: 'Železná sekera', ikona: ik('stone-axe', '#aab6c0'), popis: 'Kovaná čepeľ. Rúbe silno a vydrží veľmi dlho.',
+  nastroj: nastroj('sekera', 2.1, { drevo: 2, kamen: 0.25, list: 1.4 }, 180), drzanie: drzanie(0.15), model: kovovy(sekera(C.zelezo, C.zeleznyOstrie, 1.12)) });
+predmet('zelezny_krompac', { kopa: 1, kalitelny: true, meno: 'Železný krompáč', ikona: ik('war-pick', '#aab6c0'), popis: 'Železný dvojhrot. Láme aj najtvrdší kameň a len tak sa nezlomí.',
+  nastroj: nastroj('krompac', 2.2, { drevo: 0.3, kamen: 2, list: 0.3 }, 190), drzanie: drzanie(0.15), model: kovovy(krompac(C.zelezo, C.tmavy)) });
+predmet('zelezny_noz', { kopa: 1, kalitelny: true, meno: 'Železný nôž', ikona: ik('plain-dagger', '#aab6c0'), popis: 'Spoľahlivý kovaný nôž. Tupší ako obsidián, ale vydrží.',
+  nastroj: nastroj('noz', 1.7, { drevo: 0.6, kamen: 0, list: 4 }, 170), drzanie: drzanie(0.08, 0.7), model: kovovy(noz(0.28, C.zelezo, C.kozka)) });
+predmet('zelezny_mec', { kopa: 1, kalitelny: true, meno: 'Železný meč', ikona: ik('shard-sword', '#aab6c0'), popis: 'Pevná kovaná čepeľ. Seká o čosi slabšie ako obsidiánová, no vydrží oveľa viac. Kombo 3 sekov.',
+  nastroj: { ...nastroj('mec', 2, { drevo: 0.6, kamen: 0, list: 3 }, 160), zivocichy: 8 }, drzanie: drzanie(0.12, 0.7),
+  model: mec({ L: 0.72, W: 0.034, hrub: 0.007, telo: 0x7d8792, ostrie: 0xe4ecf2, zastita: 0x4a4238 }) });
 
 predmet('kyj', { kopa: 1, meno: 'Kyj', ikona: ik('wood-club', '#9a6638'), popis: 'Ťažká drevená palica.',
   nastroj: nastroj('kyj', 1.5, { drevo: 0.8, kamen: 0.1, list: 1.5 }, 60), drzanie: drzanie(0.15), model: kyj() });

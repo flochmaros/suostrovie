@@ -144,7 +144,7 @@ function kresli() {
     const n = r.vysledok?.[1] ?? 1;
     hlava = `<b class="tema-nadpis">${menoReceptu(r)}${n > 1 ? ` ×${n}` : ''}</b>` + (r.vysledok && PREDMETY[r.vysledok[0]]?.model ? '' : `<span class="ikona vy-duch-ikona">${ikonaReceptu(r)}</span>`);
     if (r.stanica && stanicaBezStrechy(r.stanica)) { stav = `☂ <b>${STANICE[r.stanica]}</b> musí stáť pod strechou – v daždi zmokne. Postav nad ňu strechu.`; trieda = 'zle'; }
-    else if (r.stanica && !jeStanicaBlizko(r.stanica)) { stav = `🔨 Na toto musíš stáť pri stavbe <b>${STANICE[r.stanica]}</b>. Postavíš ju v stavebnom menu <kbd>B</kbd> → Tábor.`; trieda = 'zle'; }
+    else if (r.stanica && !jeStanicaBlizko(r.stanica)) { stav = `🔨 Na toto musíš stáť pri stavbe <b>${STANICE[r.stanica]}</b>. ${r.stanica === 'lavova_pec' ? 'Je to pec predkov na Ohnivej hore – musí byť opravená a zapálená.' : 'Postavíš ju v stavebnom menu <kbd>B</kbd> → Tábor.'}`; trieda = 'zle'; }
     else { stav = 'Sedí to! Podrž tlačidlo <b>Vyrobiť</b>.'; trieda = 'dobre'; }
     if (v.dalsie.length > 1) stav += '<div class="vy-volby">' + v.dalsie.map(i => `<span class="vy-volba${i === v.i ? ' aktivna' : ''}" data-volba="${i}">${menoReceptu(RECEPTY[i])}</span>`).join('') + '</div>';
   } else if (v.stav === 'chyba') {

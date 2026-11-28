@@ -77,7 +77,7 @@ function plazBod(o, uhol) {                // plaz ostrova v danom smere (vyska 
   return null;
 }
 // poradie flias na rucnych ostrovoch (index = index spravy v SPRAVY); kazdy ostrov ma v subore flase: [[x, z], ...]
-const FLASE_OSTROVY = ['domov', 'domov', 'sumivy_haj', 'zahrada', 'hlinisko', 'perlovy_atol'];
+const FLASE_OSTROVY = ['domov', 'domov', 'sumivy_haj', 'zahrada', 'hlinisko', 'perlovy_atol', 'dzungla_predkov'];
 function miestaFlias() {
   const pouzite = {};
   return FLASE_OSTROVY.map(id => {
@@ -217,7 +217,7 @@ export function zavriSpravu() {
 }
 function ukazSpravu(i) {
   const s = SPRAVY[i];
-  spravaOkno.innerHTML = `<b>✉ ${s.nadpis} <span style="opacity:.5">(${precitane.size}/${SPRAVY.length})</span></b>${textSpravy(i)}<small>E zavrie · všetky správy nájdeš v Denníku (J)</small>`;
+  spravaOkno.innerHTML = `<b>✉ ${s.nadpis} <span style="opacity:.5">(${precitane.size}/${SPRAVY.length})</span></b>${textSpravy(i)}${s.nakres || ''}<small>E zavrie · všetky správy nájdeš v Denníku (J)</small>`;
   spravaOkno.style.display = 'block'; spravaCas = 9 + textSpravy(i).length * 0.06;
 }
 
@@ -330,6 +330,7 @@ export function aktualizujMajak(dt, t, { hrac, tma = 0, pesi = true }) {
         ctx.oznam(`🗺 Na mape (N) pribudlo: ${cil.meno}`);
       }
       ukazSpravu(fl.i);
+      if (s?.udalost) dispatchEvent(new Event(s.udalost));   // napr. utrzok mapy pripnuty k listu
     }
   } else if (panelM) {
     const m = panelM;

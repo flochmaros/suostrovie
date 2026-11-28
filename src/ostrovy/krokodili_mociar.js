@@ -58,8 +58,8 @@ export default {
 
   vegetacia: {
     zony: {
-      mangrovy: { mangrova: 1.6, trstina: 0.3, kamienky: 0.1 },
-      plytcina: { trstina: 1.4, taro: 0.6, mangrova: 0.3, trava: 4 },
+      mangrovy: { mangrova: 1.6, trstina: 0.3, kamienky: 0.1, zelezna_ruda: 0.1 },   // mociarna ruda: len na tomto ostrove
+      plytcina: { trstina: 1.4, taro: 0.6, mangrova: 0.3, trava: 4, zelezna_ruda: 0.15 },
       ostrovcek: { papradie: 0.9, ker: 0.5, palma: 0.25, taro: 0.3, trava: 10, bobule: 0.15, huba: 0.2, kvet: 0.2, kamienky: 0.2 },
       sucho: { strom: 0.35, palma: 0.4, trava: 22, ker: 0.3, kvet: 0.4, balvan: 0.25, kamienky: 0.8, aloe: 0.1, papradie: 0.3 },
       dedina: { trava: 12, kamienky: 0.6 },
