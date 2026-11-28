@@ -1,6 +1,6 @@
 // Vystroj: nositelne predmety. Nasadzuju sa v batohu (Tab): panel Postava s 3D nahladom a 6 slotmi (hlava, telo, nohy, cizmy, plast, amulet).
 //   Ťahaj kus z batohu na postavu / pravy klik na predmet v batohu alebo v liste / klik na slot ho zlozi / H = helma.
-//   brnenie (5 sad x 4 kusy)      znizuje poskodenie (sucet kusov, max 80 %, cela sada +5 %)   (preziti.js zran, vystroj.obrana)
+//   brnenie (6 sad x 4 kusy)      znizuje poskodenie (sucet kusov, max 80 %, cela sada +5 %)   (preziti.js zran, vystroj.obrana)
 //   plast  (Ohnivzdorny plast)    lavove kaluze nepalia       (preziti.js zran, pricina 'lava')
 //   cizmy  (Kozene cizmy)         +25 % rychlost v mociari    (preziti.js rychlostNasobok, vystroj.mociar)
 //   amulet (Amulet hlbin)         2x dlhsi dych pod vodou     (hrac.js h.dychNasobok)
@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { vystroj } from './preziti.js';
 import { sloty, pocet, odober, pridaj, obnov as obnovInventar } from './inventar.js';
 import { PREDMETY } from './obsah/predmety.js';
-import { VYBAVA, SLOTY, SADA_PODLA_TIERU, BONUS_SADY, MAX_OBRANA } from './obsah/vystroj.js';
+import { VYBAVA, SLOTY, SADA_PODLA_TIERU, BONUS_SADY, MAX_OBRANA, OHEN_SADY } from './obsah/vystroj.js';
 import { kusVystroje } from './modely_vystroja.js';
 import { postavModel } from './postava.js';
 import { aktivnySlot, klucVystroje } from './sloty.js';
@@ -79,7 +79,7 @@ export function initVystroj(hrac, oznam, kam, iskry) {
   const J = hrac.J;
   let nacitane = false;
   // pri nasadeni: iskricky vo farbe kusu okolo klbu, kam sa pripojil
-  const FARBY = { list: 0x7ad050, bambus: 0xe8d080, lastura: 0xffe8f0, krab: 0xff6a40, supina: 0xff8a20,
+  const FARBY = { list: 0x7ad050, bambus: 0xe8d080, lastura: 0xffe8f0, krab: 0xff6a40, supina: 0xff8a20, zelezo: 0xffb060,
     ohnivzdorny_plast: 0xff6a20, kozene_cizmy: 0xa0b060, amulet_hlbin: 0xc080ff };
   const wp = new THREE.Vector3();
   const obleclHrac = oblecenie(J, (id, diely) => {
@@ -126,11 +126,13 @@ export function initVystroj(hrac, oznam, kam, iskry) {
       e.title = p ? `${p.meno} – ${VYBAVA[id].efekt} (klik = zložiť)` : `${e.dataset.meno}: ťahaj sem kus výstroje z batohu`;
     }
     const r = obrana();
-    box.querySelector('#pb-obrana').innerHTML = `🛡 Obrana: −${proc(r.o)} %<small>${r.sada ? 'Celá sada: bonus +' + proc(r.bonus) + ' %' : 'Celá sada (4 kusy) dá +' + proc(BONUS_SADY) + ' %'}</small>`;
+    box.querySelector('#pb-obrana').innerHTML = `🛡 Obrana: −${proc(r.o)} %<small>${r.sada ? 'Celá sada: bonus +' + proc(r.bonus) + ' %' + (OHEN_SADY[r.sada] ? ', láva −' + proc(OHEN_SADY[r.sada]) + ' %' : '') : 'Celá sada (4 kusy) dá +' + proc(BONUS_SADY) + ' %'}</small>`;
     hud.style.display = r.o > 0 ? 'block' : 'none'; hud.textContent = '🛡 −' + proc(r.o) + ' %';
   }
   const prepocitaj = () => {
-    vystroj.obrana = obrana().o;
+    const r = obrana();
+    vystroj.obrana = r.o;
+    vystroj.odolnostLavy = OHEN_SADY[r.sada] ?? 0;
     vystroj.plast = nas.plast === 'ohnivzdorny_plast';
     vystroj.cizmy = nas.cizmy === 'kozene_cizmy';
     vystroj.amulet = nas.amulet === 'amulet_hlbin';

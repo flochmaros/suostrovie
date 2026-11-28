@@ -1,4 +1,4 @@
-// 3D modely brnenia: 5 sad (list, bambus, lastura, krab, supina) x 4 kusy (hlava, telo, nohy, cizmy).
+// 3D modely brnenia: 6 sad (list, bambus, lastura, krab, supina, zelezo) x 4 kusy (hlava, telo, nohy, cizmy).
 // kusVystroje(slot, tier) vrati zoznam dielov { j: nazov klbu postavy, o: Object3D, bake?: [x,y,z] } – diely sa pripoja na klby J z postava.js.
 //   hlava: J.hlava (suradnice lebky)   telo: J.chrbat + ramena J.rL/J.rP   nohy: J.telo (sukna) + stehna J.sL/J.sP + kolena J.kL/J.kP
 //   cizmy: J.kL/J.kP (holen + chodidlo)
@@ -10,6 +10,7 @@
 //   lastura – rebrovane vejarovite musle s perletovym leskom (iridescence), sniurky perli sa hojdaju
 //   krab    – clankovane platne s okrajmi, hroty, klepeto na pleciach (pohyblivy prst), ocne stopky na prilbe
 //   supina  – supiny v radoch nad zeravou vrstvou (skary pulzuju), rohy
+//   zelezo  – tmave kovane platne s nitmi na kozi, remene a pracky, mosadzne znaky predkov (kosostvorec, krokvy, runy)
 //
 // Animacie: objekt moze mat userData.anim(s) – vystroj.js ho vola kazdy snimok
 //   s = { t, dt, rych, vpred, vy, vietor:{smer,sila}, vietorLok:{x,z}, podVodou, plava, nahlad }  (vietorLok: +z = dozadu)
@@ -25,6 +26,7 @@ export const TIERY = {
   lastura: { f: 0xf0d3c2, o: 0xc8907e, r: 0.32, m: 0.15 },
   krab:    { f: 0xc8422c, o: 0x7a2414, r: 0.5, m: 0.15 },
   supina:  { f: 0x2f2420, o: 0xff5a10, r: 0.45, m: 0.35, zar: true },
+  zelezo:  { f: 0x7a736b, o: 0x34302c, r: 0.62, m: 0.4 },
 };
 
 // ---------- materialy (zdielane, jedna sada na tier) ----------
@@ -45,6 +47,10 @@ function mat(t) {
       z: std(0x5a1a10, 0.7), oko: std(0x0c0c0c, 0.12, 0.3), v: std(0x4a3020, 0.9) }),
     supina: () => ({ a: std(0x2e2522, 0.42, 0.45), b: std(0x4a3a33, 0.5, 0.3), c: std(0xd2bf9c, 0.55),
       zar: std(0x3a0e04, 0.6, 0, { emissive: 0xff5a10, emissiveIntensity: 1.0 }) }),
+    // a = kovana platna (ploche plosky = stopy po kladive), b = tmavsie lemy, c = obruseny kov (nity), r = mosadzne znaky,
+    // z = tmava koza pod platmi, v = remene, u = podrazky
+    zelezo: () => ({ a: std(0x514b45, 0.62, 0.4, { flatShading: true }), b: std(0x302b28, 0.7, 0.35), c: std(0x857d72, 0.5, 0.45),
+      r: std(0x8a6f44, 0.55, 0.45), z: std(0x35251b, 0.92), v: std(0x61402a, 0.85), u: std(0x24180f, 0.95) }),
   };
   return (MAT[t] = T[t]());
 }
@@ -272,6 +278,15 @@ function klepeto(o, k) {
   return o;
 }
 
+// ---------- spolocne pre zelezo ----------
+const kladivo = (a, h) => 1 + 0.006 * Math.sin(a * 11 + h * 37) * Math.sin(a * 5 - h * 53);   // nepravidelne stopy po kovani
+const gNit = () => G('nit', () => new THREE.SphereGeometry(0.0075, 6, 4));
+const nit = (g, m, x, y, z, k = 1) => g.add(M(gNit(), m, x, y, z, k, k, k));
+// nity po obluku elipsy (a = 0 vpredu)
+const nity = (g, m, n, y, rx, rz, a0 = -PI, a1 = PI, k = 1) => { for (const a of uhly(n, a0, a1)) nit(g, m, rx * Math.sin(a), y, -rz * Math.cos(a), k); };
+// lomena ciara z bodov (hrany, vyryte znaky)
+const ciara = (g, m, body, r = 0.0035) => { for (let i = 1; i < body.length; i++) g.add(medzi(M(gValec(r, r, 1, 5), m), body[i - 1], body[i])); };
+
 // ---------- HLAVA (suradnice hlavy: lebka okolo (0, 0.11, 0); vlasy do r~0.23 okolo (0, 0.13, 0.03), vrch y~0.34) ----------
 const HC = [0, 0.13, 0.04], HR = 0.215, HSY = 1.04, TH_P = 0.41 * PI;        // kupola helmy, TH_P = predny okraj (nad obocim)
 const HY = th => HC[1] + HR * HSY * Math.cos(th), HRX = th => HR * Math.sin(th);
@@ -375,6 +390,31 @@ function helma(t) {
       const an = M(G('tykadlo', () => rohGeo(0.11, 0.004, 1.1, 0.0015, 4, 6)), m.b); an.rotation.set(-1.0, 0, -k * 0.5);
       g.add(naHlavu(an, 0.3 * PI, k * 0.07, -0.004)); tykadlo(an, k);
     }
+  } else if (t === 'zelezo') {
+    kupolaHelmy(g, t, m.a, m.a, 0.6 * PI, 0.46 * PI, kladivo, 36);
+    okrajHelmy(g, m.b, 0.012, 0.02, 0.01);
+    for (const a of uhly(14)) { bodHlavy(TH_P, a, 0.023, v); nit(g, m.c, v.x, v.y, v.z); }
+    const bod = (th, a, d) => bodHlavy(th, a, d, new THREE.Vector3()).toArray();
+    const obluk = (a, th1) => Array.from({ length: 9 }, (_, i) => bod(Math.max(0.001, th1 * i / 8), a, 0.007));
+    ciara(g, m.b, [...obluk(0, TH_P).reverse(), ...obluk(PI, 0.58 * PI).slice(1)], 0.011);   // predo-zadna a bocne pasnice
+    for (const k of [-1, 1]) ciara(g, m.b, obluk(k * PI / 2, TH_P).reverse(), 0.009);
+    for (const [th, a] of [[0.14, 0], [0.14, PI], [0.28, PI], [0.42, PI], [0.2, PI / 2], [0.2, -PI / 2]]) { bodHlavy(th * PI, a, 0.018, v); nit(g, m.c, v.x, v.y, v.z); }
+    bodHlavy(0.01, 0, 0.012, v); g.add(M(gGula(0.022, 8, 5), m.b, v.x, v.y, v.z, 1, 0.7, 1));
+    const zn = (th, a) => bod(th * PI, a, 0.01);                      // znak predkov na cele: kosostvorec s krokvami
+    ciara(g, m.r, [zn(0.25, 0), zn(0.31, 0.17), zn(0.37, 0), zn(0.31, -0.17), zn(0.25, 0)], 0.0035);
+    for (const k of [-1, 1]) for (const d of [0, 0.17]) ciara(g, m.r, [zn(0.29, k * (0.3 + d)), zn(0.33, k * (0.39 + d)), zn(0.37, k * (0.3 + d))], 0.0028);
+    ciara(g, m.b, [bod(TH_P - 0.04, 0, 0.018), [0, Y_OKRAJ - 0.058, HC[2] - R_OKRAJ - 0.006]], 0.009);   // kratky nosnik
+    for (const k of [-1, 1]) {                                        // lícnice
+      const h = new THREE.Group();
+      h.add(M(G('zlic', () => platGeo(0.115, 0.05, w => 1 - 0.55 * w * w, 0.2, 0.05, false, 4, 4)), m.a));
+      h.add(M(gNit(), m.c, 0, -0.025, -0.014), M(gNit(), m.c, 0, -0.075, -0.016));
+      g.add(naHlavu(h, TH_P - 0.01, k * 0.52 * PI, 0.016, -0.16));
+    }
+    for (let j = 0; j < 2; j++) {                                     // zatylok z dvoch prekryvajucich sa plechov
+      const th = (0.57 + j * 0.07) * PI, d = 0.012 + j * 0.01;
+      g.add(M(G('zzat' + j, () => kupolaGeo(HR + d, th - 0.06 * PI, th + 0.04 * PI, 0.58 * PI, 1.42 * PI, 18, 2)), j ? m.b : m.a, HC[0], HC[1], HC[2], 1, HSY, 1));
+      for (const a of uhly(5, 0.66 * PI, 1.34 * PI)) { bodHlavy(th + 0.01 * PI, a, d + 0.003, v); nit(g, m.c, v.x, v.y, v.z, 0.85); }
+    }
   } else {                                                            // supina: supiny nad zeravou vrstvou, rohy
     kupolaHelmy(g, t, m.zar, m.zar, 0.64 * PI, 0.4 * PI, null, 40, -0.004);
     radyHelmy(g, [[0.03, 5, 0.06], [0.11, 9, 0.07], [0.19, 12, 0.075], [0.27, 15, 0.075], [0.35, 17, 0.075], [0.46, 12, 0.075, 0.42], [0.55, 11, 0.075, 0.44]],
@@ -443,6 +483,19 @@ function plece(t, k) {
     kl.add(p2); kl.position.set(k * 0.06, 0.085, -0.01); kl.rotation.set(0.25, 0, -k * 0.3); g.add(kl);
     klepeto(p2, k);
     for (const th of [0.2, 0.36]) g.add(naRam(M(gOstn(), m.c), th * PI, ruka + k * 0.9, -0.002));
+  } else if (t === 'zelezo') {
+    kup(m.a, kladivo);
+    g.add(M(gPas(0.103, 0.103, 0.006, 0.006), m.b, 0, -0.016, 0));
+    [[-0.012, -0.058], [-0.048, -0.096]].forEach(([y0, y1], j) => {   // dve lamely cez rameno
+      const r = 0.092 + j * 0.006;
+      g.add(M(G('zram' + j + '_' + k, () => obrucGeo((y, v) => r + 0.012 * v, y0, y1, 1, 1, ruka - 1.35, ruka + 1.35, 14, 2)), m.a));
+      g.add(M(gPas(r + 0.013, r + 0.013, 0.0045, 0.0045, ruka - 1.35, ruka + 1.35, 14), m.b, 0, y1, 0));
+      for (const a of [ruka - 1.1, ruka, ruka + 1.1]) nit(g, m.c, (r + 0.014) * Math.sin(a), y1 + 0.014, -(r + 0.014) * Math.cos(a), 0.85);
+    });
+    g.add(M(gPas(0.083, 0.083, 0.006, 0.009), m.v, 0, -0.108, 0));   // remen okolo paze
+    for (const da of [-0.9, 0, 0.9]) g.add(naRam(M(gNit(), m.c), 0.36 * PI, ruka + da, 0.004));
+    const zn = (th, a) => naRam(new THREE.Object3D(), th * PI, a, 0.006).position.toArray();
+    ciara(g, m.r, [zn(0.16, ruka - 0.55), zn(0.27, ruka), zn(0.16, ruka + 0.55)], 0.0035);
   } else {
     kup(m.zar);
     [[0.05, 4], [0.19, 8], [0.33, 10], [0.47, 12]].forEach(([thp, n], r) => uhly(n, ...alt(r, n)).forEach((a, i) => {
@@ -523,6 +576,49 @@ function hrudnik(t) {
     for (const y of [0.13, 0.22, 0.31, 0.4]) g.add(M(gOstnZ(), m.c, 0, y, (rT(y) + 0.03) * SZ));   // hrbet: hroty
     pas(m.b, 0.062, 0.03, 0.009, 0.016);
     g.add(M(G('spona', () => new THREE.BoxGeometry(0.05, 0.036, 0.014)), m.c, 0, 0.062, -(rT(0.062) + 0.04) * SZ));
+  } else if (t === 'zelezo') {
+    g.add(M(gTrup(0.012), m.z));
+    for (const [s, a0, a1] of [['p', -0.4 * PI, 0.4 * PI], ['z', 0.6 * PI, 1.4 * PI]]) {   // predny a zadny pancier
+      g.add(M(G('zpl' + s, () => obrucGeo((y, v) => (rT(y) + 0.025) * kladivo(v * 9, y * 20), 0.462, 0.215, SX, SZ, a0, a1, 18, 7)), m.a));
+      for (const y of [0.462, 0.215]) g.add(M(gPas((rT(y) + 0.027) * SX, (rT(y) + 0.027) * SZ, 0.006, 0.006, a0, a1, 20), m.b, 0, y, 0));
+      for (const [a, k] of [[a0, 1], [a1, -1]]) {                     // bocne lemy s nitmi
+        ciara(g, m.b, [0.462, 0.42, 0.38, 0.3, 0.215].map(y => elip(a, y, rT(y) + 0.027)), 0.006);
+        for (const y of [0.25, 0.31, 0.37]) nit(g, m.c, ...elip(a + k * 0.13, y, rT(y) + 0.028));
+      }
+      for (const y of [0.442, 0.235]) nity(g, m.c, 7, y, (rT(y) + 0.028) * SX, (rT(y) + 0.028) * SZ, a0 + 0.14, a1 - 0.14);
+    }
+    ciara(g, m.b, [0.3, 0.26, 0.222].map(y => bodTrupu(0, y, 0.029)), 0.006);   // stredovy hreben pod znakom
+    // znak predkov na hrudi: slnko v kosostvorci a runy po stranach (mosadzna vykladka)
+    const P = (x, y) => bodTrupu(x, y, 0.032);
+    ciara(g, m.r, [P(0, 0.43), P(0.03, 0.39), P(0.056, 0.356), P(0.03, 0.322), P(0, 0.29), P(-0.03, 0.322), P(-0.056, 0.356), P(-0.03, 0.39), P(0, 0.43)], 0.0045);
+    g.add(M(G('zslnko', () => new THREE.TorusGeometry(0.027, 0.0045, 5, 16)), m.r, 0, 0.368, bodTrupu(0, 0.368, 0.038)[2]));
+    g.add(M(gGula(0.024, 10, 7), m.r, 0, 0.37, -0.161, 1.05, 1.15, 0.6));   // stredovy mosadzny vypuk (zakryje aj privesok postavy)
+    for (const k of [-1, 1]) {
+      ciara(g, m.r, [P(k * 0.085, 0.402), P(k * 0.085, 0.36), P(k * 0.085, 0.312)]);
+      ciara(g, m.r, [P(k * 0.085, 0.39), P(k * 0.11, 0.372), P(k * 0.085, 0.354)]);
+      ciara(g, m.r, [P(k * 0.085, 0.334), P(k * 0.108, 0.318)]);
+      ciara(g, m.r, [P(0.015 * k, 0.248), P(0.05 * k, 0.268), P(0.085 * k, 0.248), P(0.12 * k, 0.268)], 0.003);   // klukata linka
+    }
+    [[0.222, 0.168], [0.176, 0.122], [0.13, 0.075]].forEach(([y0, y1], i) => {   // brusne lamely
+      g.add(M(G('zlam' + i, () => obrucGeo((y, v) => rT(y) + 0.019 + 0.012 * v, y0, y1, SX, SZ, -PI, PI, 32, 2)), m.a));
+      pas(m.b, y1, 0.032, 0.0045);
+      for (const a of [-0.55, -0.22, 0.22, 0.55, PI - 0.4, PI + 0.4]) nit(g, m.c, ...elip(a, y1 + 0.016, rT(y1) + 0.032));
+    });
+    for (const k of [-1, 1]) for (const y of [0.25, 0.335]) {          // bocne kozene remene s prackami
+      const a = k * PI / 2;
+      g.add(M(G('zrem' + y + '_' + k, () => obrucGeo(yy => rT(yy) + 0.02, y + 0.018, y - 0.018, SX, SZ, a - 0.35, a + 0.35, 8, 1)), m.v));
+      g.add(M(G('zpracka', () => new THREE.TorusGeometry(0.019, 0.005, 4, 4).rotateZ(PI / 4).rotateY(PI / 2)), m.c, ...elip(a, y, rT(y) + 0.027)));
+    }
+    for (const k of [-1, 1]) {                                        // siroke ramenne remene
+      const [x, y, z] = bodTrupu(k * 0.1, 0.44, 0.031);
+      g.add(M(gRurka('zbr' + k, [[x, y, z], [k * 0.108, 0.503, -0.09], [k * 0.112, 0.528, 0], [k * 0.108, 0.503, 0.09], [x, y, -z]], 0.014), m.v));
+      nit(g, m.c, x, y - 0.002, z - 0.012, 1.3);
+    }
+    g.add(M(G('zlimec', () => obrucGeo((y, v) => 0.112 + 0.018 * v, 0.515, 0.482, 1.05, 0.9, -PI, PI, 24, 2)), m.b));   // golier
+    pas(m.v, 0.066, 0.036, 0.007, 0.02);                              // opasok so stvorcovou prackou
+    const zp = -(rT(0.066) + 0.043) * SZ;
+    g.add(M(G('zspona', () => new THREE.BoxGeometry(0.056, 0.046, 0.012)), m.c, 0, 0.066, zp));
+    g.add(M(G('zspona2', () => new THREE.BoxGeometry(0.022, 0.022, 0.008).rotateZ(PI / 4)), m.r, 0, 0.066, zp - 0.008));
   } else {
     g.add(M(gTrup(0.006), m.zar));                                    // zeriava vrstva pod supinami
     for (let r = 0; r < 8; r++) {
@@ -626,6 +722,33 @@ function nohy(t) {
       kol[i].add(M(G('kkol', () => obrucGeo((y, v) => 0.08 + 0.014 * v * v, 0.075, 0.025, 1, 1, -1.2, 1.2, 10, 3)), m.b));
       kol[i].add(M(gOstn(), m.c, 0, -0.005, -0.105));
     });
+  } else if (t === 'zelezo') {
+    zaklad(m.z, 0.014);                                               // sirsia, nech nepresvita zlty lem sukne
+    uhly(8).forEach((a, i) => {                                       // sukna z kozenych pasov s platnami; tazke = hojdaju sa malo
+      const r = rS(0.07) + 0.022, h = new THREE.Group(); h.position.set(r * SXs * Math.sin(a), 0.068, -r * SZs * Math.cos(a)); h.rotation.y = -a;
+      const p = new THREE.Group(); p.rotation.x = 0.31;
+      p.add(M(G('zpas', () => platGeo(0.235, 0.052, () => 1, 0.1, 0.02, false, 3, 4)), m.v));
+      for (const y of [-0.025, -0.115]) {
+        p.add(M(G('ztas', () => platGeo(0.1, 0.056, v => 1 - 0.18 * v * v * v, 0.2, 0.03, false, 4, 3)), m.a, 0, y, -0.012));
+        p.add(M(G('ztasL', () => new THREE.BoxGeometry(0.092, 0.01, 0.008)), m.b, 0, y - 0.096, -0.017));
+        for (const x of [-0.032, 0.032]) nit(p, m.c, x, y - 0.018, -0.022, 0.85);
+      }
+      if (i === 0) ciara(p, m.r, [[-0.022, -0.16, -0.031], [0, -0.184, -0.033], [0.022, -0.16, -0.031]], 0.0035);
+      zapec(p); h.add(trepot(p, a, i * 1.3, 0.35, 0.3, 0.14)); g.add(h);
+    });
+    pas(m.v, 0.082, 0.026, 0.008, 0.022);
+    nity(g, m.c, 18, 0.082, (rS(0.082) + 0.036) * SXs, (rS(0.082) + 0.036) * SZs);
+    K.forEach((k, i) => {
+      st[i].add(M(gValec(0.092, 0.087, 0.21, 12), m.z, 0, -0.3, 0));
+      st[i].add(M(G('zstehno', () => obrucGeo((y, v) => (0.104 - 0.006 * v) * kladivo(v * 7, y * 30), -0.185, -0.385, 1, 1, -1.5, 1.5, 14, 4)), m.a));
+      for (const y of [-0.185, -0.385]) st[i].add(M(gPas(0.105, 0.105, 0.005, 0.005, -1.5, 1.5, 16), m.b, 0, y, 0));
+      ciara(st[i], m.b, [[0, -0.19, -0.108], [0, -0.38, -0.102]], 0.006);
+      for (const y of [-0.225, -0.34]) { st[i].add(M(gPas(0.098, 0.098, 0.005, 0.014), m.v, 0, y, 0)); nity(st[i], m.c, 2, y, 0.108, 0.108, -1.25, 1.25); }
+      kol[i].add(capa(m.a));
+      kol[i].add(M(G('zdisk', () => new THREE.CylinderGeometry(0.036, 0.052, 0.022, 8).rotateX(-PI / 2)), m.b, 0, 0, -0.117));
+      nit(kol[i], m.r, 0, 0, -0.132, 1.8);
+      kol[i].add(M(gPas(0.077, 0.077, 0.005, 0.012), m.v, 0, -0.045, 0));
+    });
   } else {
     zaklad(m.zar, 0);
     [0.07, 0.015, -0.04, -0.095].forEach((y, r) => okoloSukne(g, 22 + r, y, 0.012, () => { const s = M(gSup(0.075), r % 2 ? m.a : m.b); s.rotation.x = 0.3; return s; }, ...alt(r, 22 + r)));
@@ -692,6 +815,23 @@ function cizma(t, k) {
     for (const y of [-0.2, -0.29]) g.add(M(gOstn(), m.c, 0, y, -(rH(y) + 0.018)));
     for (const x of [-0.03, 0.03]) g.add(M(G('kprst', () => rohGeo(0.05, 0.012, -0.8).rotateX(-PI / 2)), m.c, x, -0.46, -0.225));
     g.add(M(gOstnZ(), m.c, 0, -0.44, 0.045));
+  } else if (t === 'zelezo') {
+    zaklad(m.z, m.v, m.u, m.a, m.b);
+    g.add(M(G('zholen', () => obrucGeo((y, v) => (rH(y) + 0.014) * kladivo(v * 7, y * 30), -0.15, -0.405, 1, 1, -1.65, 1.65, 14, 5)), m.a));
+    for (const y of [-0.15, -0.405]) g.add(M(gPas(rH(y) + 0.016, rH(y) + 0.016, 0.005, 0.005, -1.65, 1.65, 16), m.b, 0, y, 0));
+    ciara(g, m.b, [[0, -0.24, -(rH(-0.24) + 0.017)], [0, -0.4, -(rH(-0.4) + 0.017)]], 0.007);
+    const zn = (x, y) => [x, y, -Math.sqrt((rH(y) + 0.018) ** 2 - x * x)];
+    for (const y of [-0.175, -0.202]) ciara(g, m.r, [zn(-0.032, y), zn(0, y - 0.024), zn(0.032, y)], 0.0035);   // krokvy predkov
+    for (const y of [-0.265, -0.37]) {                                // remene okolo lytka s nitmi
+      g.add(M(gPas(rH(y) + 0.011, rH(y) + 0.011, 0.005, 0.016), m.v, 0, y, 0));
+      nity(g, m.c, 2, y, rH(y) + 0.019, rH(y) + 0.019, -1.45, 1.45);
+    }
+    for (let j = 0; j < 3; j++) {                                     // clankovane platne cez priehlavok (horny polvalec)
+      const z = -0.085 - j * 0.045;
+      g.add(M(G('zprieh', () => new THREE.CylinderGeometry(0.07, 0.07, 0.042, 14, 1, true, PI / 2, PI).rotateX(PI / 2)), j % 2 ? m.b : m.a, 0, -0.448 - j * 0.003, z, 1, 0.82 - j * 0.03, 1));
+      for (const x of [-0.052, 0.052]) nit(g, m.c, x, -0.418 - j * 0.006, z, 0.7);
+    }
+    g.add(M(gGula(0.05, 8, 6), m.a, 0, -0.455, -0.205, 1.3, 0.85, 0.95));   // okovana spicka
   } else {
     zaklad(m.zar, m.a, m.b, m.b, m.b);
     [-0.15, -0.2, -0.25, -0.3, -0.35].forEach((y, r) => okolo(g, 10, -PI + r * PI / 10, PI + r * PI / 10, y, rH(y) + 0.006, rH(y) + 0.006, i => {

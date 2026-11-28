@@ -1,4 +1,4 @@
-// Vystroj (nositelne veci): 5 sad brnenia x 4 kusy (hlava, telo, nohy, cizmy) + specialne kusy (plast, cizmy z kroka, amulet).
+// Vystroj (nositelne veci): 6 sad brnenia x 4 kusy (hlava, telo, nohy, cizmy) + specialne kusy (plast, cizmy z kroka, amulet).
 // VYBAVA[id] = { slot, obrana (0-1 = o kolko znizi poskodenie), efekt, tier }. Kusy brnenia sa skladaju: spolu max 80 %, cela sada +5 %.
 // Novy kus = zaznam v SADY / predmet + VYBAVA tu. Nasadzuje sa v batohu (src/vystroj.js), model: src/modely_vystroja.js.
 import './nepriatelia.js';                      // aby sa predmety z trofeji registrovali pred nami (a my ich mohli doplnit)
@@ -25,10 +25,16 @@ const SADY = [
     [[['krabi_pancier', 3], ['vlakno', 1]], [['krabi_pancier', 5], ['lano', 1], ['vlakno', 2]], [['krabi_pancier', 3], ['vlakno', 2]], [['krabi_pancier', 2], ['vlakno', 1]]], 'krabi_pancier'],
   ['supina', 'Šupinová', 0.50, [['supinova_prilba', 'Šupinová prilba'], ['supinove_brnenie', 'Šupinové brnenie'], ['supinove_nohavice', 'Šupinové nohavice'], ['supinove_cizmy', 'Šupinové čižmy']],
     [[['lavova_supina', 1], ['jasterie_supiny', 2], ['vlakno', 1]], [['lavova_supina', 3], ['jasterie_supiny', 4], ['vlakno', 3]], [['lavova_supina', 2], ['jasterie_supiny', 3], ['vlakno', 2]], [['lavova_supina', 1], ['jasterie_supiny', 2], ['vlakno', 1]]], 'lavova_supina'],
+  // zelezo z Dielne predkov (pasmo 3): najsilnejsia sada, navyse tlmi lavu (OHEN_SADY)
+  ['zelezo', 'Železná', 0.60, [['zelezna_prilba', 'Železná prilba'], ['zelezny_pancier', 'Železný pancier'], ['zelezne_nohavice', 'Železné nohavice'], ['zelezne_cizmy', 'Železné čižmy']],
+    [[['zelezna_hruda', 2], ['vlakno', 2]], [['zelezna_hruda', 5], ['obsidian', 2], ['lano', 2], ['vlakno', 3]], [['zelezna_hruda', 4], ['lano', 1], ['vlakno', 3]], [['zelezna_hruda', 2], ['obsidian', 1], ['vlakno', 3]]]],
 ];
+export const OHEN_SADY = { zelezo: 0.3 };   // cela sada: o kolko menej zranuje lava
+// vlastne ikony sady (ostatne sady maju spolocny tvar vo farbe sady)
+const IKONY_SADY = { zelezo: ['zel_prilba', 'zel_pancier', 'zel_nohavice', 'zel_cizmy'] };
 const SLOTY_SADY = ['hlava', 'telo', 'nohy', 'cizmy'];
 // odomykanie a stanica podla sady (vid recepty_odomknute.js); sady z trofeji chrani podmienka
-const ODOMKNUTIE = { list: { kluc: 'list', stanica: 'zbrojnica' }, bambus: { kluc: 'bambus', stanica: 'zbrojnica' }, lastura: { nacrt: 'lastura', stanica: 'zbrojnica' }, krab: { stanica: 'zbrojnica' }, supina: { stanica: 'zbrojnica' } };
+const ODOMKNUTIE = { list: { kluc: 'list', stanica: 'zbrojnica' }, bambus: { kluc: 'bambus', stanica: 'zbrojnica' }, lastura: { nacrt: 'lastura', stanica: 'zbrojnica' }, krab: { stanica: 'zbrojnica' }, supina: { stanica: 'zbrojnica' }, zelezo: { kluc: 'zelezna_hruda', stanica: 'zbrojnica' } };
 export const SADA_PODLA_TIERU = {};   // tier -> [id x4] (pre bonus celej sady)
 
 // recept z trofeje je viditelny, ked hrac trofej niekedy mal (pamata si localStorage)
@@ -40,8 +46,8 @@ for (const [tier, , celkom, kusy, recepty, trofej] of SADY) {
     const slot = SLOTY_SADY[i], obrana = Math.round(celkom * PODIEL[slot] * 1000) / 1000;
     VYBAVA[id] = { slot, obrana, tier, efekt: `−${(obrana * 100).toFixed(obrana * 100 % 1 ? 1 : 0)} % poškodenia` };
     const farba = '#' + TIERY[tier].f.toString(16).padStart(6, '0');
-    predmet(id, { meno, kopa: 1, vybava: true, ikona: ik('spiral-shell', farba), model: modelKusu(slot, tier),
-      popis: `${SLOTY[i][1]}: znižuje prijaté poškodenie o ${(obrana * 100).toFixed(obrana * 100 % 1 ? 1 : 0)} %. Celá sada +${BONUS_SADY * 100} %. Nasadíš ju v batohu (Tab) – ťahaj na postavu alebo pravý klik.` });
+    predmet(id, { meno, kopa: 1, vybava: true, ikona: ik(IKONY_SADY[tier]?.[i] ?? 'spiral-shell', farba), model: modelKusu(slot, tier),
+      popis: `${SLOTY[i][1]}: znižuje prijaté poškodenie o ${(obrana * 100).toFixed(obrana * 100 % 1 ? 1 : 0)} %. Celá sada +${BONUS_SADY * 100} %${OHEN_SADY[tier] ? ` a láva zraňuje o ${OHEN_SADY[tier] * 100} % menej` : ''}. Nasadíš ju v batohu (Tab) – ťahaj na postavu alebo pravý klik.` });
     recept_(id, recepty[i], trofej, ODOMKNUTIE[tier]);
   });
 }
