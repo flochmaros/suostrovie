@@ -1,0 +1,11 @@
+/* panel opravy Zbrojnice predkov – rovnaky styl ako panel Dielne (dielna.css) */
+#zbrojnica-panel { position: fixed; left: 24px; top: 30%; width: 290px; padding: 12px 14px; border-radius: 18px; background: var(--sklo); border: 1px solid var(--okraj-skla);
+  color: var(--text-svetly); font: 600 14px var(--font-text); display: none; z-index: 6; pointer-events: none; box-shadow: 0 4px 16px #0008; }
+#zbrojnica-panel h4 { margin: 0 0 6px; font-size: 16px; color: #ffa24a; }
+#zbrojnica-panel p { margin: 0 0 6px; opacity: .85; font-weight: 500; }
+#zbrojnica-panel div { display: flex; gap: 6px; align-items: center; padding: 2px 0; }
+#zbrojnica-panel div span { opacity: .7; }
+#zbrojnica-panel .ok { color: #8fe08a; }
+#zbrojnica-panel .nie { color: #f3a89b; }
+#zbrojnica-panel svg, #zbrojnica-panel img { width: 1.4em; height: 1.4em; }
+#zbrojnica-panel small { display: block; margin-top: 6px; opacity: .75; font-weight: 500; }

@@ -3,6 +3,7 @@
 // Biom 'sopecny' musi zostat (podla neho sa spawnuju lavove jastery).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { KOLIZIE as KOLIZIE_ZBROJNICE, PODLAHA as ZBROJNICA_Y } from '../obsah/zbrojnica.js';
 
 const R = 185, SEED = 11190;
 const CX = 25, CZ = -15;                 // stred kuzela (krater)
@@ -136,6 +137,7 @@ function kolizieDielne(P) {
   for (const t of [-16.5, 16.5]) bod(t, 87, 2.6);                                    // kominy
   for (const t of [-8.5, 8.5]) bod(t, 148.5, 3);                                     // sochy strazcov
   for (const [t, s] of [[-18.2, 95], [-18.2, 104], [18.2, 108], [-18.2, 117], [18.2, 121], [-18.2, 133], [18.2, 138], [-15, 139]]) bod(t, s, 1);   // stlpy
+  for (const [t, s, r] of KOLIZIE_ZBROJNICE) bod(t, s, r, ZBROJNICA_Y + 3);       // zbrojnica a sklad (src/dielna_zbrojnica.js)
   return k;
 }
 const vzdPrieduch = (x, z) => Math.min(...PRIEDUCHY.map(([px, pz]) => Math.hypot(x - px, z - pz)));
