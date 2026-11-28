@@ -339,7 +339,7 @@ const BIOM = BIOM_MENO;
 const uhol = smer => ((Math.atan2(-Math.sin(smer), Math.cos(smer)) * 180 / Math.PI) + 360) % 360;
 // pasmo: hlaska pri prechode (hysteria 1.5 s, aby neblikala na hranici)
 let pasmoAkt = 0, pasmoNove = 0, pasmoCas = 0, pasmoNapis = 0;
-const PAS_FARBY_HUD = ['#30d5c8', '#ff7a3c', '#8fbf4a', '#8fa6c0', '#c2a8e8'];
+const PAS_FARBY_HUD = ['#30d5c8', '#8fbf4a', '#ff7a3c', '#8fa6c0', '#c2a8e8'];
 function hlaskaPasma(dt, p) {
   const n = pasmo(p.x, p.z);
   if (n !== pasmoNove) { pasmoNove = n; pasmoCas = 0; } else pasmoCas += dt;

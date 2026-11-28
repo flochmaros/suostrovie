@@ -276,7 +276,7 @@ export const STAVBY = {
   },
 
   kamenna_dielna: {
-    meno: 'Kamenná dielňa', ikona: ik('fireplace', '#8f7ab8'), skupina: 'Tábor', kluc: 'obsidian',
+    meno: 'Kamenná dielňa', ikona: ik('fireplace', '#8f7ab8'), skupina: 'Tábor', kluc: 'zivica',
     suroviny: [['kamen', 14], ['drevo', 6], ['vlakno', 4]],
     popis: 'Kamenný stôl s brúsom a nákovou. Len tu sa dá opracovať obsidián.',
     prichyt: 'volne', polomer: 0.9,

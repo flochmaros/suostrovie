@@ -46,7 +46,7 @@ import krokodili_mociar from './krokodili_mociar.js';
 import dzungla_predkov from './dzungla_predkov.js';
 import ticha_zatoka, { STRED as ZATOKA } from './ticha_zatoka.js';
 
-// [id, modul, stred x, stred z] - stred startu je (260, 260); pasmo 1 do ~1050 m, pasmo 2 do ~2100 m, pasmo 3 do ~3350 m od startu
+// [id, modul, stred x, stred z] - stred startu je (260, 260); pasmo 1 do ~1050 m, pasmo 2 (mociare) 1200-2400 m, pasmo 3 (sopky) 2400-3800 m od startu (+-12 % sum hranice)
 export const OSTROVY = [
   ['domov', domov, 260, 260],
   ['sumivy_haj', sumivy_haj, 830, -180],
@@ -54,10 +54,10 @@ export const OSTROVY = [
   ['hlinisko', hlinisko, 400, 1080],
   ['strazna_skala', strazna_skala, 1200, 470],
   ['perlovy_atol', perlovy_atol, -420, -400],
-  ['ohniva_hora', ohniva_hora, 1850, -540],
-  ['sirne_pramene', sirne_pramene, -150, 2080],
-  ['krokodili_mociar', krokodili_mociar, -2750, 880],
-  ['dzungla_predkov', dzungla_predkov, 620, -2900],
+  ['ohniva_hora', ohniva_hora, 3050, -560],
+  ['sirne_pramene', sirne_pramene, 3080, 330],
+  ['krokodili_mociar', krokodili_mociar, -1480, 640],
+  ['dzungla_predkov', dzungla_predkov, 560, -1500],
   ['ticha_zatoka', ticha_zatoka, ...ZATOKA],
 ].map(([id, def, x, z]) => ({ id, def, x, z }));
 // maximalne ext (m) pre kazdy ostrov - aby sa neprekryvali (subor ostrova musi mat ext <= tomuto)

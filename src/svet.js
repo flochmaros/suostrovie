@@ -19,8 +19,8 @@ const POLOMER_NAHRAVANIA = 2;          // 5 x 5 buniek okolo hraca
 // hranice v metroch od stredu startovej bunky; pasmo 1..5
 export const PASMA = [null,
   { meno: 'Domovské ostrovy', do: 1200, lod: 'kanoe I' },
-  { meno: 'Sopečné ostrovy', do: 2400, lod: 'kanoe II' },
-  { meno: 'Mangrovové močiare', do: 3800, lod: 'kanoe III + lano' },
+  { meno: 'Mangrovové močiare', do: 2400, lod: 'kanoe II' },
+  { meno: 'Sopečné ostrovy', do: 3800, lod: 'kanoe III + lano' },
   { meno: 'Búrkové útesy', do: 5400, lod: 'katamarán / plachta' },
   { meno: 'Hmlisté ostrovy', do: Infinity, lod: 'kompas + mapa' },
 ];
@@ -100,8 +100,8 @@ const P_ZAKLAD = { ...POMOC };
 // vahy biomov podla pasma (poradie = TYPY); chybajuci biom = 0
 const VAHY_PASMA = [null,
   { palmovy: 0.22, dzungla: 0.14, atol: 0.14, plytcina: 0.1, savana: 0.12, ovocny: 0.1, bambusovy: 0.1, skalnaty: 0.08 },
-  { sopecny: 0.45, skalnaty: 0.2, plytcina: 0.15, palmovy: 0.2 },
   { mangrovy: 0.5, dzungla: 0.28, bambusovy: 0.22 },
+  { sopecny: 0.45, skalnaty: 0.2, plytcina: 0.15, palmovy: 0.2 },
   { skalnaty: 0.4, atol: 0.3, plytcina: 0.3 },
   null,                                                   // pasmo 5: zmes vsetkeho (TYPY)
 ];

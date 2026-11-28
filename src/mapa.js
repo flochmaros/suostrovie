@@ -33,7 +33,7 @@ const mapaMenu = document.createElement('div');
 mapaMenu.id = 'mapa-menu';
 
 // farby pasiem: [podfarbenie (priehladne), ciara] - tlmene atramenty
-const PAS_FARBY = [['rgba(47,127,120,.04)', '#2f7f78'], ['rgba(168,82,42,.09)', '#a8522a'], ['rgba(93,110,48,.10)', '#5d6e30'],
+const PAS_FARBY = [['rgba(47,127,120,.04)', '#2f7f78'], ['rgba(93,110,48,.10)', '#5d6e30'], ['rgba(168,82,42,.09)', '#a8522a'],
   ['rgba(71,89,110,.12)', '#47596e'], ['rgba(109,85,133,.12)', '#6d5585']];
 const N_UHLOV = 120;
 // obrys hranice pasma i (polygon v suradniciach platna); X, Z prevadzaju metre na pixely

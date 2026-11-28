@@ -10,6 +10,8 @@ import { pocet, odober, vykresli as vykresliInventar } from './inventar.js';
 import { PREDMETY } from './obsah/predmety.js';
 import { spawnNepriatela, odstranNepriatela, udalosti as nepUdalosti } from './nepriatelia.js';
 import { stlacene } from './vstup.js';
+import { odkry } from './hmla.js';
+import { pridajZnacku } from './znacky.js';
 import { zvuky } from './zvuk.js';
 import { stav as stavPreziti } from './preziti.js';
 
@@ -257,6 +259,10 @@ export function initMajaky(s, c) {
     majaky.push(m);
   }
   const mp = miestaFlias();
+  for (const m of majaky) {                  // list pri zrucanom majaku (pole `list` v obsah/majaky.js)
+    const i = m.def.list ? SPRAVY.findIndex(s => s.id === m.def.list) : -1;
+    if (i >= 0) mp[i] = suchyBod(m.x, m.z, m.smer - 0.8, 5.8);
+  }
   mp.forEach((b, i) => {
     if (!b || precitane.has(i)) return;
     const g = modelFlase(); g.position.set(b[0], Math.max(vyskaTerenu(b[0], b[1]), 0.05), b[1]); g.rotation.y = i * 1.9; scena.add(g);
@@ -317,6 +323,12 @@ export function aktualizujMajak(dt, t, { hrac, tma = 0, pesi = true }) {
     if (stlacene('KeyE')) {
       scena.remove(fl.g); flase.splice(flase.indexOf(fl), 1); precitane.add(fl.i); zvuky.zober();
       const s = SPRAVY[fl.i]; if (s?.odhal) { const mm = polohaMajaka(s.odhal); if (mm) mm.objaveny = true; }
+      const cil = s?.odhalOstrov && MENOVANE_OSTROVY.find(o => o.id === s.odhalOstrov);
+      if (cil) {                             // ako utrzok mapy: odkryje okolie ostrova a da znacku
+        odkry(cil.x, cil.z, cil.R * 1.35 + 50);
+        pridajZnacku({ x: cil.x, z: cil.z, t: 'poklad', n: 'Z listu pri majáku' });
+        ctx.oznam(`🗺 Na mape (N) pribudlo: ${cil.meno}`);
+      }
       ukazSpravu(fl.i);
     }
   } else if (panelM) {
