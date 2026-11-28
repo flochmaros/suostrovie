@@ -16,6 +16,10 @@ const PRUDY = [[55, -58, 150, -150, 40], [55, 45, 100, 175, 38], [-15, -75, -45,
 // zatoky: [x, z, polomer, hlbka]
 const ZATOKY = [[-92, 172, 55, 0.32], [60, -196, 45, 0.25], [-205, -40, 50, 0.22]];
 
+// lavove prieduchy [x, z, vyska terasy]: ziar na tavenie zeleza - len pri nich sa da postavit lavova pec (stavba.js)
+export const PRIEDUCHY = [[44, 140, 7.8], [-68, -172, 6.7]];
+const vzdPrieduch = (x, z) => Math.min(...PRIEDUCHY.map(([px, pz]) => Math.hypot(x - px, z - pz)));
+
 // vyska kuzela bez krateru; za KUZEL_R strmo klesa pod more (aby hmax nevytvoril plytcinu)
 function kuzel(rc) {
   const u = 1 - rc / KUZEL_R;
@@ -73,6 +77,11 @@ export default {
     // drobne nerovnosti (v krateri skoro ziadne - rovna hladina lavy)
     const nad = P.smooth(0, 0.12, Math.max(t, tp));
     if (nad > 0) h += P.fbm(x * 0.045, z * 0.045, SEED + 7, 2) * (1.3 + 1.5 * P.smooth(0.2, 0.5, tp)) * nad * (rc < rk - 8 ? 0.1 : 1);
+    // rovna terasa okolo prieduchov, nech sa pri nich da stavat
+    for (const [px, pz, py] of PRIEDUCHY) {
+      const d = Math.hypot(x - px, z - pz);
+      if (d < 18) h = P.lerp(h, py + P.noise(x * 0.2, z * 0.2, 11) * 0.12, P.smooth(18, 9.5, d));
+    }
     return Math.max(h, -45);
   },
 
@@ -106,7 +115,7 @@ export default {
         monstera: 0.15, hibiskus: 0.1, aloe: 0.08, balvan: 0.1, kamienky: 0.4 },
     },
     zona(x, z, h, P) {
-      if (h < 0) return null;
+      if (h < 0 || vzdPrieduch(x, z) < 10) return null;      // okolie prieduchov je hole
       const rc = Math.hypot(x - CX, z - CZ);
       if (1 - P.elipsa(x - PX, z - PZ, 85, 55, UHOL) > -0.06 && rc > 120) return 'vybezok';
       if (rc < 75) return 'vrch';
@@ -145,13 +154,13 @@ export default {
 
     // --- zeravé pukliny: lomene ciary tenkych kvadrov po terene ---
     const pukliny = [];
-    function puklina(x, z, uhol, dlzka, sirka) {
+    function puklina(x, z, uhol, dlzka, sirka, hrubka = 0.3, dvih = 0.06) {
       for (let s = 0; s < dlzka; s += 2) {
         uhol += (r() - 0.5) * 0.7;
         const nx = x + Math.cos(uhol) * 2, nz = z + Math.sin(uhol) * 2;
         const y0 = P.vyska(x, z), y1 = P.vyska(nx, nz);
-        const g = new THREE.BoxGeometry(2.3, 0.3, sirka * (1 - s / dlzka * 0.6));
-        g.rotateZ(Math.atan2(y1 - y0, 2)).rotateY(-uhol).translate((x + nx) / 2, (y0 + y1) / 2 + 0.06, (z + nz) / 2);
+        const g = new THREE.BoxGeometry(2.3, hrubka, sirka * (1 - s / dlzka * 0.6));
+        g.rotateZ(Math.atan2(y1 - y0, 2)).rotateY(-uhol).translate((x + nx) / 2, (y0 + y1) / 2 + dvih, (z + nz) / 2);
         pukliny.push(g);
         x = nx; z = nz;
       }
@@ -162,6 +171,27 @@ export default {
     }
     const PUKLINY = [[88, -82, -0.75], [80, 88, 1.1], [-26, -112, -1.7], [62, -38, -0.5], [-8, 58, 1.9]];
     for (const [x, z, u] of PUKLINY) { puklina(x, z, u, 14 + r() * 8, 0.9); puklina(x + 3, z + 2, u + 0.6, 8, 0.6); }
+
+    // --- lavove prieduchy: nizky val z ciernych kamenov, ziariace jazierko a praskliny okolo ---
+    const val = [], zeravo = [], zlto = [];
+    for (const [px, pz] of PRIEDUCHY) {
+      const y = P.vyska(px, pz);
+      for (let i = 0; i < 22; i++) {
+        const a = i / 22 * 6.283 + r() * 0.2, d = 1.75 + r() * 0.35, s = 0.38 + r() * 0.34;
+        val.push(new THREE.DodecahedronGeometry(s, 0).scale(1, 0.75 + r() * 0.7, 1).rotateY(r() * 6).translate(px + Math.cos(a) * d, y + s * 0.4, pz + Math.sin(a) * d));
+      }
+      zeravo.push(new THREE.CircleGeometry(1.75, 18).rotateX(-Math.PI / 2).translate(px, y + 0.3, pz));
+      zlto.push(new THREE.CircleGeometry(0.7, 9).rotateX(-Math.PI / 2).translate(px + 0.15, y + 0.33, pz - 0.1));
+      for (let i = 0; i < 4; i++) zlto.push(new THREE.SphereGeometry(0.14 + r() * 0.14, 7, 5).translate(px + (r() - 0.5) * 1.9, y + 0.3, pz + (r() - 0.5) * 1.9));
+      for (let i = 0; i < 5; i++) puklina(px + Math.cos(i * 1.26 + 0.3) * 2.2, pz + Math.sin(i * 1.26 + 0.3) * 2.2, i * 1.26 + 0.3, 3 + r() * 3, 0.2, 0.12, 0.02);
+      kolizie.push([px, pz, 2.2]);
+    }
+    const kamene = new THREE.Mesh(mergeGeometries(val), P.mat(0x221a18, { flatShading: true, emissive: 0x30100a, emissiveIntensity: 0.5 }));
+    kamene.castShadow = true;
+    objekty.push(kamene,
+      new THREE.Mesh(mergeGeometries(zeravo), P.mat(0xff5a10, { emissive: 0xff4008, emissiveIntensity: 2.4, roughness: 0.5 })),
+      new THREE.Mesh(mergeGeometries(zlto), P.mat(0xffb030, { emissive: 0xffa020, emissiveIntensity: 2.8, roughness: 0.4 })));
+
     objekty.push(new THREE.Mesh(mergeGeometries(pukliny), P.mat(0xff5a14, { emissive: 0xff4a0a, emissiveIntensity: 2.6 })));
 
     // --- stlpy dymu z krateru (gule nad sebou, vietor ich unasa na vychod) ---
@@ -208,6 +238,6 @@ export default {
     return { objekty, kolizie };
   },
 
-  pamiatkyNahlad: [[CX, CZ, 18, 'krater s lavou + dym'], [108, -105, 12, 'obsidianove ihly'], [86, 125, 12, 'obsidianove ihly'],
+  pamiatkyNahlad: [...PRIEDUCHY.map(([x, z]) => [x, z, 4, 'lavovy prieduch']), [CX, CZ, 18, 'krater s lavou + dym'], [108, -105, 12, 'obsidianove ihly'], [86, 125, 12, 'obsidianove ihly'],
     [-27, -130, 12, 'obsidianove ihly'], [88, -82, 8, 'puklina'], [-160, 80, 10, 'zeleny vybezok (pristanie)']],
 };

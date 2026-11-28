@@ -75,7 +75,7 @@ function plazBod(o, uhol) {                // plaz ostrova v danom smere (vyska 
   return null;
 }
 // poradie flias na rucnych ostrovoch (index = index spravy v SPRAVY); kazdy ostrov ma v subore flase: [[x, z], ...]
-const FLASE_OSTROVY = ['domov', 'domov', 'sumivy_haj', 'zahrada', 'hlinisko', 'perlovy_atol'];
+const FLASE_OSTROVY = ['domov', 'domov', 'sumivy_haj', 'zahrada', 'hlinisko', 'perlovy_atol', 'dzungla_predkov'];
 function miestaFlias() {
   const pouzite = {};
   return FLASE_OSTROVY.map(id => {

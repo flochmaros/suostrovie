@@ -344,6 +344,23 @@ export const STAVBY = {
     ]),
   },
 
+  // lava: true = da sa postavit len pri lavovom prieduchu (stavba.js), palivo netreba
+  lavova_pec: {
+    meno: 'Lávová pec', ikona: ik('fireplace', '#ff6a20'), skupina: 'Tábor', kluc: 'zelezna_ruda', lava: true,
+    suroviny: [['kamen', 18], ['hlina', 8], ['drevo', 4]],
+    popis: 'Taviaca pec na železo. Hreje ju láva, palivo nepotrebuje. Stavia sa len pri lávovom prieduchu na Ohnivej hore.',
+    prichyt: 'volne', polomer: 1.0, svetlo: true, vyskaSvetla: 0.9,
+    model: zloz([
+      [KAMEN, Array.from({ length: 11 }, (_, i) => B(0.46, 0.26 + (i % 3) * 0.05, 0.3, Math.sin(i / 11 * 2 * PI) * 0.84, 0.13, Math.cos(i / 11 * 2 * PI) * 0.84, 0, i / 11 * 2 * PI))],
+      [HLINA, [C(0.6, 0.82, 0.8, 10, 0, 0.62, 0), C(0.3, 0.6, 0.65, 10, 0, 1.34, 0), C(0.2, 0.26, 0.6, 8, 0, 1.94, 0)]],
+      [SAZE, [B(0.62, 0.56, 0.2, 0, 0.56, 0.66), C(0.25, 0.25, 0.1, 8, 0, 2.28, 0), C(0.64, 0.64, 0.07, 10, 0, 1.02, 0), C(0.34, 0.34, 0.06, 10, 0, 1.66, 0)]],
+      [UHLIK, [B(0.5, 0.2, 0.08, 0, 0.42, 0.76), B(0.34, 0.07, 0.75, 0, 0.08, 1.2)]],
+      [PLAMEN, [B(0.4, 0.3, 0.05, 0, 0.56, 0.77), B(0.2, 0.06, 0.8, 0, 0.12, 1.2), C(0.17, 0.17, 0.04, 8, 0, 2.34, 0)]],
+      [PLAMEN2, [new THREE.ConeGeometry(0.13, 0.26, 6).translate(-0.04, 0.56, 0.8), new THREE.ConeGeometry(0.08, 0.34, 5).translate(0.02, 2.46, 0)]],
+      [KOV, [B(0.76, 0.07, 0.08, 0, 0.88, 0.77), B(0.07, 0.6, 0.08, -0.35, 0.57, 0.77), B(0.07, 0.6, 0.08, 0.35, 0.57, 0.77), B(0.36, 0.08, 0.22, 0.6, 0.04, 1.45)]],
+    ]),
+  },
+
   zbrojnica: {
     meno: 'Zbrojnica', ikona: ik('shard-sword', '#9aa7ad'), skupina: 'Tábor', kluc: 'drevo',
     suroviny: [['drevo', 8], ['palica', 4], ['vlakno', 4]],

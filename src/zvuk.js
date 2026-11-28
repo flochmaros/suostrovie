@@ -227,7 +227,7 @@ export const zvuky = {
   zhorelo: () => { burst(0.8, 'highpass', 2500, 0.1); ton(180, 0.5, 0.07, 90); },
   vyroba: () => { ton(520, 0.1, 0.07, 780); setTimeout(() => ton(780, 0.15, 0.07, 1040), 90); },
   // vyrobna podlozka: dopad kusu (podla materialu), vratenie, udery pri vyrobe, zablesk, objav receptu
-  polozit: id => /kamen|obsidian|musla|sira|perla/.test(id) ? (burst(0.07, 'bandpass', 2600 + Math.random() * 500, 0.16, 3), ton(330, 0.06, 0.07, 240))
+  polozit: id => /kamen|obsidian|musla|sira|perla|zelez/.test(id) ? (burst(0.07, 'bandpass', 2600 + Math.random() * 500, 0.16, 3), ton(330, 0.06, 0.07, 240))
     : /vlakno|list|kvet|aloe/.test(id) ? burst(0.11, 'bandpass', 1700 + Math.random() * 400, 0.09, 0.7)
     : (burst(0.06, 'bandpass', 800 + Math.random() * 200, 0.2, 2), ton(170 + Math.random() * 30, 0.08, 0.12, 110)),
   vratit: () => ton(520, 0.09, 0.05, 330),

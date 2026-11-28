@@ -4,7 +4,8 @@
 // molo sa stavia na vodu. Kolizie (hrac.js), rozobratie uderom, ukladanie, svetla pochodni.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { vyskaTerenu } from './svet.js';
+import { vyskaTerenu, MENOVANE_OSTROVY } from './svet.js';
+import { PRIEDUCHY } from './ostrovy/ohniva_hora.js';
 import { vyskaVody } from './ocean.js';
 import { RECEPTY, recept } from './obsah/recepty.js';
 import { STAVBY } from './obsah/stavby.js';
@@ -112,6 +113,13 @@ const obsadene = (test, x, z, y) => diely.some(d => test(d.typ) && Math.abs(d.x 
 const otacka = yaw => ((Math.round(yaw / (Math.PI / 2)) % 4) + 4) % 4;
 const zle = (p, dovod) => Object.assign(p, { ok: false, dovod });
 
+// je bod pri lavovom prieduchu na Ohnivej hore? (poloha ostrova sa berie podla id)
+const DOSAH_LAVY = 8, BEZ_LAVY = 'Potrebuješ žiar lávy';
+function priLave(x, z) {
+  const o = MENOVANE_OSTROVY.find(o => o.id === 'ohniva_hora');
+  return !!o && PRIEDUCHY.some(([px, pz]) => Math.hypot(x - o.x - px, z - o.z - pz) <= DOSAH_LAVY);
+}
+
 // p = { typ, x, y, z, r, u, ok, dovod } pre stavbu mierenu na bod (ax, az); yaw kamery, otoc = otocenie hraca (kroky)
 function miesto(typ, ax, az, yaw, otoc, t, hx, hz) {
   const s = info(typ);
@@ -169,7 +177,8 @@ function miesto(typ, ax, az, yaw, otoc, t, hx, hz) {
   const p = { typ, x: ax, y: naPodlahe ? vp : ter, z: az, r: 0, u, ok: true, dovod: '' };
   if (s.specialne) return p;                   // taborak/lodenica si kontroluje main.js
   const okolie = [0, 1, 2, 3].map(i => vyskaTerenu(ax + Math.cos(i * 1.57) * pol, az + Math.sin(i * 1.57) * pol));
-  if (!naPodlahe && ter < vyskaVody(ax, az, t) + 0.1) zle(p, 'Tu je voda');
+  if (s.lava && !priLave(ax, az)) zle(p, BEZ_LAVY);
+  else if (!naPodlahe && ter < vyskaVody(ax, az, t) + 0.1) zle(p, 'Tu je voda');
   else if (!naPodlahe && Math.max(...okolie) - Math.min(...okolie) > 0.9) zle(p, 'Príliš strmý terén');
   else if (Math.hypot(ax - hx, az - hz) < pol + 0.35) zle(p, 'Stojíš v ceste');
   else if (diely.some(d => !ZAKLAD[d.typ] && !jeStena(d.typ) && Math.hypot(d.x - ax, d.z - az) < Math.max(0.5, ((STAVBY[d.typ]?.polomer ?? 0) + pol) * 0.85) && Math.abs(d.y - p.y) < 1.5))
@@ -233,7 +242,7 @@ export function aktualizujStavby(o) {
   if (stlacene('KeyQ')) rezim.otoc++;
   const [ax, az] = mierenie(o.kamera, o.hlava, s.prichyt === 'voda', o.yaw);
   const p = miesto(rezim.typ, ax, az, o.yaw, ((rezim.otoc % 24) + 24) % 24, o.t, o.hrac.x, o.hrac.z);
-  if (!mozeZaplatit(rezim.rec)) zle(p, 'Chýbajú suroviny');
+  if (!mozeZaplatit(rezim.rec) && p.dovod !== BEZ_LAVY) zle(p, 'Chýbajú suroviny');   // zle miesto pre pec ma prednost
   ukazNahlad(p);
   if (stlacene('Mys0')) {
     if (!p.ok) sluzby.oznam?.(p.dovod);

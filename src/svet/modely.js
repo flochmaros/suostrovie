@@ -722,6 +722,32 @@ function hlinaJama(seed) {
   g.computeVertexNormals();
   return g;
 }
+// mociarna zelezna ruda: hrdzave hrudy trciace z tmaveho bahna
+function zeleznaRuda(seed) {
+  const r = rng(seed), diely = [];
+  const hruda = (rad, x, y, z, bahno) => {
+    const g = new THREE.IcosahedronGeometry(rad, 2), p = g.attributes.position, a = new Float32Array(p.count * 3), c = new THREE.Color();
+    for (let i = 0; i < p.count; i++) {
+      const vx = p.getX(i), vy = p.getY(i), vz = p.getZ(i);
+      const n = perlin.noise(vx * 4 + seed, vy * 4, vz * 4), n2 = perlin.noise(vx * 11, vy * 11 + seed, vz * 11);
+      const k = 1 + n * 0.45 + n2 * 0.2;
+      p.setXYZ(i, vx * k, vy * k * (bahno ? 0.2 : 0.8), vz * k);
+      if (bahno) c.set(0x332417).offsetHSL(0, 0, n2 * 0.05);
+      else { c.set(n2 > 0.12 ? 0xd2762a : n2 < -0.15 ? 0x4e403a : 0x9c461c).offsetHSL(0, 0, n * 0.07); if (vy < -rad * 0.35) c.multiplyScalar(0.55); }
+      a.set([c.r, c.g, c.b], i * 3);
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(a, 3));
+    g.computeVertexNormals();
+    return g.translate(x, y, z);
+  };
+  diely.push(hruda(0.95, 0, 0.02, 0, true));
+  diely.push(hruda(0.46, (r() - 0.5) * 0.2, 0.28, (r() - 0.5) * 0.2));
+  for (let i = 0, n = 4 + Math.floor(r() * 3); i < n; i++) {
+    const a = i / n * PI2 + r() * 0.8, d = 0.38 + r() * 0.35, rad = 0.17 + r() * 0.17;
+    diely.push(hruda(rad, Math.cos(a) * d, rad * 0.5, Math.sin(a) * d));
+  }
+  return spoj(diely);
+}
 // sirny vyver: siva kora so zltymi krystalmi (krystaly = plody, dorastaju)
 function siraVyver(seed) {
   const r = rng(seed), kora = kamen(seed, false, 0x9a9384).scale(1.1, 0.45, 1.1), kr = [];
@@ -840,6 +866,7 @@ export const DRUHY = {
   hlina: D('kamen', true, [251, 252].map(s => len(hlinaJama(s)))),
   sira: D('kamen', true, [261, 262].map(siraVyver)),
   gumovnik: D('strom', true, [271, 272].map(gumovnik)),
+  zelezna_ruda: D('kamen', true, [281, 282, 283].map(s => len(zeleznaRuda(s)))),
 };
 
 // modely z Blenderu (modely/rastliny/*.glb) prepisu varianty vyssie; top-level await = hra pocka, kym sa nacitaju

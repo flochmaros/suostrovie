@@ -71,6 +71,8 @@ export const ZDROJE = {
   gumovnik: { zivoty: 7, material: 'drevo', nastroj: 'sekera', rukou: 0.25,
     vynos: [['drevo', 4], ['zivica', 1]],
     zber: { text: 'Zobrať živicu', vynos: [['zivica', [1, 2]]], cas: 10 } },
+  zelezna_ruda: { zivoty: 7, material: 'kamen', nastroj: 'krompac', rukou: 0.2,
+    vynos: [['zelezna_ruda', [1, 2]]] },
   // trava nie je uzol (nema hitbox ani zivoty): len zber na E s cooldownom na kazdom 3 m policku
   trava: { material: 'list', zber: { text: 'Trhať trávu', vynos: [['vlakno', 1]], cas: 5 } },
 };

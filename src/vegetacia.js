@@ -46,9 +46,10 @@ const PRAVIDLA = {
   // suroviny rucnych ostrovov
   hlina:    { ymin: 0.6, ymax: 12, sklon: 0.6, odstup: 4, m: [0.9, 1.5], rK: 0, rZ: 1.2, odtien: 0.08, naklon: 0.05, dy: -0.05 },
   sira:     { ymin: 0.5, sklon: 1.4, odstup: 3, m: [0.8, 1.4], rK: 0.6, rZ: 0.6, odtien: 0.06, naklon: 0.2, dy: -0.1 },
+  zelezna_ruda: { ymin: -0.45, ymax: 0.9, sklon: 1.0, odstup: 5, m: [0.85, 1.2], rK: 0.55, rZ: 0.7, odtien: 0.08, naklon: 0.1, dy: -0.06 },
   gumovnik: { ymin: 1.5, sklon: 1.0, odstup: 6, m: [0.85, 1.25], rK: 0.5, rZ: 0.7, odtien: 0.1, naklon: 0.03, dy: -0.2 },
 };
-const PORADIE = ['gumovnik', 'palma', 'mangrova', 'strom', 'mango', 'akacia', 'bambus', 'balvan', 'obsidian', 'banan', 'bobule', 'ker', 'ibistek', 'ananas',
+const PORADIE = ['zelezna_ruda', 'gumovnik', 'palma', 'mangrova', 'strom', 'mango', 'akacia', 'bambus', 'balvan', 'obsidian', 'banan', 'bobule', 'ker', 'ibistek', 'ananas',
   'aloe', 'taro', 'trstina', 'hlina', 'sira', 'papradie', 'huba', 'kvet', 'monstera', 'hibiskus', 'spiral', 'svetlonos', 'trava', 'kamienky'];
 
 // hustota = pokusov na 100 m2 ostrova (k = nasobok poctu pokusov pre biomy, kde je sucho malo)
