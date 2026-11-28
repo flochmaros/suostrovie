@@ -200,6 +200,8 @@ export function udalostBledeho(druh, pozicia = null) {
   else if (druh === 'plizenie') { pridajStrach(0.1); hororZvuk('kroky', pozicia, 0.7); }
   else if (druh === 'zmiznutie') hororZvuk('konar', pozicia, 0.6);
   else if (druh === 'cuvanie') hororZvuk('dych', pozicia, 0.6);
+  else if (druh === 'naprah') { pridajStrach(0.2); hororZvuk('dych', pozicia, 1.6); hororZvuk('konar', pozicia, 1.2); }   // varovanie pred utokom: uhni!
+  else if (druh === 'matka') { pridajStrach(0.35); hororZvuk('vykrik', pozicia, 0.6); hororZvuk('klopanie', null, 1); }   // Matka sa zburila
 }
 
 // na ladenie: hra.strachStav()

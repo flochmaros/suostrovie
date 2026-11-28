@@ -63,6 +63,17 @@
         "PORT": "8134"
       },
       "port": 8134
+    },
+    {
+      "name": "hra-bledi",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "server.py"
+      ],
+      "env": {
+        "PORT": "8135"
+      },
+      "port": 8135
     }
   ]
 }
