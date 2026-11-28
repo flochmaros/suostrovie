@@ -620,6 +620,34 @@ function obsidianZila(seed) {
   return g;
 }
 
+// ohoreny pahyl (spalenisko pri Dielni predkov): zuholnateny kriv kmen s obhorenymi konarmi
+function pahyl(seed) {
+  const r = rng(seed), diely = [];
+  const kmen = (a, b, ra, rb) => {
+    const smer = new V3().subVectors(b, a), L = smer.length();
+    const g = new THREE.CylinderGeometry(rb, ra, L, 6, 2).toNonIndexed();
+    g.translate(0, L / 2, 0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new V3(0, 1, 0), smer.normalize())).translate(a.x, a.y, a.z);
+    g.deleteAttribute('uv');
+    const p = g.attributes.position, col = new Float32Array(p.count * 3), c = new THREE.Color();
+    for (let k = 0; k < p.count; k++) { c.set(r() < 0.12 ? 0x4c4642 : r() < 0.5 ? 0x17110e : 0x231a15); col.set([c.r, c.g, c.b], k * 3); }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    diely.push(g);
+  };
+  const body = [new V3(0, 0, 0)];
+  const H = 2.4 + r() * 2.2;
+  for (let i = 1; i <= 3; i++) body.push(new V3((r() - 0.5) * 0.35 * i, H * i / 3, (r() - 0.5) * 0.35 * i));
+  for (let i = 0; i < 3; i++) kmen(body[i], body[i + 1], 0.34 - i * 0.08, 0.26 - i * 0.08);
+  for (let i = 0; i < 4; i++) {                                   // zlomene konare
+    const z = body[1 + (i % 3)], a = r() * 6.28, L = 0.5 + r() * 1.1;
+    const k = new V3(z.x + Math.cos(a) * L, z.y + (r() - 0.2) * L, z.z + Math.sin(a) * L);
+    kmen(z, k, 0.11, 0.02);
+    if (r() < 0.6) kmen(k, new V3(k.x + (r() - 0.5) * 0.7, k.y + 0.2 + r() * 0.5, k.z + (r() - 0.5) * 0.7), 0.04, 0.01);
+  }
+  for (let i = 0; i < 4; i++) { const a = i * 1.6 + r(); kmen(new V3(0, 0.35, 0), new V3(Math.cos(a) * 0.75, -0.1, Math.sin(a) * 0.75), 0.17, 0.03); }   // korene
+  const g = spoj(diely); g.computeVertexNormals();
+  return g;
+}
+
 // ---------- nove druhy: tropicka dzungla + nocna bioluminiscencia ----------
 const LIANA_L = 3.6;                       // dlzka modelu liany (od zeme hore); vegetacia.js ju zavesi z koruny
 
@@ -857,6 +885,7 @@ export const DRUHY = {
   kamen: D('kamen', true, [61, 62, 63].map(s => len(kamen(s, false)))),
   kamenMach: D('kamen', true, [64, 65].map(s => len(kamen(s, true)))),
   obsidianZila: D('obsidian', true, [81, 82, 83].map(s => len(obsidianZila(s)))),
+  pahyl: D('kamen', true, [291, 292, 293].map(s => len(pahyl(s)))),
   kamenSopka: D('kamen', true, [66, 67].map(s => len(kamen(s, false, 0x3a3836)))),
   monstera: D('monstera', false, [201, 202].map(monstera)),
   hibiskus: D('hibiskus', false, [[211, 0xe0304a], [212, 0xf07ab0], [213, 0xf5d040]].map(([s, f]) => hibiskus(s, f))),

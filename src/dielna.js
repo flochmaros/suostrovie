@@ -3,6 +3,7 @@
 // 1) Oprava po castiach (E pri casti): stavidlo, kotol, formy, kovadlina. Dielna postupne ozije.
 // 2) Tavba (E pri kazdom kroku): ruda do kotla -> paka stavidla (lava stecie, kotol sa rozzeravi) -> vyber formy
 //    a sklop kotol (zelezo natecie do formy) -> vychladne, alebo ho ponor do vody -> na kovadline vykuj.
+// Kym zije Lavovy obor (dielna_obor.js), dielna je mrtva. Okolie (spalenisko, lava do mora, dym): dielna_okolie.js.
 // Vsetky animacie sa pocitaju zo stavu (faza + cas), takze po nacitani ulozenia pokracuju tam, kde skoncili.
 import * as THREE from 'three';
 import { vyskaTerenu, MENOVANE_OSTROVY } from './svet.js';
@@ -17,6 +18,9 @@ import { znacky, pridajZnacku } from './znacky.js';
 import { vytvorCastice, MAPA_KRUH } from './castice.js';
 import { tmaNoci } from './pocasie.js';
 import { zvuky, lavaHukot } from './zvuk.js';
+import { vytvorOkolie } from './dielna_okolie.js';
+import { vytvorObor } from './dielna_obor.js';
+import { majaky } from './majak.js';
 
 const MENA = Object.keys(CASTI);                       // stavidlo, kotol, formy, kovadlina
 const VYSKA_CASTI = { stavidlo: 38, kotol: 30, formy: 23, kovadlina: 16 };
@@ -33,14 +37,33 @@ const FORMA_Y = 24.07, FORMA_S = 120.82;
 
 // ---------- stav (uklada sa) ----------
 const novy = () => ({
-  o: {}, v: {}, ziar: false, znama: false, ruda: false,
+  o: {}, v: {}, ziar: false, znama: false, ruda: false, obor: false, vzal: false,   // obor = porazeny, vzal = korist vyzdvihnuta z lozka
   faza: 'prazdny', cas: 0, forma: null, kov: null,      // kov = { f: id formy, t: cas kovania }
   vyber: 'hruda', vykovane: [], mec: false,
 });
 let st = novy();
 let ctx = { oznam: () => {} }, d = null, panel = null, panelHtmlPosl = '';
 let tok = { celo: 0, chvost: 0 };                      // tecuca lava za stavidlom (metre od brany)
-const anim = { brana: 0, sklon: 0, opravy: {}, zhas: 0 };
+const anim = { brana: 0, sklon: 0, opravy: {}, zhas: 0, srdce: 0 };
+let oborPadolTeraz = false;                            // padol v tejto relacii (korist este lezi na zemi)
+const HEART = 'srdce_strazcu_3';
+const majak3 = () => majaky.find(m => m.def.strazcaV === 'dielna');
+const srdceZije = () => !!st.o.stavidlo;               // jadro je v stavidle -> lava sa rozzeravi, runy svietia
+// obor je porazeny: padol (majak to vidi), alebo hrac uz ma to, co sa da ziskat len z neho (stare ulozenia)
+function oborPorazeny() {
+  const m = majak3();
+  if (!st.obor && (m?.porazeny || m?.lit || st.ziar || st.o.stavidlo || mamZiar() || pocet(HEART))) st.obor = true;
+  if (st.obor && m) m.porazeny = true;                 // porazeny sa uz nevrati
+  return st.obor;
+}
+// po nacitani hry bez koristi (lezala na zemi): da sa raz vyzdvihnut z lozka obra
+function chybajucaKorist() {
+  const m = majak3(), out = [];
+  if (!st.obor || st.vzal || oborPadolTeraz) return out;
+  if (!st.ziar && !mamZiar()) out.push('zerave_jadro');
+  if (m && !m.lit && !m.vlozene[HEART] && !pocet(HEART)) out.push(HEART);
+  return out;
+}
 const jeOpravene = c => !!st.o[c];
 const vsetko = () => MENA.every(jeOpravene);
 const forma = id => FORMY.find(f => f.id === id);
@@ -104,9 +127,11 @@ function postav(scena) {
   // stale tecuca lava: potok z krateru, usta predka, hladina v nadrzi
   const potok = potokZKrateru();
   g.add(stuha(potok, (dd) => 2.8 + Math.sin(dd * 0.35) * 0.7, L({ rychlost: 0.35, hustota: 0.45 }), 1.3), brehyPotoka(potok));
-  g.add(stuha(PRUD_NADRZ, 2.5, L({ rychlost: 1.2 }), 0.3));
+  d.matNadrz = L({ rychlost: 1.2 });
+  g.add(stuha(PRUD_NADRZ, 2.5, d.matNadrz, 0.3));
   const pool = new THREE.PlaneGeometry(9.1, 5.4, 6, 4).rotateX(-Math.PI / 2).translate(0, 39.52, 85.9);
-  g.add(hladina(pool, L({ rychlost: 0.18, hustota: 0.5 })));
+  d.matPool = L({ rychlost: 0.18, hustota: 0.5 });
+  g.add(hladina(pool, d.matPool));
 
   // lava za stavidlom (tecie, len ked je brana otvorena); offset = kolko metrov od brany sa usek zacina
   d.prudy = [];
@@ -179,6 +204,9 @@ function postav(scena) {
   d.svetlo2 = new THREE.PointLight(0xffa850, 0, 22, 1.8);
   scena.add(d.svetlo, d.svetlo2);
 
+  d.okolie = vytvorOkolie(scena, g, cas, o.x, o.z);
+  d.obor = vytvorObor(scena, g, { ox: o.x, oz: o.z, ctx });
+
   d.iskry = vytvorCastice(scena, { pocet: 420, velkost: 0.13, aditivne: true, jas: 3.2 });
   d.dym = vytvorCastice(scena, { pocet: 260, velkost: 2.6, nepriehladnost: 0.32 });
   d.prach = vytvorCastice(scena, { pocet: 300, velkost: 0.9, nepriehladnost: 0.5 });
@@ -240,6 +268,7 @@ const chyba = c => CASTI[c].potreby.filter(([id, n]) => (st.v[c]?.[id] || 0) < n
 const mamZiar = () => ZIAR.find(id => pocet(id) > 0);
 
 function opravuj(c) {
+  if (c === 'stavidlo' && !oborPorazeny()) { d?.obor.zobud(); return; }
   const v = st.v[c] ||= {}, vlozil = [];
   for (const [id, n] of chyba(c)) {
     const k = Math.min(pocet(id), n - (v[id] || 0));
@@ -259,6 +288,7 @@ function opravuj(c) {
   ctx.kam?.zatras(0.04);
   ctx.hrac?.zdvihni();
   ctx.oznam(`🛠 Opravené: ${CASTI[c].meno}`);
+  if (c === 'stavidlo') { anim.srdce = 1; setTimeout(() => { zvuky.majak(); ctx.kam?.zatras(0.07); ctx.oznam('❤️‍🔥 Srdce dielne sa vrátilo – láva sa rozžeravila!'); }, 1400); }
   if (vsetko()) setTimeout(() => { zvuky.majak(); ctx.oznam('🔥 Dielňa predkov ožila!'); }, CAS.oprava * 1000);
 }
 
@@ -315,6 +345,15 @@ function vezmiVykovane() {
 function ponuka(kde) {
   const E = '<kbd>E</kbd> ';
   const cast = kde === 'vana' ? 'kovadlina' : kde;
+  const korist = kde === 'stavidlo' ? chybajucaKorist() : [];
+  if (korist.length) return { text: E + `prehrabať lôžko obra: ${korist.map(meno).join(', ')}`, akcia: () => {
+    for (const id of korist) if (pridaj(id, 1)) { ctx.oznam('Batoh je plný – uvoľni miesto'); return; }
+    st.vzal = true; vykresliInventar(); zvuky.zober(); ctx.oznam(`+ ${korist.map(id => `${ikona(id)} ${meno(id)}`).join(' ')}`);
+  } };
+  if (kde === 'stavidlo' && !jeOpravene(kde) && !oborPorazeny()) {
+    if (d.obor.faza() !== 'spi') return null;
+    return { text: E + 'opraviť: Stavidlo', akcia: () => opravuj(kde), html: '<h4>Stavidlo – zrúcanina</h4><p>V lávovej nádrži nad stavidlom ktosi spí. Predkovia strážcu hory spútali a jeho žeravé srdce bolo ohňom dielne. Kým žije, dielňa je mŕtva.</p><small>Poraz ho a jeho jadro vráť do stavidla.</small>' };
+  }
   if (!jeOpravene(cast)) {
     if (kde === 'vana') return null;
     const c = CASTI[kde];
@@ -387,7 +426,7 @@ function ponuka(kde) {
 // =====================================================================================================
 const SMOOTH = THREE.MathUtils.smoothstep;
 const blizit = (a, b, krok) => (a < b ? Math.min(b, a + krok) : Math.max(b, a - krok));
-let casIskier = 0, casDymu = 0;
+let casIskier = 0;
 
 function ukazCasti(dt) {
   for (const c of MENA) {
@@ -539,13 +578,18 @@ function animujSvetla(dt, t) {
   for (const c of MENA) {
     const m = d.mat['runa_' + c];
     if (!m) continue;
-    const ciel = jeOpravene(c) ? 0.75 + (brana() ? 0.45 : 0) + Math.sin(t * 1.7 + MENA.indexOf(c) * 2) * 0.22 : 0.02;
-    m.emissiveIntensity = THREE.MathUtils.damp(m.emissiveIntensity, ciel, 1.4, dt);
+    // bez srdca (obor / jadro v stavidle) runy opravenych casti len slabo tlejú
+    const ciel = !jeOpravene(c) ? 0.02 : !srdceZije() ? 0.09 : 0.75 + (brana() ? 0.45 : 0) + Math.sin(t * 1.7 + MENA.indexOf(c) * 2) * 0.22 + anim.srdce * 3.5;
+    m.emissiveIntensity = THREE.MathUtils.damp(m.emissiveIntensity, ciel, anim.srdce > 0.05 ? 5 : 1.4, dt);
   }
   if (d.mat.oci) d.mat.oci.emissiveIntensity = THREE.MathUtils.damp(d.mat.oci.emissiveIntensity, vsetko() ? 4 + Math.sin(t * 2.2) : 0.15, 0.9, dt);
   if (d.mat.zar_komin) d.mat.zar_komin.emissiveIntensity = THREE.MathUtils.damp(d.mat.zar_komin.emissiveIntensity, brana() || st.faza === 'liatie' ? 5 : vsetko() ? 2 : 0.2, 0.8, dt);
 
   const mih = 0.88 + 0.12 * Math.sin(t * 13) * Math.sin(t * 7.3);
+  anim.srdce = Math.max(0, anim.srdce - dt / 4.5);
+  // lava v nadrzi: lozko obra zeravi, po jeho pade chladne do kory, so srdcom v stavidle sa naplno rozhori
+  const jas = srdceZije() ? 1 + anim.srdce * 0.7 : st.obor ? 0.28 : 0.72;
+  for (const mm of [d.matPool, d.matNadrz]) mm.userData.u.uJas.value = THREE.MathUtils.damp(mm.userData.u.uJas.value, jas, 1.1, dt);
   const noc = tmaNoci(), kam = ctx.kamera?.position;
   for (const z of d.ziary) {
     const sila = z.druh === 'kotol' ? anim.zhas : z.druh === 'komin' ? (brana() || st.faza === 'liatie' ? 1 : vsetko() ? 0.4 : 0) : z.druh === 'potok' ? 0.6 : 0.7;
@@ -556,7 +600,7 @@ function animujSvetla(dt, t) {
   // hlavne svetlo: pri nadrzi, po otvoreni stavidla sa presunie ku kotlu
   const kuKotlu = Math.max(anim.zhas, Math.min(1, tok.celo / 22) * (tok.celo > 0 ? 1 : 0));
   d.svetlo.position.copy(svet(0, THREE.MathUtils.lerp(42.5, 35, kuKotlu), THREE.MathUtils.lerp(90.5, 107, kuKotlu)));
-  d.svetlo.intensity = (45 + kuKotlu * 130) * mih;
+  d.svetlo.intensity = ((srdceZije() ? 45 : st.obor ? 12 : 30) + kuKotlu * 130 + anim.srdce * 120) * mih;
   // pracovne svetlo: liatie (formy) alebo kovanie
   anim.zablesk = Math.max(0, (anim.zablesk || 0) - dt * 5);
   const kuje = !!st.kov && st.kov.t < CAS.kovanie;
@@ -566,15 +610,7 @@ function animujSvetla(dt, t) {
 }
 
 function animujCastice(dt, t, hrac) {
-  casDymu -= dt; casIskier -= dt;
-  if (casDymu <= 0) {                                    // dym z kominov (pracujuca dielna kuri viac)
-    const silne = brana() || st.faza === 'liatie';
-    casDymu = silne ? 0.12 : vsetko() ? 0.3 : 0.9;
-    for (const [x, y] of [[-16.5, 57.9], [16.5, 54.9]]) {
-      const p = svet(x, y, 87);
-      d.dym.vypust(p.x + nahoda(1), p.y, p.z + nahoda(1), 0.8 + nahoda(0.6), 2.2 + Math.random(), nahoda(0.6), silne ? 0x2c2624 : 0x5c544e, 3.5 + Math.random() * 2, -0.05);
-    }
-  }
+  casIskier -= dt;
   if (casIskier <= 0) {
     casIskier = 0.09;
     iskry(nahoda(7), 39.7, 85.9 + nahoda(3), 1, 1.6, 0xff7018);                     // prskanie v nadrzi
@@ -613,10 +649,18 @@ export function aktualizujDielnu(dt, t, { hrac, pesi = true }) {
     ctx.oznam('⚒ Dokované! Zober si výrobok z kovadliny (E).');
   }
 
+  // obor: padol? potom sa o nom viac nerozhoduje inde
+  const bolPorazeny = st.obor, porazeny = oborPorazeny();
+  if (porazeny && !bolPorazeny && d.obor.faza() === 'boj') {
+    oborPadolTeraz = true;
+    setTimeout(() => ctx.oznam('🌋 Strážca padol. Jeho žeravé jadro je srdce dielne – vráť ho do stavidla.'), 2500);
+  }
   if (dist > 1100) { d.svetlo.intensity = d.svetlo2.intensity = 0; panel.style.display = 'none'; lavaHukot(0); return null; }
   if (dist < 55) zakresli();                             // ked ju hrac najde sam, tiez sa zakresli
   d.cas.value = t;
   d.g.updateMatrixWorld();
+  d.okolie.aktualizuj(dt, hrac, { dist, zije: srdceZije(), pracuje: brana() || st.faza === 'liatie', kamera: ctx.kamera });
+  d.obor.aktualizuj(dt, t, hrac, { dist, majak: majak3(), porazeny, pesi });
   ukazCasti(dt);
   animujTavbu(dt, hrac);
   animujKovanie(dt, hrac);
@@ -665,7 +709,8 @@ export function nacitajDielnu(u, stara, recepty) {
   }
   if (recepty?.includes('zelezny_mec')) st.mec = true;     // kto uz mec objavil na podlozke, forma mu ostava
   if (st.faza !== 'prazdny' && st.faza !== 'ruda' && st.faza !== 'zohrieva' && st.faza !== 'roztavene' && !forma(st.forma)) st.faza = 'prazdny';
-  anim.opravy = {};
+  anim.opravy = {}; anim.srdce = 0; oborPadolTeraz = false;
+  d?.obor.reset();
   anim.brana = brana() ? 1 : 0;
   tok = brana() ? { celo: d ? d.dlzkaTok + 2 : 0, chvost: 0 } : { celo: 0, chvost: 0 };
   anim.zhas = st.faza === 'roztavene' ? 1 : st.faza === 'zohrieva' ? Math.min(1, st.cas / CAS.tavenie) : 0;

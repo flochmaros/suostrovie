@@ -317,7 +317,7 @@ export function aktualizujNepriatelov(dt, cas, hrac, { pesi = true, noc = false 
           if (e.typ === 'vypad') { e.t = Math.min(def.vypad.cas, (d + 4) / def.vypad.rychlost); e.zasiahol = false; break; }   // prebehne az za hraca
           const dup = e.typ === 'dupot' ? def.dupot : null, dosah = dup ? dup.dosah : def.utok + 0.5;
           if (dup) { pustCastice(e.x, e.g.position.y + 0.3, e.z, 0xd8c8a0, 60, 8); zvuky.pad(); e.otras = 0.5; }
-          if (zivy && nezranitelny <= 0 && (dup ? d : du) < dosah && !(dup && hrac.poz.y > e.g.position.y + 1.6)) {       // kto sa pocas napriahnutia odtiahol (alebo na dupot vyskocil), uhol
+          if (zivy && nezranitelny <= 0 && (dup ? d : du) < dosah && !(dup && hrac.poz.y > e.g.position.y + 1.6) && !(e.arena && Math.abs(hrac.poz.y - e.g.position.y) > 4)) {   // arena: cez mur terasy nezasiahne       // kto sa pocas napriahnutia odtiahol (alebo na dupot vyskocil), uhol
             zran(dup ? dup.dmg : def.dmg, 'nepriatel');
             nezranitelny = 0.8;
             const kn = dup ? dup.knock : def.knock;
@@ -344,6 +344,7 @@ export function aktualizujNepriatelov(dt, cas, hrac, { pesi = true, noc = false 
     } else e.rychl = 0;
     if (def.staticky) e.kx = e.kz = 0;
     if (e.kx || e.kz) { krok(e, e.kx * dt, e.kz * dt); const u = Math.exp(-8 * dt); e.kx *= u; e.kz *= u; if (Math.abs(e.kx) + Math.abs(e.kz) < 0.1) e.kx = e.kz = 0; }
+    e.arena?.(e);                                   // boss viazany na miesto (obor na terase dielne)
     animuj(e, dt, cas);
     if (e.barT > 0) { e.barT -= dt; if (e.barT <= 0) e.bar.s.visible = false; }   // po zasahu 5 s viditelny, v boji zostane
     if (!def.boss && e.hp < def.zdravie && (e.stav === 'honi' || e.stav === 'napriah')) e.bar.s.visible = true;

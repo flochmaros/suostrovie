@@ -26,11 +26,74 @@ export const DIELNA = {
   cx: CX, cz: CZ, ux: UX, uz: UZ, HW: 20,                       // HW = polovica sirky terasy
   // terasy: [koniec (celo oporneho muru), vyska]; prva sa zacina na s = 84
   zaciatok: 84, terasy: [[99, 38], [113, 30], [127, 23], [143, 16]],
-  schody: [15, 9, 15, 0], dlzkaSchodov: [11, 11, 11, 14],       // t stredu schodiska pod kazdym murom
+  schody: [15, 9, 15, 0], dlzkaSchodov: [11, 11, 11, 14], pata: 4.2,   // pata = vyska spodku vstupneho schodiska       // t stredu schodiska pod kazdym murom
 };
 // lokalne suradnice ostrova <-> suradnice dielne
 export const doDielne = (x, z) => [(x - CX) * UX + (z - CZ) * UZ, (x - CX) * UZ - (z - CZ) * UX];     // [s, t]
 export const zDielne = (t, s) => [CX + UX * s + UZ * t, CZ + UZ * s - UX * t];                          // [x, z]
+
+// ---------- okolie dielne: spalenisko az k moru + lavova rieka od dielne do mora (stuhu lavy kresli src/dielna.js) ----------
+// body rieky [t, s] v suradniciach dielne, s rastie; MOST = usek, kde lava tecie pod stuhnutou korou (da sa prejst)
+export const RIEKA = [[-10, 143.6], [-14.5, 147], [-13.8, 153], [-9, 163], [-3, 176], [2, 190], [6, 204], [1, 220], [-5, 236], [-1, 252], [5, 266], [2, 280], [0, 297], [0.5, 307]];
+export const MOST = [186, 193];
+export const MORE_S = 295;                                       // tu sa lava dotkne mora
+const MAJAK_TS = [-22, 160];                                     // majak 3 stoji pri dielni (teren okolo neho sa nemeni)
+export function riekaT(s) {                                      // t stredu rieky vo vzdialenosti s
+  let i = 1;
+  while (i < RIEKA.length - 1 && s > RIEKA[i][1]) i++;
+  const [ta, sa] = RIEKA[i - 1], [tb, sb] = RIEKA[i];
+  return ta + (tb - ta) * Math.min(1, Math.max(0, (s - sa) / (sb - sa)));
+}
+const KORYTO_H = [[143, 8.4], [147, 7.4], [156, 5.1], [175, 3.5], [200, 2.5], [240, 1.55], [270, 1.0], [290, 0.45], [297, 0.15]];
+function dnoRieky(s) {
+  let i = 1;
+  while (i < KORYTO_H.length - 1 && s > KORYTO_H[i][0]) i++;
+  const [sa, a] = KORYTO_H[i - 1], [sb, b] = KORYTO_H[i];
+  return a + (b - a) * Math.min(1, Math.max(0, (s - sa) / (sb - sa)));
+}
+// spalena zem 0..1: vejar od krateru cez terasy az k moru
+export function spalene(s, t, P) {
+  if (s < 35 || s > 320) return 0;
+  const w = s < 150 ? P.lerp(46, 58, P.smooth(80, 150, s)) : P.lerp(58, 76, P.smooth(150, 240, s));
+  const kraj = Math.abs(t) + P.noise(s * 0.07, t * 0.07, 3.3) * 14;
+  return P.smooth(w + 9, w - 7, kraj) * P.smooth(35, 66, s);
+}
+function okolie(x, z, h, P) {
+  const [s, t] = doDielne(x, z), at = Math.abs(t), D = DIELNA;
+  // bocny svah nesmie trcat nad terasy (kamera by narazala do kopca)
+  if (s > 84 && s < 150 && at > D.HW + 0.5 && at < D.HW + 30) {
+    const T = [[84, 38], [92, 38], [106, 30], [120, 23], [135, 16], [150, 8]];
+    let i = 1;
+    while (i < T.length - 1 && s > T[i][0]) i++;
+    const strop = P.lerp(T[i - 1][1], T[i][1], P.clamp((s - T[i - 1][0]) / (T[i][0] - T[i - 1][0]), 0, 1)) + 1 + Math.max(0, at - D.HW - 2) * 0.5;
+    if (h > strop) h = P.lerp(h, strop, P.smooth(84, 93, s) * P.smooth(D.HW + 30, D.HW + 20, at));
+  }
+  if (s < 143 || s > 316 || at > 90) return h;
+  const dm = Math.hypot(t - MAJAK_TS[0], s - MAJAK_TS[1]), mimoMajaka = P.smooth(9, 17, dm);
+  const d = Math.abs(t - riekaT(s)), bed = dnoRieky(s);
+  const schodisko = P.smooth(5.6, 4, at) * P.smooth(160, 156.5, s);        // vstupne schody musia sediet s modelom
+  // udolie: kopce na vybezku sa znizia, aby lava tiekla dolu a dielnu bolo vidno z mora
+  if (s < 297) {
+    const strop = bed + Math.max(0, d - 3) * 0.13;
+    if (h > strop) h = P.lerp(h, strop, P.smooth(144, 158, s) * mimoMajaka * (1 - schodisko));
+  }
+  // pod spodkom schodiska plynuly napoj na okolity teren
+  if (s >= 157 && s < 163 && at < 5.6) h = P.lerp(h, P.lerp(D.pata, h, P.smooth(157, 163, s)), P.smooth(5.6, 4, at));
+  // plytke koryto presne vo vyske dna (na moste je zaplnene)
+  if (s < 297) {
+    const most = P.smooth(MOST[0] - 3, MOST[0], s) * P.smooth(MOST[1] + 3, MOST[1], s);
+    h = P.lerp(h, bed - 0.45 * (1 - most) + 0.15 * most, P.smooth(5.2, 2.2, d) * P.smooth(143.8, 146, s) * mimoMajaka);
+  }
+  // stuhnuty cierny lavovy jazyk do mora
+  if (s > 286) {
+    const sirka = 9 * Math.max(0, 1 - Math.max(0, s - 296) / 16) + P.noise(s * 0.3, t * 0.3, 8) * 2.5;
+    const w = P.smooth(sirka, sirka * 0.45, d) * P.smooth(286, 294, s);
+    if (w > 0) h = Math.max(h, P.lerp(h, 0.55 - Math.max(0, s - 297) * 0.07 + P.noise(x * 0.5, z * 0.5, 4) * 0.3, w));
+  }
+  return h;
+}
+// dymiace pukliny v spalenisku [t, s, uhol] (dym z nich puska src/dielna.js)
+export const DYMY = [[24, 156, 1.9], [-34, 182, 0.7], [27, 205, 2.6], [-22, 226, 1.2], [20, 250, 0.4], [-28, 262, 2.2], [33, 140, 1.3], [-34, 128, 1.8]];
 
 // upravi vysku h na terasy; mimo okolia dielne vrati h bez zmeny
 function terasy(x, z, h, P) {
@@ -42,7 +105,7 @@ function terasy(x, z, h, P) {
   // schodiska: rovna rampa od cela muru dolu
   for (let i = 0; i < n; i++) {
     const [celo, vys] = T[i], d = D.dlzkaSchodov[i];
-    if (Math.abs(t - D.schody[i]) < 3 && s >= celo && s < celo + d) ciel = P.lerp(vys, i + 1 < n ? T[i + 1][1] : h, (s - celo) / d);
+    if (Math.abs(t - D.schody[i]) < 3 && s >= celo && s < celo + d) ciel = P.lerp(vys, i + 1 < n ? T[i + 1][1] : D.pata, (s - celo) / d);
   }
   if (ciel === null) return h;                                   // pod poslednym murom je povodny svah
   const w = (1 - P.smooth(D.HW + 1, D.HW + 9, at)) * P.smooth(79, D.zaciatok, s);
@@ -61,7 +124,6 @@ function kolizieDielne(P) {
   for (let t = -4.6; t <= 4.6; t += 1.15) bod(t, 88.4, 0.8, 41);                     // nadrz s lavou
   for (const t of [-5, 5]) for (let s = 84.5; s < 88; s += 1.3) bod(t, s, 0.8, 41);
   for (const t of [-2.7, 2.7]) bod(t, 89.2, 0.8);                                    // piliere stavidla
-  for (let s = 90; s < 97; s += 1.1) bod(0, s, 0.8, 39.2);                           // zlab na hornej terase
   bod(4.6, 93, 0.35, 40);                                                            // paka
   for (const t of [-1.9, 1.9]) for (const s of [104.4, 107.6]) bod(t, s, 2, 33);    // kotol v lavovom prstenci
   for (const s of [109.8, 111]) bod(0, s, 0.55, 32);                                 // koryto na zelezo
@@ -140,7 +202,7 @@ export default {
       const d = Math.hypot(x - px, z - pz);
       if (d < 18) h = P.lerp(h, py + P.noise(x * 0.2, z * 0.2, 11) * 0.12, P.smooth(18, 9.5, d));
     }
-    return Math.max(terasy(x, z, h, P), -45);
+    return Math.max(okolie(x, z, terasy(x, z, h, P), P), -45);
   },
 
   // siet terenu je pod murivom dielne znizena, aby cez kamenne terasy netrcala trava (chodi sa po vyska())
@@ -165,17 +227,27 @@ export default {
     mix(f.trava, 0x4d4743, P.smooth(110, 60, rc) * 0.7);       // popol okolo vrcholu
     mix(f.trava, 0x6a3324, P.smooth(RK + 2, RK - 6, rc) * 0.8); // vnutro krateru do cervena
     mix(f.trava, 0x9a8a3a, P.smooth(0.25, 0.45, n) * P.smooth(RK + 10, RK, rc) * P.smooth(RK - 10, RK - 2, rc) * 0.6); // siricne povlaky na okraji
-    const [ds, dt] = doDielne(x, z);                           // okolie dielne: tmavy cadic
-    if (ds > 70 && ds < 165) mix(f.trava, 0x2b2724, P.smooth(34, 22, Math.abs(dt)) * P.smooth(165, 150, ds));
     if (tp > -0.1) {                                            // zelen na vybezku
       const k = P.smooth(-0.1, 0.35, tp);
       mix(f.trava, n > 0 ? 0x4f9236 : 0x3f8030, k * 0.85);
+    }
+    const [ds, dt] = doDielne(x, z), sp = spalene(ds, dt, P);   // spalenisko okolo dielne: popol a cierny cadic
+    if (sp > 0) {
+      const fl = P.fbm(x * 0.05, z * 0.05, 21, 2);
+      const zem = fl > 0.22 ? 0x262120 : fl < -0.2 ? 0x080706 : 0x131010;
+      mix(f.trava, zem, sp); mix(f.piesok, 0x0f0d0c, sp);
+      if (ds > 143 && ds < 306) {                                // rozpalena kora pri lavovej rieke
+        const dr = Math.abs(dt - riekaT(ds));
+        mix(f.trava, 0x0b0807, P.smooth(11, 4, dr)); mix(f.piesok, 0x0b0807, P.smooth(11, 4, dr));
+        mix(f.trava, 0x4a1a0c, P.smooth(4.6, 2.4, dr) * 0.8); mix(f.piesok, 0x4a1a0c, P.smooth(4.6, 2.4, dr) * 0.8);
+      }
     }
   },
 
   vegetacia: {
     zony: {
       lava: { obsidian: 0.3, balvan: 0.35, kamienky: 1.6 },
+      spalenisko: { pahyl: 0.22, balvan: 0.16, kamienky: 1.1 },     // ziadna zelen; ohorene pahyle davaju drevo
       breh: { palma: 0.1, aloe: 0.18, papradie: 0.15, trava: 3, kamienky: 0.8, balvan: 0.1 },
       svah: { balvan: 0.35, kamienky: 1.3, trava: 1.5, aloe: 0.06, papradie: 0.05 },
       vrch: { kamienky: 1.1, balvan: 0.12 },
@@ -185,7 +257,9 @@ export default {
     zona(x, z, h, P) {
       if (h < 0 || vzdPrieduch(x, z) < 10) return null;      // okolie prieduchov je hole
       const [ds, dt] = doDielne(x, z);                       // dielna a lavovy potok z krateru su hole
-      if ((ds > 77 && ds < 160 && Math.abs(dt) < DIELNA.HW + 7) || (ds > 20 && ds <= 77 && Math.abs(dt) < 5)) return null;
+      if ((ds > 77 && ds < 158 && Math.abs(dt) < DIELNA.HW + 3) || (ds > 20 && ds <= 77 && Math.abs(dt) < 5)) return null;
+      if (ds > 143 && ds < 310 && Math.abs(dt - riekaT(ds)) < 5) return null;   // lavova rieka
+      if (spalene(ds, dt, P) > 0.12) return 'spalenisko';
       const rc = Math.hypot(x - CX, z - CZ);
       if (1 - P.elipsa(x - PX, z - PZ, 85, 55, UHOL) > -0.06 && rc > 120) return 'vybezok';
       if (rc < 75) return 'vrch';
@@ -194,6 +268,8 @@ export default {
       return 'svah';
     },
   },
+
+  majak: zDielne(MAJAK_TS[0], MAJAK_TS[1]),          // pevne miesto (to iste ako doteraz), strazca spi v dielni
 
   predmety: { nahodne: ['kamen', 'kamen', 'palica'], pocet: 45 },
 
@@ -241,6 +317,34 @@ export default {
     }
     const PUKLINY = [[88, -82, -0.75], [80, 88, 1.1], [-26, -112, -1.7], [62, -38, -0.5], [-8, 58, 1.9]];
     for (const [x, z, u] of PUKLINY) { puklina(x, z, u, 14 + r() * 8, 0.9); puklina(x + 3, z + 2, u + 0.6, 8, 0.6); }
+
+    // --- spalenisko okolo dielne: zeravejuce pukliny (z nich dymi) a ostre cierne brala ---
+    for (const [t, s, u] of DYMY) {
+      const [x, z] = zDielne(t, s);
+      puklina(x - Math.cos(u) * 4, z - Math.sin(u) * 4, u, 7 + r() * 4, 0.28, 0.1, 0.0);
+      puklina(x, z, u + 1.3, 4, 0.18, 0.08, 0.0);
+    }
+    const brala = [];
+    const BRALA = [[31, 150], [-37, 150], [34, 172], [-40, 195], [38, 196], [-34, 214], [31, 228], [-42, 240], [36, 262], [-33, 278], [27, 286],
+      [30, 118], [-31, 108], [28, 96], [-29, 88], [-27, 140], [44, 220], [-48, 168]];
+    for (const [bt, bs] of BRALA) {
+      const [bx, bz] = zDielne(bt + (r() - 0.5) * 4, bs + (r() - 0.5) * 4);
+      if (P.vyska(bx, bz) < 0.5) continue;
+      const n = 3 + Math.floor(r() * 3), hlavne = 4 + r() * 7;
+      for (let j = 0; j < n; j++) {
+        const a = r() * 6.28, d = j ? 1 + r() * 2.4 : 0, x = bx + Math.cos(a) * d, z = bz + Math.sin(a) * d;
+        const v = j ? hlavne * (0.25 + r() * 0.4) : hlavne, rb = v * (0.17 + r() * 0.1);
+        const g = new THREE.ConeGeometry(rb, v, 4 + Math.floor(r() * 3), 3);
+        const p = g.attributes.position;
+        for (let k = 0; k < p.count; k++) { const q = Math.sin(p.getY(k) * 3.1 + j) * 0.18; p.setX(k, p.getX(k) * (1 + q)); p.setZ(k, p.getZ(k) * (1 - q * 0.6)); }
+        g.translate(0, v / 2 - 0.6, 0).rotateY(r() * 6).rotateX((r() - 0.5) * 0.45).rotateZ((r() - 0.5) * 0.45).translate(x, P.vyska(x, z), z);
+        brala.push(g);
+        if (v > 3) kolizie.push([x, z, rb * 0.8]);
+      }
+    }
+    const br = new THREE.Mesh(mergeGeometries(brala), P.mat(0x191412, { flatShading: true, roughness: 0.85 }));
+    br.castShadow = true;
+    objekty.push(br);
 
     // --- lavove prieduchy: nizky val z ciernych kamenov, ziariace jazierko a praskliny okolo ---
     kolizie.push(...kolizieDielne(P));

@@ -157,7 +157,7 @@ SPODOK = [24.0, 15.0, 9.0, 3.0]          # po ake y siaha murivo terasy (pod pov
 
 for i in range(4):
     y, z0, z1 = Y[i], ZAC[i], FACE[i]
-    dole = Y[i + 1] if i < 3 else 6.0
+    dole = Y[i + 1] if i < 3 else 4.2        # 4.2 = DIELNA.pata v ohniva_hora.js
     ts, d = SCHODY[i], DLZKY[i]
     # celny oporny mur (v mieste schodiska konci na urovni dlazby - schody su pred nim)
     mur(st, (-HW - 0.5, z1 - 0.45), (HW + 0.5, z1 - 0.45), SPODOK[i], y - 0.15, 1.5)
@@ -506,8 +506,8 @@ for sx, n in ((-1, 2), (1, 3)):
     for j in range(n):
         kvader(zruc, (sx * 2.7 + rnd.uniform(-0.1, 0.1), 38.55 + j * 1.1, 89.2), (1.5, 1.02, 1.65), TESANY2, (0, rnd.uniform(-0.15, 0.15), 0), krivost=0.14)
     balvan(zruc, (sx * 2.7, 38.1 + n * 1.1, 89.2), 0.75, TESANY2)
-kvader(zruc, (-0.7, 39.5, 90.6), (4.3, 0.85, 1.3), TESANY2, (0.2, 0.25, 0.36), krivost=0.12)
-kvader(zruc, (0.2, 39.2, 89.25), (3.7, 2.3, 0.34), BRONZ2, (-0.1, 0, -0.13), kov, krivost=0.08)
+kvader(zruc, (-4.1, 38.55, 91.5), (4.3, 0.85, 1.3), TESANY2, (0.1, 0.55, 0.12), krivost=0.12)
+kvader(zruc, (0.2, 38.55, 89.35), (3.7, 1.5, 0.34), BRONZ2, (-0.1, 0, -0.13), kov, krivost=0.08)
 kvader(zruc, (3.6, 38.25, 91.3), (1.3, 0.9, 1.1), TESANY, (0.3, 0.7, 0.2), krivost=0.15)
 kvader(zruc, (4.6, 38.25, 93.0), (1.1, 0.5, 1.4), TESANY2, (0, 0.2, 0.08), krivost=0.1)
 tyc(zruc, [(4.9, 38.6, 93.4), (5.9, 38.15, 94.6)], [0.11, 0.09], ZELEZO2)

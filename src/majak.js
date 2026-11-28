@@ -242,7 +242,7 @@ function panelHtml(m) {
     const v = m.vlozene[id] || 0, p = PREDMETY[id], mam = pocet(id), ok = v >= n;
     return `<div class="${ok ? 'ok' : 'nie'}">${ok ? '✔' : '✖'} ${p?.ikona || ''} ${p?.meno || id}: <b>${v}/${n}</b>${!ok ? ` <span style="opacity:.7">(máš ${mam})</span>` : ''}</div>`;
   }).join('');
-  return `<h4>${m.def.meno}</h4><div style="opacity:.8">Rozpadnutý maják – treba opraviť:</div>${riadky}<small>E – vložiť materiály z batohu${m.boss && !m.boss.mrtvy ? '<br>Pozor na strážcu!' : ''}</small>`;
+  return `<h4>${m.def.meno}</h4><div style="opacity:.8">Rozpadnutý maják – treba opraviť:</div>${riadky}<small>E – vložiť materiály z batohu${m.boss && !m.boss.mrtvy ? '<br>Pozor na strážcu!' : ''}${m.def.strazcaV && !m.porazeny ? '<br>Strážca hory spí hore v Dielni predkov, v lávovej nádrži.' : ''}</small>`;
 }
 
 // ---------- init ----------
@@ -297,11 +297,11 @@ export function aktualizujMajak(dt, t, { hrac, tma = 0, pesi = true }) {
       let b = m.boss;
       if (b && b.mrtvy) { m.porazeny = true; }
       else if (b && (d > 140 || !zivy)) { odstranNepriatela(b); m.boss = b = null; }     // hrac zomrel / odisiel -> strazca sa vylieci (spawne sa znova)
-      if (!b && !m.porazeny && zivy && pesi && d < 55 && NEPRIATELIA[m.def.strazca]) {
+      if (!b && !m.porazeny && !m.def.strazcaV && zivy && pesi && d < 55 && NEPRIATELIA[m.def.strazca]) {
         const [sx, sz] = NEPRIATELIA[m.def.strazca].voda ? (m.bodVoda ||= vodnyBod(m.x, m.z)) : suchyBod(m.x, m.z, m.smer, 11);
         m.boss = spawnNepriatela(m.def.strazca, sx, sz);
       }
-      if (m.boss && !m.boss.mrtvy && d < 60) bossNaOko = m.boss;
+      if (m.boss && !m.boss.mrtvy && (d < 60 || (m.def.strazcaV && Math.hypot(hx - m.boss.x, hz - m.boss.z) < 55))) bossNaOko = m.boss;
     }
     // svetlo, otacanie
     if (m.lit) {
@@ -373,6 +373,6 @@ export function nacitajMajaky(d) {
     m.vlozene = z.d || {}; m.objaveny = !!z.o; m.porazeny = !!z.b;
     const srdce = m.def.potreby.at(-1)[0];
     if (z.l) zapal(m, true);
-    else if (m.porazeny && !(m.vlozene[srdce]) && !pocet(srdce)) m.porazeny = false;   // srdce sa stratilo -> strazca sa vrati
+    else if (m.porazeny && !m.def.strazcaV && !(m.vlozene[srdce]) && !pocet(srdce)) m.porazeny = false;   // srdce sa stratilo -> strazca sa vrati
   }
 }

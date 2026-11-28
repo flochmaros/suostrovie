@@ -38,7 +38,7 @@ function modelZKodu() {
   const st = uzol('stavba');
   const FACE = [99, 113, 127, 143], Y = [38, 30, 23, 16], SCH = [15, 9, 15, 0];
   FACE.forEach((c, i) => {
-    const z0 = i ? FACE[i - 1] : 83, dole = Y[i + 1] ?? 6, d = i < 3 ? 11 : 14;
+    const z0 = i ? FACE[i - 1] : 83, dole = Y[i + 1] ?? 4.2, d = i < 3 ? 11 : 14;
     B(st, 40.6, 14, c - z0, 0, Y[i] - 7.02, (c + z0) / 2);
     B(st, 40.8, 0.4, 0.8, 0, Y[i] - 0.1, c, svet);
     for (let j = 0; j < 20; j++) { const top = Y[i] - (j + 0.5) * (Y[i] - dole) / 20; B(st, 5.4, 2, d / 20 + 0.05, SCH[i], top - 1, c + (j + 0.5) * d / 20, svet); }

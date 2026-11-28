@@ -6,6 +6,8 @@
 //      { text: co sa zobrazi hracovi, vynos: [...], cas: minuty dorastania }
 // Pozn.: material (drevo/list/kamen) sa pouziva na zvuk a triesky pri udere.
 export const ZDROJE = {
+  pahyl: { zivoty: 3, material: 'drevo', nastroj: 'sekera', rukou: 0.4,
+    vynos: [['drevo', [2, 3]], ['palica', [1, 2]]] },
   palma: { zivoty: 4, material: 'drevo', nastroj: 'sekera', rukou: 0.4,
     vynos: [['drevo', 2], ['list', 2], ['kokos', 1, 0.6]],
     zber: { text: 'Striasť kokosy', vynos: [['kokos', [1, 3]]], cas: 6 } },
