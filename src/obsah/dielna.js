@@ -25,4 +25,15 @@ export const FORMY = [
 export const MEC_PO = 2;
 
 // casy v sekundach
-export const CAS = { oprava: 2.2, tavenie: 9, liatie: 6.5, chladnutie: 25, vana: 2.8, kovanie: 4.2 };
+export const CAS = { oprava: 2.2, tavenie: 9, liatie: 6.5, chladnutie: 25, vana: 2.8 };
+
+// rucne kovanie (src/dielna_kovanie.js)
+export const KOVANIE = {
+  udery: { hruda: [6, 0], noz: [6, 4], sekera: [7, 4], krompac: [8, 4], mec: [10, 6] },   // [tvarovanie, ostrie]; presny uder = 1,5 bodu
+  zasah: 0.13, presne: 0.055,       // vzdialenost kladiva od ciela (m)
+  chladnutie: 20,                   // za kolko s vychladne z plneho tepla na nulu
+  chladUderom: 0.012,
+  studene: 0.28,                    // pod tymto teplom sa kov netvaruje
+  nahrev: 1.8,                      // s v uhli
+  citlivost: 0.0018,                // pohyb kladiva mysou (m na pixel)
+};

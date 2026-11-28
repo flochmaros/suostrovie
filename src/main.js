@@ -37,7 +37,7 @@ import { aktualizujStrach, nastavStrach, pridajStrach, nastavZonu, hororZvuk, sk
 import { initStavba, aktualizujStavby, zacniStavat, zrusStavanie, stavim, najdiDiel, uderDiel, ulozStavby, nacitajStavby, diely as postaveneDiely, stavStanice } from './stavba.js';
 import { sloty, pocet, pridaj, odober, nacitaj, vyber, prepniBatoh, jeOtvoreny, rezimOkna, vykresli as vykresliInventar, initInventar, vybranyPredmet, vybranyIndex, otvorVyrobu } from './inventar.js';
 import { nacitajRecepty, ulozRecepty, nastavStanice } from './recepty_odomknute.js';
-import { initDielnu, aktualizujDielnu, prvaRuda, ulozDielnu, nacitajDielnu, opravZnacku, stavDielne } from './dielna.js';
+import { initDielnu, aktualizujDielnu, prvaRuda, ulozDielnu, nacitajDielnu, opravZnacku, stavDielne, kujeSa, kameraKovania, ladenieKovania } from './dielna.js';
 import { initZbrojnicu, aktualizujZbrojnicu, ulozZbrojnicu, nacitajZbrojnicu, stavZbrojnice, priStoleZbrojara, podStrechouZbrojnice } from './dielna_zbrojnica.js';
 import { PREDMETY } from './obsah/predmety.js';
 import { UI } from './ikony.js';
@@ -515,9 +515,9 @@ function aktualizuj(dt) {
     }
   } else {
     hrac.nasobok = rychlostNasobok();
-    if (!letim && zivy) hrac.aktualizuj(dt, kam.yaw, cas);
+    if (!letim && zivy && !kujeSa()) hrac.aktualizuj(dt, kam.yaw, cas);       // pri kovadline mys ovlada kladivo
     for (const l of lode) if (Math.hypot(l.poz.x - hrac.poz.x, l.poz.y - hrac.poz.z) < 25) odtlacOdLode(l, hrac.poz);   // trup lode je pevny
-    if (stlacene('Mys0') && zivy && !stavim()) hrac.uder();
+    if (stlacene('Mys0') && zivy && !stavim() && !kujeSa()) hrac.uder();
     const blizko = Math.hypot(hrac.poz.x - kanoe.poz.x, hrac.poz.z - kanoe.poz.y) < dosahLode;
     const predmet = !blizko && najblizsiPredmet(hrac.poz.x, hrac.poz.z);
     const ohen = !blizko && !predmet && najblizsiOhen(hrac.poz.x, hrac.poz.z);   // taborak ma prednost pred zberom
@@ -561,12 +561,14 @@ function aktualizuj(dt) {
     const pk = aktualizujPoklad(dt, { hrac, pesi: !mj && !vKanoe && !naPalube && zivy && !jeOtvoreny() }); if (pk && !tStavba) napoveda = pk; }
   { const dn = aktualizujDielnu(dt, cas, { hrac: hrac.poz, pesi: !vKanoe && !naPalube && zivy && !jeOtvoreny() }); if (dn && !tStavba) napoveda = dn; }
   { const zb = aktualizujZbrojnicu(dt, cas, { hrac: hrac.poz, pesi: !vKanoe && !naPalube && zivy && !jeOtvoreny() }); if (zb && !tStavba) napoveda = zb; }
+  if (kujeSa()) napoveda = '';                           // kovanie ma vlastny panel
   if (tStavba) napoveda = tStavba;                       // rezim umiestnovania stavby (nahlad, klik, otacanie)
   $('napoveda').innerHTML = napoveda;
 
   const stred = vKanoe ? kanoe.model.position : hrac.poz;
   const cielKamery = vKanoe ? new THREE.Vector3(kanoe.poz.x, kanoe.y + 1.5, kanoe.poz.y) : new THREE.Vector3(hrac.poz.x, hrac.poz.y + 1.55, hrac.poz.z);
   kam.aktualizuj(dt, cas, cielKamery, { vKanoe, smerKanoe: kanoe.smer, extra: kanoe.stat.kam ?? 0, rychlost: vKanoe ? kanoe.rychlost() : 0, podVodu: hrac.potapa });
+  kameraKovania(kamera);                                // detail na kovadlinu pri rucnom kovani
 
   poc = aktualizujPocasie(dt, cas, stred);
   // pod vodou: modra hmla nablizko
@@ -650,7 +652,7 @@ window.hra = {
     g.vykresli();
   },
   posunCas(s) { cas += s; },
-  zbrojnica: stavZbrojnice, dielna: stavDielne, ulohy: stavUloh, hlasUlohy, majaky, fazaMesiaca, tmaNoci, horiaceFakle,
+  kovanie: ladenieKovania, zbrojnica: stavZbrojnice, dielna: stavDielne, ulohy: stavUloh, hlasUlohy, majaky, fazaMesiaca, tmaNoci, horiaceFakle,
   // ladenie strachu: hra.strach(0.8), hra.zona(1), hra.hororZvuk('sepot') (zvuk az po kliknuti do hry)
   strach(x) { if (x !== undefined) nastavStrach(x); return strachStav(); },
   pridajStrach, zona: nastavZonu, strachStav,

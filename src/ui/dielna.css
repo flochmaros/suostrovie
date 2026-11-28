@@ -13,3 +13,20 @@
 #dielna-panel .forma span { margin-left: auto; font-size: 12px; font-weight: 500; text-align: right; }
 #dielna-panel .forma.vybrana { border-color: #ffa24a; background: rgba(255, 140, 40, .22); }
 #dielna-panel .forma.zamknuta { opacity: .55; }
+
+/* rucne kovanie na kovadline (src/dielna_kovanie.js) */
+#kovanie-ui { position: fixed; left: 50%; bottom: 112px; transform: translateX(-50%); width: min(440px, calc(100vw - 32px)); padding: 10px 16px 12px; border-radius: 18px;
+  background: var(--sklo); border: 1px solid var(--okraj-skla); color: var(--text-svetly); font: 600 14px var(--font-text); display: none; z-index: 6; pointer-events: none; box-shadow: 0 4px 16px #0008; text-align: center; }
+#kovanie-ui h4 { margin: 0 0 6px; font-size: 17px; color: #ffa24a; }
+#kovanie-ui .riadok { display: flex; align-items: center; gap: 10px; margin: 4px 0; }
+#kovanie-ui .riadok span { width: 58px; text-align: left; }
+#kovanie-ui i { position: relative; flex: 1; height: 12px; border-radius: 8px; background: #0007; overflow: hidden; }
+#kovanie-ui u { display: block; height: 100%; border-radius: 8px; background: linear-gradient(90deg, #2fb8ac, #7ff0d8); }
+#kovanie-ui .teplo u { background: linear-gradient(90deg, #a82a10, #ff7a18 55%, #ffe08a); }
+#kovanie-ui .teplo.studene u { background: #5a6470; }
+#kovanie-ui s { position: absolute; top: 0; bottom: 0; width: 2px; background: #fffa; }
+#kovanie-ui p { margin: 8px 0 4px; min-height: 1.3em; }
+#kovanie-ui .super { color: #7ff0ff; }
+#kovanie-ui .ok { color: #8fe08a; }
+#kovanie-ui .zle { color: #f3a89b; }
+#kovanie-ui small { display: block; opacity: .75; font-weight: 500; font-size: 12px; }

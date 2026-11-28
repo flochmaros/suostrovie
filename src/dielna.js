@@ -2,7 +2,7 @@
 // (ostrovy/ohniva_hora.js, DIELNA), modely v dielna_model.js, cisla v obsah/dielna.js.
 // 1) Oprava po castiach (E pri casti): stavidlo, kotol, formy, kovadlina. Dielna postupne ozije.
 // 2) Tavba (E pri kazdom kroku): ruda do kotla -> paka stavidla (lava stecie, kotol sa rozzeravi) -> vyber formy
-//    a sklop kotol (zelezo natecie do formy) -> vychladne, alebo ho ponor do vody -> na kovadline vykuj.
+//    a sklop kotol (zelezo natecie do formy) -> vychladne, alebo ho ponor do vody -> na kovadline rucne vykuj (dielna_kovanie.js).
 // Kym zije Lavovy obor (dielna_obor.js), dielna je mrtva. Okolie (spalenisko, lava do mora, dym): dielna_okolie.js.
 // Vsetky animacie sa pocitaju zo stavu (faza + cas), takze po nacitani ulozenia pokracuju tam, kde skoncili.
 import * as THREE from 'three';
@@ -20,6 +20,7 @@ import { tmaNoci } from './pocasie.js';
 import { zvuky, lavaHukot } from './zvuk.js';
 import { vytvorOkolie } from './dielna_okolie.js';
 import { vytvorObor } from './dielna_obor.js';
+import { vytvorKovanie, postupKovania } from './dielna_kovanie.js';
 import { majaky } from './majak.js';
 
 const MENA = Object.keys(CASTI);                       // stavidlo, kotol, formy, kovadlina
@@ -38,7 +39,7 @@ const FORMA_Y = 24.07, FORMA_S = 120.82;
 // ---------- stav (uklada sa) ----------
 const novy = () => ({
   o: {}, v: {}, ziar: false, znama: false, ruda: false, obor: false, vzal: false,   // obor = porazeny, vzal = korist vyzdvihnuta z lozka
-  faza: 'prazdny', cas: 0, forma: null, kov: null,      // kov = { f: id formy, t: cas kovania }
+  faza: 'prazdny', cas: 0, forma: null, kov: null,      // kov = { f: id formy, faza: tvar/ostrie/hotovo, b: body } (dielna_kovanie.js)
   vyber: 'hruda', vykovane: [], mec: false,
 });
 let st = novy();
@@ -210,6 +211,8 @@ function postav(scena) {
   d.iskry = vytvorCastice(scena, { pocet: 420, velkost: 0.13, aditivne: true, jas: 3.2 });
   d.dym = vytvorCastice(scena, { pocet: 260, velkost: 2.6, nepriehladnost: 0.32 });
   d.prach = vytvorCastice(scena, { pocet: 300, velkost: 0.9, nepriehladnost: 0.5 });
+  d.kovanie = vytvorKovanie(g, { obrobky: d.naKovadline, ctx: { get hrac() { return ctx.hrac; }, get kam() { return ctx.kam; }, oznam: t => ctx.oznam(t) }, teploMat: teplo,
+    iskry: (t, y, s, n, sila) => { iskry(t, y, s, n, sila); if (n > 20) anim.zablesk = 0.55; } });
 }
 
 const tmpV = new THREE.Vector3();
@@ -326,8 +329,8 @@ function kuj(f) {
   odober(f.odliatok, 1);
   for (const [id, n] of f.rukovat) odober(id, n);
   vykresliInventar();
-  st.kov = { f: f.id, t: 0 };
-  ctx.hrac?.zdvihni(); zvuky.uder('kamen');
+  st.kov = { f: f.id, faza: 'tvar', b: 0 };
+  d.kovanie.zacni(st.kov);
 }
 function vezmiVykovane() {
   const f = forma(st.kov.f);
@@ -411,14 +414,14 @@ function ponuka(kde) {
   }
   // kovadlina
   if (st.kov) {
-    if (st.kov.t < CAS.kovanie) return { text: 'Buchar kuje…' };
+    if (st.kov.faza !== 'hotovo') return { text: E + `pokračovať v kovaní: ${meno(forma(st.kov.f).vysledok)}`, akcia: () => d.kovanie.zacni(st.kov) };
     return { text: E + `zobrať: ${meno(forma(st.kov.f).vysledok)}`, akcia: vezmiVykovane };
   }
   const mam = odliatkyVBatohu();
   if (!mam.length) return { text: st.faza === 'nesie' ? 'Žeravý odliatok najprv ochlaď v korýtku vedľa' : 'Kovadlina predkov – prines sem vychladnutý odliatok' };
   const f = mam[0];
   const ruk = f.rukovat.length ? ' + ' + f.rukovat.map(([id, n]) => `${n}× ${meno(id)}`).join(', ') : '';
-  return { text: E + `vykovať: ${meno(f.vysledok)}${ruk}`, akcia: () => kuj(f) };
+  return { text: E + `ručne vykovať: ${meno(f.vysledok)}${ruk}`, akcia: () => kuj(f) };
 }
 
 // =====================================================================================================
@@ -546,30 +549,17 @@ function animujTavbu(dt, hrac) {
   d.voda.position.y = 16.74 + (f === 'vana' ? Math.sin(st.cas * 38) * 0.025 : Math.sin(d.cas.value * 1.3) * 0.006);
 }
 
-// buchar: 4 udery (cyklus 0.9 s), uder pada v 0.72 s cyklu
-const UDERY = 4, CYKLUS = 0.9, PRVY = 0.75;
-function animujKovanie(dt, hrac) {
-  const kl = d.uzly.kladivo;
-  let uhol = 0.42;
-  if (st.kov && st.kov.t < CAS.kovanie) {
-    const pred = st.kov.t;
-    st.kov.t += dt;
-    const faz = x => (x - PRVY) / CYKLUS;
-    const n0 = Math.floor(faz(pred)), n1 = Math.floor(faz(st.kov.t));
-    if (n1 > n0 && n1 >= 0 && n1 < UDERY) {
-      const posledny = n1 === UDERY - 1, h = hlasitost(hrac, 0, 134.5);
-      iskry(0.05, 17.66, 134.5, posledny ? 70 : 38, posledny ? 6 : 4.5);
-      if (h > 0.05) { zvuky.buchar(h, posledny); ctx.kam?.zatras((posledny ? 0.06 : 0.035) * h); }
-      anim.zablesk = 1;
-    }
-    const u = ((st.kov.t - PRVY) / CYKLUS % 1 + 1) % 1;   // 0 = prave dopadlo
-    uhol = st.kov.t > PRVY + (UDERY - 1) * CYKLUS ? 0.42 * SMOOTH(st.kov.t - PRVY - (UDERY - 1) * CYKLUS, 0.25, 0.8)
-      : u < 0.14 && st.kov.t > PRVY ? 0 : u < 0.8 ? 0.62 * SMOOTH(u, st.kov.t > PRVY ? 0.14 : 0, 0.7) : 0.62 * (1 - ((u - 0.8) / 0.2) ** 2);
-  }
-  if (kl) kl.rotation.z = uhol;
+// obrobok na kovadline; pocas rucneho kovania mu polohu a teplo riadi dielna_kovanie.js
+// buchar predkov je pri tom zdvihnuty, aby nezavadzal
+function animujKovanie(dt) {
+  const kuje = d.kovanie.aktivne(), kl = d.uzly.kladivo;
+  if (kl) kl.rotation.z = THREE.MathUtils.damp(kl.rotation.z, kuje ? 1.15 : 0.42, 6, dt);
   for (const [id, k] of Object.entries(d.naKovadline)) {
     k.k.visible = !!st.kov && id === st.kov.f;
-    if (k.k.visible) teplo(k.m, st.kov.t < CAS.kovanie ? 0.85 - 0.5 * st.kov.t / CAS.kovanie : 0.05);
+    if (!k.k.visible) continue;
+    const p = postupKovania(st.kov);                           // hruby odliatok sa stencuje do tvaru
+    k.k.scale.set(0.85 * (0.82 + 0.18 * p), 0.85 * (2.7 - 1.7 * p), 0.85 * (0.82 + 0.18 * p));
+    if (!kuje) { k.k.position.set(0.05, 17.56, 134.5); teplo(k.m, 0.05); }
   }
 }
 
@@ -603,7 +593,7 @@ function animujSvetla(dt, t) {
   d.svetlo.intensity = ((srdceZije() ? 45 : st.obor ? 12 : 30) + kuKotlu * 130 + anim.srdce * 120) * mih;
   // pracovne svetlo: liatie (formy) alebo kovanie
   anim.zablesk = Math.max(0, (anim.zablesk || 0) - dt * 5);
-  const kuje = !!st.kov && st.kov.t < CAS.kovanie;
+  const kuje = d.kovanie.aktivne();
   const lejeSa = st.faza === 'liatie' || st.faza === 'chladne';
   d.svetlo2.position.copy(kuje || !lejeSa ? svet(0.3, 19.2, 135.6) : svet(0, 26, 121));
   d.svetlo2.intensity = anim.zablesk * 60 + (kuje ? 14 : lejeSa ? 26 * (st.faza === 'liatie' ? 1 : 1 - st.cas / CAS.chladnutie) : jeOpravene('kovadlina') ? 6 : 0);
@@ -621,6 +611,10 @@ function animujCastice(dt, t, hrac) {
   d.iskry.aktualizuj(dt); d.dym.aktualizuj(dt); d.prach.aktualizuj(dt);
   d.iskry.jas(1);
 }
+
+export const kujeSa = () => !!d?.kovanie.aktivne();
+export const kameraKovania = kamera => d?.kovanie.kamera(kamera);
+export const ladenieKovania = () => d?.kovanie;
 
 // =====================================================================================================
 //  hlavna aktualizacia (volat kazdy snimok); vrati text napovedy alebo null
@@ -644,11 +638,6 @@ export function aktualizujDielnu(dt, t, { hrac, pesi = true }) {
   } else if (st.faza === 'nesie' && st.cas >= CAS.chladnutie * 1.6) { if (!daj(forma(st.forma))) st.cas -= 8; }   // vychladol v kliestach (plny batoh: skusi o 8 s)
   else if (st.faza === 'vana' && st.cas >= CAS.vana && !daj(forma(st.forma))) { st.faza = 'nesie'; st.cas = 0; }
 
-  if (st.kov && st.kov.t < CAS.kovanie && st.kov.t + dt >= CAS.kovanie) {
-    animujKovanie(dt, hrac);
-    ctx.oznam('⚒ Dokované! Zober si výrobok z kovadliny (E).');
-  }
-
   // obor: padol? potom sa o nom viac nerozhoduje inde
   const bolPorazeny = st.obor, porazeny = oborPorazeny();
   if (porazeny && !bolPorazeny && d.obor.faza() === 'boj') {
@@ -663,10 +652,17 @@ export function aktualizujDielnu(dt, t, { hrac, pesi = true }) {
   d.obor.aktualizuj(dt, t, hrac, { dist, majak: majak3(), porazeny, pesi });
   ukazCasti(dt);
   animujTavbu(dt, hrac);
-  animujKovanie(dt, hrac);
+  animujKovanie(dt);
   animujSvetla(dt, t);
   animujCastice(dt, t, hrac);
   lavaHukot(Math.max(hlasitost(hrac, 0, 87) * 0.45, tok.celo > 10 ? hlasitost(hrac, 0, 106) : 0));
+
+  // rucne kovanie: kym bezi, ostatne miesta su vypnute (batoh, nastup do lode ci pad ho ukoncia)
+  if (d.kovanie.aktivne()) {
+    const p = svet(0, 16, 134.5);
+    if (!pesi || Math.hypot(hrac.x - p.x, hrac.z - p.z) > 5) d.kovanie.koniec();
+    else { panel.style.display = 'none'; return d.kovanie.aktualizuj(dt, t) ? '' : null; }
+  }
 
   // najblizsie miesto, kde sa da nieco robit
   let kde = null, naj = 1e9;
@@ -708,6 +704,9 @@ export function nacitajDielnu(u, stara, recepty) {
     }
   }
   if (recepty?.includes('zelezny_mec')) st.mec = true;     // kto uz mec objavil na podlozke, forma mu ostava
+  // rozrobene kovanie zo starsej verzie (buchar) malo len { f, t }
+  if (st.kov) st.kov = forma(st.kov.f) ? { f: st.kov.f, faza: st.kov.faza || (st.kov.t >= 4.2 ? 'hotovo' : 'tvar'), b: st.kov.b || 0 } : null;
+  d?.kovanie.koniec();
   if (st.faza !== 'prazdny' && st.faza !== 'ruda' && st.faza !== 'zohrieva' && st.faza !== 'roztavene' && !forma(st.forma)) st.faza = 'prazdny';
   anim.opravy = {}; anim.srdce = 0; oborPadolTeraz = false;
   d?.obor.reset();
