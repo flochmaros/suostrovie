@@ -38,6 +38,7 @@ import { initStavba, aktualizujStavby, zacniStavat, zrusStavanie, stavim, najdiD
 import { sloty, pocet, pridaj, odober, nacitaj, vyber, prepniBatoh, jeOtvoreny, rezimOkna, vykresli as vykresliInventar, initInventar, vybranyPredmet, vybranyIndex, otvorVyrobu } from './inventar.js';
 import { nacitajRecepty, ulozRecepty, nastavStanice } from './recepty_odomknute.js';
 import { initDielnu, aktualizujDielnu, prvaRuda, ulozDielnu, nacitajDielnu, opravZnacku, stavDielne } from './dielna.js';
+import { initZbrojnicu, aktualizujZbrojnicu, ulozZbrojnicu, nacitajZbrojnicu, stavZbrojnice, priStoleZbrojara, podStrechouZbrojnice } from './dielna_zbrojnica.js';
 import { PREDMETY } from './obsah/predmety.js';
 import { UI } from './ikony.js';
 import { podStrechou, pocitajKomfort, vykresliUkryt } from './ukryt.js';
@@ -91,6 +92,7 @@ initStavba(scena, { oznam: t => oznam(t), pad: () => zvuky.pad(),   // stavanie:
 let poc = null;                                   // posledny stav pocasia (hodina, svetlo, dazd...)
 const kam = vytvorKameru(kamera);
 initDielnu(scena, { oznam: t => oznam(t), kam, kamera, hrac });   // kovacska dielna predkov na Ohnivej hore (zelezo)
+initZbrojnicu(scena, { oznam: t => oznam(t), kam, hrac });   // zbrojnica a sklad predkov na 2. terase dielne
 hrac.poz.set(start.hrac.x, vyskaTerenu(start.hrac.x, start.hrac.z), start.hrac.z);
 
 // ---------- stav + ukladanie ----------
@@ -132,6 +134,7 @@ try {
     nacitajZnacky(u.znacky);
     nacitajDielnu(u.dielna, u.lavovaPec, u.recepty);   // stare ulozenie: mala lavova pec sa prevedie na dielnu
     opravZnacku();
+    nacitajZbrojnicu(u.zbrojnica);
     nacitajPoklad(u.zatoka);
     nacitajStaty(u.staty);
     nacitajHmlu(u);
@@ -149,7 +152,7 @@ function uloz() {
   try {
     localStorage.setItem(KLUC, JSON.stringify({ hrac: hrac.poz.toArray(),
       lode: lode.map(l => ({ d: l.druh, x: +l.poz.x.toFixed(1), z: +l.poz.y.toFixed(1), s: +l.smer.toFixed(3), u: l.uroven, v: l.vyl, sk: l.sklad, tr: Math.round(l.trup), vo: +l.voda.toFixed(2) })), aktivna: lode.indexOf(kanoe), lodenice: ulozLodenice(),
-      ts: Date.now(), dielna: ulozDielnu(), vKanoe, naPalube, objavene: [...objavene], zobrate: [...zobrate], inventar: sloty, cas, rastliny: stavRastlin(), preziti: ulozPreziti(), pocasie: ulozPocasie(), ohne: ulozOhne(), varenie: ulozVarenie(), fakle: ulozFakle(), stavby: ulozStavby(), ulohy: ulozUlohy(), majaky: ulozMajaky(), znacky: ulozZnacky(), hmla: ulozHmlu(), postel, staty: ulozStaty(), recepty: ulozRecepty(), zatoka: ulozPoklad() }));
+      ts: Date.now(), dielna: ulozDielnu(), zbrojnica: ulozZbrojnicu(), vKanoe, naPalube, objavene: [...objavene], zobrate: [...zobrate], inventar: sloty, cas, rastliny: stavRastlin(), preziti: ulozPreziti(), pocasie: ulozPocasie(), ohne: ulozOhne(), varenie: ulozVarenie(), fakle: ulozFakle(), stavby: ulozStavby(), ulohy: ulozUlohy(), majaky: ulozMajaky(), znacky: ulozZnacky(), hmla: ulozHmlu(), postel, staty: ulozStaty(), recepty: ulozRecepty(), zatoka: ulozPoklad() }));
     return true;
   } catch (e) { return false; /* ukladanie nedostupne */ }
 }
@@ -312,8 +315,8 @@ addEventListener('stavaj', e => { if (stavPreziti.mrtvy || vKanoe) return; prepn
 vykresliInventar();
 hrac.drz(vybranyPredmet());
 
-// pracovne stanice: hrac musi stat do 5 m od ponku / kamennej dielne
-nastavStanice(typ => stavStanice(typ, hrac.poz));
+// pracovne stanice: hrac musi stat do 5 m od ponku / kamennej dielne (zbrojnicu nahradi aj stol zbrojara v dielni predkov)
+nastavStanice(typ => (typ === 'zbrojnica' && priStoleZbrojara(hrac.poz)) || stavStanice(typ, hrac.poz));
 
 // ---------- funkcne stavby: sluzby pre funkcne.js + spanok v hamake ----------
 const hodinaHry = () => ((9 + cas / (24 * 60) * 24) % 24 + 24) % 24;   // 9 = START_HODINA v pocasie.js, den = 24 min
@@ -557,6 +560,7 @@ function aktualizuj(dt) {
   { const mj = aktualizujMajak(dt, cas, { hrac, tma: 1 - Math.min(1, poc?.svetlo ?? 1), pesi: !vKanoe && !naPalube && zivy && !jeOtvoreny() }); if (mj && !tStavba) napoveda = mj;
     const pk = aktualizujPoklad(dt, { hrac, pesi: !mj && !vKanoe && !naPalube && zivy && !jeOtvoreny() }); if (pk && !tStavba) napoveda = pk; }
   { const dn = aktualizujDielnu(dt, cas, { hrac: hrac.poz, pesi: !vKanoe && !naPalube && zivy && !jeOtvoreny() }); if (dn && !tStavba) napoveda = dn; }
+  { const zb = aktualizujZbrojnicu(dt, cas, { hrac: hrac.poz, pesi: !vKanoe && !naPalube && zivy && !jeOtvoreny() }); if (zb && !tStavba) napoveda = zb; }
   if (tStavba) napoveda = tStavba;                       // rezim umiestnovania stavby (nahlad, klik, otacanie)
   $('napoveda').innerHTML = napoveda;
 
@@ -589,7 +593,7 @@ function aktualizuj(dt) {
   aktualizujUlohy(dt);
   ohne.uvarene.forEach(uvarene);
   aktualizujVarenie({ ohen: !vKanoe && !naPalube && !jeOtvoreny() && najblizsiOhen(hrac.poz.x, hrac.poz.z, 5), kamera });
-  const podStrechouHrac = !vKanoe && !naPalube && podStrechou(hrac.poz.x, hrac.poz.z, hrac.poz.y + 1.8);   // ukryt pred dazdom (src/ukryt.js)
+  const podStrechouHrac = !vKanoe && !naPalube && (podStrechou(hrac.poz.x, hrac.poz.z, hrac.poz.y + 1.8) || podStrechouZbrojnice(hrac.poz));   // ukryt pred dazdom (src/ukryt.js)
   const hh = hodinaHry();
   const kupel = !vKanoe && !naPalube && vPrameni(hrac.poz);
   aktualizujTermal(dt, hrac.poz, tmaNoci());
@@ -646,7 +650,7 @@ window.hra = {
     g.vykresli();
   },
   posunCas(s) { cas += s; },
-  dielna: stavDielne, ulohy: stavUloh, hlasUlohy, majaky, fazaMesiaca, tmaNoci, horiaceFakle,
+  zbrojnica: stavZbrojnice, dielna: stavDielne, ulohy: stavUloh, hlasUlohy, majaky, fazaMesiaca, tmaNoci, horiaceFakle,
   // ladenie strachu: hra.strach(0.8), hra.zona(1), hra.hororZvuk('sepot') (zvuk az po kliknuti do hry)
   strach(x) { if (x !== undefined) nastavStrach(x); return strachStav(); },
   pridajStrach, zona: nastavZonu, strachStav,
