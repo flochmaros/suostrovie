@@ -19,6 +19,9 @@ let priZmene = () => {};                          // volane po kazdej zmene (nap
 const kopa = id => PREDMETY[id]?.kopa ?? 20;
 const trvMax = id => PREDMETY[id]?.nastroj?.trvanlivost ?? PREDMETY[id]?.horenie ?? 0;   // trvanlivost nastroja / sekundy horenia fakle; 0 = nic
 
+export const trvMaxKusu = s => Math.round(trvMax(s.typ) * (s.kaleny ? KALENIE_NASOBOK : 1));   // max. vydrz konkretneho kusu
+export const KALENIE_NASOBOK = 1.5;               // kaleny nastroj (termal.js) vydrzi o polovicu viac
+
 // prida n kusov; vrati kolko sa NEzmestilo
 const nove = new Set();                           // policka, do ktorych prave nieco pribudlo (animacia pri dalsom vykresleni)
 export function pridaj(id, n = 1) {
@@ -95,7 +98,7 @@ export const vybranyIndex = () => vybrany;
 export const vybranyPredmet = () => sloty[vybrany] ? PREDMETY[sloty[vybrany].typ] : null;
 export const jeOtvoreny = () => otvoreny;
 export function nacitaj(data) {
-  if (Array.isArray(data)) data.slice(0, sloty.length).forEach((s, i) => { sloty[i] = s && PREDMETY[s.typ] ? s : null; if (sloty[i] && trvMax(s.typ) && !(s.trv > 0)) sloty[i].trv = trvMax(s.typ); });
+  if (Array.isArray(data)) data.slice(0, sloty.length).forEach((s, i) => { sloty[i] = s && PREDMETY[s.typ] ? s : null; if (sloty[i] && trvMax(s.typ) && !(s.trv > 0)) sloty[i].trv = trvMaxKusu(s); });
 }
 export function vyber(i) { vybrany = i; zmena(); }
 // rezim 'lodenica' = vpravo recepty lodenice; 'sklad' = vpravo sklad lode (pole policok); inak batoh + bezne recepty
@@ -112,7 +115,7 @@ const $ = id => document.getElementById(id);
 const ikonaPredmetu = id => PREDMETY[id]?.ikona ?? '?';
 const menoPredmetu = id => PREDMETY[id]?.meno ?? id;
 const trvanlivostHtml = s => {
-  const max = trvMax(s.typ);
+  const max = trvMaxKusu(s);
   if (!max || s.trv == null) return '';
   const q = Math.max(0, Math.min(1, s.trv / max));
   return `<span class="trv"><i style="width:${Math.round(q * 100)}%;background:hsl(${Math.round(q * 120)} 75% 52%)"></i></span>`;
@@ -202,8 +205,8 @@ function prepniKartu(k) { karta = k; vykresli(); }
 const maxJedla = k => Math.max(1, ...Object.values(PREDMETY).map(p => p.jedlo?.[k] ?? 0));
 const pasik = (meno, hodnota, q, farba) => `<div class="tip-pas"><span>${meno}</span><i><u style="width:${Math.round(Math.max(0, Math.min(1, q)) * 100)}%;background:${farba}"></u></i><b>${hodnota}</b></div>`;
 function tipHtml(o) {
-  const p = PREDMETY[o.typ], max = trvMax(o.typ);
-  let h = `<div class="tip-hlava"><span class="ikona">${p.ikona}</span><div><b class="tema-nadpis">${p.meno}</b>${o.pocet > 1 ? `<small>${o.pocet} ks</small>` : ''}</div></div>`;
+  const p = PREDMETY[o.typ], max = trvMaxKusu(o);
+  let h = `<div class="tip-hlava"><span class="ikona">${p.ikona}</span><div><b class="tema-nadpis">${p.meno}</b>${o.kaleny ? '<small>♨ Kalený – vydrží o polovicu viac</small>' : ''}${o.pocet > 1 ? `<small>${o.pocet} ks</small>` : ''}</div></div>`;
   if (p.jedlo) {
     if (p.jedlo.sytost) h += pasik('Sýtosť', (p.jedlo.sytost > 0 ? '+' : '') + p.jedlo.sytost, p.jedlo.sytost / maxJedla('sytost'), '#e0852a');
     if (p.jedlo.voda) h += pasik('Voda', (p.jedlo.voda > 0 ? '+' : '') + p.jedlo.voda, p.jedlo.voda / maxJedla('voda'), '#3a9ad8');

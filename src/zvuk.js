@@ -204,6 +204,8 @@ export const zvuky = {
   zober: () => ton(700, 0.12, 0.07, 1100),
   majak: () => { [392, 523, 659, 784, 1047].forEach((f, i) => setTimeout(() => ton(f, 0.9, 0.09), i * 260)); burst(1.2, 'lowpass', 500, 0.2); },
   syc: () => { burst(0.6, 'highpass', 3500, 0.06); burst(0.4, 'bandpass', 1200, 0.05, 0.5); },
+  // kalenie: rozpalena cepel v teplej vode - dlhe syčanie, ktore doznie, a cinknutie na konci
+  kalenie: () => { burst(1.8, 'highpass', 3200, 0.22); burst(1.3, 'bandpass', 1500, 0.14, 0.7); for (let i = 0; i < 8; i++) setTimeout(() => burst(0.04, 'bandpass', 2400 + Math.random() * 3000, 0.1, 3), 90 + i * 150 + Math.random() * 80); setTimeout(() => ton(1320, 0.7, 0.07), 1700); },
   zasah: () => { burst(0.1, 'bandpass', 1500, 0.3, 2); ton(200, 0.1, 0.2, 90); },
   mach: (typ, silny) => { burst(silny ? 0.26 : 0.16, 'bandpass', typ === 'mec' ? 2600 : typ === 'pest' ? 1200 : 1800, 0.14, 0.8); ton(silny ? 380 : 620, silny ? 0.22 : 0.14, 0.04, 200); },
   zasahZbran: (typ, silny) => {

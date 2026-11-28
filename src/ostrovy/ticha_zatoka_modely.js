@@ -13,6 +13,8 @@ export const MIESTA = {
   stopy: [[-18.6, -53.4], [-8, -49], [3, -45.5], [11, -34], [14, -19], [9, -5], [2, 9], [-3.5, 18], [-6.6, 23.2]],
   kostra: [-46, 5],
 };
+// casti truhlice, ktore sa za behu hybu (src/jaskyna_poklad.js): veko sa otvara, obsah zmizne po vybrati
+export const TRUHLA3D = { veko: null, obsah: null };
 const ROT = 0.3;                         // natocenie chatky (predok smerom na juhozapad k lagune)
 
 export function pamiatkyZatoky(P, h0) {
@@ -652,11 +654,23 @@ export function pamiatkyZatoky(P, h0) {
       kvader(KAMEN_J2, x, y + 0.18, z + 0.1, 2.1, 0.4, 1.0, 0.05);
       kvader(KAMEN_J, x, y + 0.06, z - 0.5, 2.6, 0.16, 0.5, -0.04);
       kvader(TRUHLA, x, y + 0.62, z, 0.9, 0.46, 0.56);
-      kus(TRUHLA, new T.CylinderGeometry(0.28, 0.28, 0.9, 12, 1, false, 0, Math.PI), x, y + 0.85, z, 0, 0, Math.PI / 2);
-      for (const dx of [-0.34, 0.34]) {
-        kvader(ZLATO, x + dx, y + 0.62, z, 0.07, 0.47, 0.58);
-        kus(ZLATO, new T.TorusGeometry(0.285, 0.03, 5, 14, Math.PI), x + dx, y + 0.85, z, 0, Math.PI / 2, 0);
+      for (const dx of [-0.34, 0.34]) kvader(ZLATO, x + dx, y + 0.62, z, 0.07, 0.47, 0.58);
+      // veko je samostatna skupina s pantom na zadnej hrane (nezlucuje sa, aby sa dalo otvorit)
+      const veko = new T.Group(); veko.position.set(x, y + 0.85, z + 0.28);
+      const doVeka = (geo, mat, dx, rx, ry, rz) => { const m = new T.Mesh(geo, mat); m.position.set(dx, 0, -0.28); m.rotation.set(rx, ry, rz); veko.add(m); };
+      doVeka(new T.CylinderGeometry(0.28, 0.28, 0.9, 12, 1, false, 0, Math.PI), M(0x6a4222, { side: T.DoubleSide }), 0, 0, 0, Math.PI / 2);
+      for (const dx of [-0.34, 0.34]) doVeka(new T.TorusGeometry(0.285, 0.03, 5, 14, Math.PI), ZLATO, dx, 0, Math.PI / 2, 0);
+      // obsah: kopka minci a perly (pod zatvorenym vekom ich nevidno)
+      const obsah = new T.Group(); obsah.position.set(x, y + 0.855, z);
+      const minca = new T.CylinderGeometry(0.05, 0.05, 0.016, 10), matMinca = M(0xf0c84a, { metalness: 0.7, roughness: 0.3, emissive: 0x8a6410, emissiveIntensity: 0.7 });
+      for (let i = 0; i < 46; i++) {
+        const m = new T.Mesh(minca, matMinca), a = r() * 6.28, d = Math.sqrt(r());
+        m.position.set(Math.cos(a) * d * 0.36, 0.01 + r() * 0.09 * (1 - d), Math.sin(a) * d * 0.2); m.rotation.set((r() - 0.5) * 0.9, 0, (r() - 0.5) * 0.9); obsah.add(m);
       }
+      const matPerla = M(0xfaf4ec, { roughness: 0.15, emissive: 0xbfd8e0, emissiveIntensity: 0.6 });
+      for (const [px2, pz2] of [[-0.18, -0.06], [0.05, 0.02], [0.2, -0.1]]) { const m = new T.Mesh(new T.SphereGeometry(0.042, 10, 8), matPerla); m.position.set(px2, 0.11, pz2); obsah.add(m); }
+      TRUHLA3D.veko = veko; TRUHLA3D.obsah = obsah;
+      objekty.push(veko, obsah);
       kvader(ZLATO, x, y + 0.76, z - 0.29, 0.17, 0.2, 0.03);
       kvader(TMA, x, y + 0.74, z - 0.309, 0.025, 0.07, 0.01);
       // dve sviecky po stranach (zhasnute) a velka maska z kosti nad truhlicou
@@ -666,6 +680,28 @@ export function pamiatkyZatoky(P, h0) {
       for (const s of [-1, 1]) { kus(TMA, GULA, x + s * 0.13, mY + 0.1, mZ - 0.11, 0, 0, s * 0.35, 0.065, 0.12, 0.04); rura(KOST2, [[x + s * 0.25, mY + 0.4, mZ], [x + s * 0.55, mY + 0.7, mZ - 0.05], [x + s * 0.5, mY + 1.05, mZ - 0.1]], 0.04, 8, 5); }
       for (let i = -3; i <= 3; i++) tyc(TMA, [x + i * 0.045, mY - 0.26, mZ - 0.115], [x + i * 0.045, mY - 0.38 + Math.abs(i) * 0.012, mZ - 0.105], 0.008, 0.008, 4);
       kol.push([x - 0.5, z + 0.1, 0.55, { yMax: 2 }], [x + 0.5, z + 0.1, 0.55, { yMax: 2 }]);
+    }
+
+    // TABOR MOREPLAVCA pri zapadnej stene komory: lozko, vyhasnute ohnisko, lampas, debna s dennikom (flasu s listom stavia majak.js)
+    {
+      const [x, y, z] = naPodlahe(35.3, -3.6);
+      // lozko z plachtoviny so zrolovanou dekou
+      kvader(SUCHE2, x - 0.2, y + 0.07, z, 0.85, 0.07, 1.8, 0.35);
+      kvader(LATKA, x - 0.2, y + 0.12, z - 0.1, 0.78, 0.04, 1.4, 0.35);
+      kus(CERVENA, new T.CylinderGeometry(0.17, 0.17, 0.74, 10), x - 0.48, y + 0.26, z - 0.76, 0, 0.35, Math.PI / 2);
+      // vyhasnute ohnisko
+      const ox = x + 1.15, oz = z - 0.15;
+      for (let i = 0; i < 8; i++) { const a = i / 8 * 6.28; kus(KAMEN_J2, KAMENG, ox + Math.cos(a) * 0.36, y + 0.08, oz + Math.sin(a) * 0.36, 0, a, 0, 0.13, 0.09, 0.11); }
+      for (let i = 0; i < 4; i++) { const a = i * 0.8; tyc(TMA, [ox - Math.cos(a) * 0.26, y + 0.07 + i * 0.02, oz - Math.sin(a) * 0.26], [ox + Math.cos(a) * 0.26, y + 0.09 + i * 0.02, oz + Math.sin(a) * 0.26], 0.04); }
+      // debna s otvorenym dennikom a zhasnutym lampasom
+      const dx = x + 0.7, dz = z + 0.95;
+      kvader(DOSKA2, dx, y + 0.24, dz, 0.62, 0.48, 0.46, 0.5);
+      for (const s of [-1, 1]) kvader(PAPIER, dx - 0.12 + s * 0.085, y + 0.5, dz, 0.165, 0.025, 0.24, 0.5, 0, s * 0.08);
+      kvader(KOV, dx + 0.17, y + 0.5, dz + 0.06, 0.16, 0.03, 0.16);
+      kus(SKLO, new T.CylinderGeometry(0.065, 0.065, 0.17, 8), dx + 0.17, y + 0.6, dz + 0.06);
+      kus(KOV, new T.ConeGeometry(0.1, 0.07, 8), dx + 0.17, y + 0.72, dz + 0.06);
+      kus(KOV, new T.TorusGeometry(0.05, 0.007, 4, 12), dx + 0.17, y + 0.79, dz + 0.06);
+      kol.push([dx, dz, 0.38, { yMax: 2 }]);
     }
   }
 

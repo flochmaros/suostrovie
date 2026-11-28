@@ -34,15 +34,16 @@ function vytvor() {
   document.head.appendChild(l);
   const box = document.createElement('div');
   box.id = 'ukryt-hud';
-  box.innerHTML = '<span id="uk-mokry" class="uk"></span><span id="uk-strecha" class="uk">V úkryte ☂</span><span id="uk-oddych" class="uk"></span>';
+  box.innerHTML = '<span id="uk-mokry" class="uk"></span><span id="uk-strecha" class="uk">V úkryte ☂</span><span id="uk-oddych" class="uk"></span><span id="uk-pramen" class="uk">♨ Teplý prameň</span>';
   document.body.appendChild(box);
-  el = { box, mokry: box.querySelector('#uk-mokry'), strecha: box.querySelector('#uk-strecha'), oddych: box.querySelector('#uk-oddych') };
+  el = { box, mokry: box.querySelector('#uk-mokry'), strecha: box.querySelector('#uk-strecha'), oddych: box.querySelector('#uk-oddych'), pramen: box.querySelector('#uk-pramen') };
 }
 
 let posMokry = -1, posOddych = -1;
 /** volat kazdy snimok */
-export function vykresliUkryt({ dazd = 0, pod = false } = {}) {
+export function vykresliUkryt({ dazd = 0, pod = false, pramen = false } = {}) {
   if (!el) vytvor();
+  el.pramen.style.display = pramen ? 'inline-flex' : 'none';
   const m = stav.mokrota;
   el.mokry.style.display = m > 5 ? 'inline-flex' : 'none';
   const mm = Math.round(m);

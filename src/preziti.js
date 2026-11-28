@@ -23,6 +23,8 @@ const MOK_PLAVANIE = 40;             // za sekundu pri plavani/potapani (hned mo
 const SCHNE_SLNKO = 0.35;            // za sekundu na slnku (krat poc.svetlo, ked neprsi)
 const SCHNE_OHEN = 4;                // za sekundu pri horiacom ohni
 const SCHNE_STRECHA = 2;             // za sekundu pod strechou
+const SCHNE_PRAMEN = 30;             // v teplom prameni: teply kupel mokrotu rychlo „vyzenie“ (vylezies zohriaty a suchy)
+const KUPEL_HOJI = 1.2;              // zdravie za sekundu navyse v teplom prameni (ak nie si uplne hladny/smadny)
 const MOKRY_PRAH = 50;               // nad tymto je hrac mokry: rychlejsi hlad/smad, v noci strata zdravia
 const MOKRY_NASOBOK = 1.3;           // hlad/smad ×1.3 ked je mokry
 const MOKRY_NOC_UBYTOK = 0.1;        // zdravie za sekundu (mokry v noci bez ohna a strechy) = ~1 HP / 10 s
@@ -54,12 +56,13 @@ function varuj(text) {
 }
 
 // dt v sekundach; akcie: { beh, plava, vKanoe, padluje, teplo (nasobok smadu, 1 = normal, ~1.5 na slnku), priOhni (pri horiacom taboraku) }
-export function aktualizujPreziti(dt, { beh = false, plava = false, vKanoe = false, padluje = false, teplo = 1, priOhni = false, dazd = 0, burka = 0, slnko = 0, podStrechou = false, noc = false } = {}) {
+export function aktualizujPreziti(dt, { beh = false, plava = false, vKanoe = false, padluje = false, teplo = 1, priOhni = false, dazd = 0, burka = 0, slnko = 0, podStrechou = false, noc = false, vPrameni = false } = {}) {
   if (stav.mrtvy) return;
   if (cheat.nesmrtelny) { stav.hlad = stav.smad = stav.zdravie = 100; stav.mokrota = 0; return; }
   dt = Math.min(dt, 0.25);
   // premoknutie: dazd (mimo strechy) a plavanie mocia, slnko/ohen/strecha susia
-  if (plava) stav.mokrota = clamp(stav.mokrota + MOK_PLAVANIE * dt);
+  if (vPrameni) stav.mokrota = clamp(stav.mokrota - SCHNE_PRAMEN * dt);
+  else if (plava) stav.mokrota = clamp(stav.mokrota + MOK_PLAVANIE * dt);
   else if (dazd > 0.05 && !podStrechou) stav.mokrota = clamp(stav.mokrota + MOK_DAZD * dazd * (burka > 0.3 ? MOK_BURKA : 1) * dt);
   else {
     let s = SCHNE_SLNKO * slnko * (dazd > 0.05 ? 0 : 1);
@@ -74,7 +77,7 @@ export function aktualizujPreziti(dt, { beh = false, plava = false, vKanoe = fal
   if (plava) akt = 1.8; else if (padluje) akt = 1.5; else if (beh) akt = 1.6; else if (vKanoe) akt = 1.1;
   stav.hlad = clamp(stav.hlad - HLAD_ZA_S * akt * spotreba * dt);
   stav.smad = clamp(stav.smad - SMAD_ZA_S * akt * spotreba * Math.max(0.5, teplo) * dt);
-  const chlad = mokry && noc && !priOhni && !podStrechou;   // mokry v noci bez ohna a strechy: zdravie neregeneruje a pomaly klesa
+  const chlad = mokry && noc && !priOhni && !podStrechou && !vPrameni;   // mokry v noci bez ohna a strechy: zdravie neregeneruje a pomaly klesa
   if (chlad && stav.zdravie > MOKRY_NOC_MIN_ZDRAVIE) zranTichy(MOKRY_NOC_UBYTOK * dt, 'chlad');
 
   if (stav.hlad <= 0) zranTichy(UBYTOK_ZDRAVIA * dt, 'hlad');
@@ -83,6 +86,7 @@ export function aktualizujPreziti(dt, { beh = false, plava = false, vKanoe = fal
     stav.zdravie = clamp(stav.zdravie + OBNOVA_ZDRAVIA * dt);
   }
   if (!stav.mrtvy && maEfekt('regen')) stav.zdravie = clamp(stav.zdravie + REGEN_JEDLA * dt);
+  if (!stav.mrtvy && vPrameni && stav.hlad > 0 && stav.smad > 0) stav.zdravie = clamp(stav.zdravie + KUPEL_HOJI * dt);
   for (const k in efekty) if ((efekty[k] -= dt) <= 0) delete efekty[k];
   // teplo ohna: pomale hojenie, ak nie si hladny ani smadny
   if (!stav.mrtvy && priOhni && stav.hlad > 25 && stav.smad > 25 && stav.zdravie < 100) {

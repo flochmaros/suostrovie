@@ -42,6 +42,8 @@ import { UI } from './ikony.js';
 import { podStrechou, pocitajKomfort, vykresliUkryt } from './ukryt.js';
 import { nastavOddych, nastavMokrotu } from './preziti.js';
 import { initVystroj } from './vystroj.js';
+import { initPoklad, aktualizujPoklad, ulozPoklad, nacitajPoklad } from './jaskyna_poklad.js';
+import { initTermal, aktualizujTermal, vPrameni, ponukaKalenia } from './termal.js';
 import { aktualizujFunkcne, najdiFunkcnu, obsluha, nastavDym } from './funkcne.js';
 import { ZDROJE } from './obsah/zdroje.js';
 import { aktivnySlot, klucSlotu, klucVystroje } from './sloty.js';
@@ -78,6 +80,8 @@ moreUdalosti.priSplachu = udalosti.priSplachu;
 moreUdalosti.priZraneni = (dmg, pricina) => zran(dmg, pricina);
 initPocasie(g);
 initOhen(scena);
+initTermal(scena, { oznam: t => oznam(t) });
+initPoklad({ oznam: t => oznam(t) });
 initVarenie({ hrac, oznam: t => oznam(t), zavrete: () => zamkni() });
 initFakla(scena, { oznam: t => oznam(t) });
 initLodenice(scena);
@@ -124,6 +128,7 @@ try {
     nacitajUlohy(u.ulohy);
     nacitajMajaky(u.majaky);
     nacitajZnacky(u.znacky);
+    nacitajPoklad(u.zatoka);
     nacitajStaty(u.staty);
     nacitajHmlu(u);
     if (Array.isArray(u.postel)) postel = u.postel;
@@ -140,7 +145,7 @@ function uloz() {
   try {
     localStorage.setItem(KLUC, JSON.stringify({ hrac: hrac.poz.toArray(),
       lode: lode.map(l => ({ d: l.druh, x: +l.poz.x.toFixed(1), z: +l.poz.y.toFixed(1), s: +l.smer.toFixed(3), u: l.uroven, v: l.vyl, sk: l.sklad, tr: Math.round(l.trup), vo: +l.voda.toFixed(2) })), aktivna: lode.indexOf(kanoe), lodenice: ulozLodenice(),
-      ts: Date.now(), vKanoe, naPalube, objavene: [...objavene], zobrate: [...zobrate], inventar: sloty, cas, rastliny: stavRastlin(), preziti: ulozPreziti(), pocasie: ulozPocasie(), ohne: ulozOhne(), varenie: ulozVarenie(), fakle: ulozFakle(), stavby: ulozStavby(), ulohy: ulozUlohy(), majaky: ulozMajaky(), znacky: ulozZnacky(), hmla: ulozHmlu(), postel, staty: ulozStaty(), recepty: ulozRecepty() }));
+      ts: Date.now(), vKanoe, naPalube, objavene: [...objavene], zobrate: [...zobrate], inventar: sloty, cas, rastliny: stavRastlin(), preziti: ulozPreziti(), pocasie: ulozPocasie(), ohne: ulozOhne(), varenie: ulozVarenie(), fakle: ulozFakle(), stavby: ulozStavby(), ulohy: ulozUlohy(), majaky: ulozMajaky(), znacky: ulozZnacky(), hmla: ulozHmlu(), postel, staty: ulozStaty(), recepty: ulozRecepty(), zatoka: ulozPoklad() }));
     return true;
   } catch (e) { return false; /* ukladanie nedostupne */ }
 }
@@ -511,6 +516,8 @@ function aktualizuj(dt) {
     const ulovok = !blizko && !predmet && !ohen && !stojaca && !funk && najdiUlovok(hrac.poz.x, hrac.poz.z);
     const zber = !blizko && !predmet && !ohen && !stojaca && !funk && !ulovok && najdiZber(hrac.poz.x, hrac.poz.z, -Math.sin(hrac.smer), -Math.cos(hrac.smer));
     const more = !blizko && !predmet && !ohen && !stojaca && !funk && !ulovok && !zber && najdiMorskyZber(hrac.poz.x, hrac.poz.y, hrac.poz.z);
+    const kal = zivy && !blizko && !predmet && !ohen && !funk && !ulovok && !zber && ponukaKalenia(hrac);   // teply pramen (termal.js)
+    if (kal?.akcia && stlacene('KeyE')) { kal.akcia(); spotrebuj('KeyE'); }
     if (ohen) {                                            // taborak: pecenie, hrniec, drevo (varenie.js)
       const ob = obsluhaOhna(ohen);
       napoveda = ob.text;
@@ -526,6 +533,7 @@ function aktualizuj(dt) {
     else if (ulovok) napoveda = `<kbd>E</kbd> ${ulovok.text}`;
     else if (zber) napoveda = `<kbd>E</kbd> ${zber.text}`;
     else if (more) napoveda = `<kbd>E</kbd> ${more.text}`;
+    else if (kal) napoveda = kal.text;
     if (obs?.akcia && stlacene('KeyE')) { obs.akcia(); vykresliInventar(); hrac.drz(vybranyPredmet()); zvuky.zober(); }
     if ((ulovok || zber || more) && stlacene('KeyE')) { if (ulovok) pocitaj('kraby'); zoberVsetko((ulovok || zber || more).akcia()); hrac.zdvihni(); }
     if (stojaca && stlacene('KeyE')) { if (zoberFaklu(stojaca)) { hrac.zdvihni(); zvuky.zober(); } else oznam('Batoh je plný'); }
@@ -538,7 +546,8 @@ function aktualizuj(dt) {
     }
   }
   const tStavba = aktualizujStavby({ kamera, hlava: new THREE.Vector3(hrac.poz.x, hrac.poz.y + 1.55, hrac.poz.z), yaw: kam.yaw, t: cas, hrac: hrac.poz, aktivne: !vKanoe && !naPalube && zivy && !jeOtvoreny() });
-  { const mj = aktualizujMajak(dt, cas, { hrac, tma: 1 - Math.min(1, poc?.svetlo ?? 1), pesi: !vKanoe && !naPalube && zivy && !jeOtvoreny() }); if (mj && !tStavba) napoveda = mj; }
+  { const mj = aktualizujMajak(dt, cas, { hrac, tma: 1 - Math.min(1, poc?.svetlo ?? 1), pesi: !vKanoe && !naPalube && zivy && !jeOtvoreny() }); if (mj && !tStavba) napoveda = mj;
+    const pk = aktualizujPoklad(dt, { hrac, pesi: !mj && !vKanoe && !naPalube && zivy && !jeOtvoreny() }); if (pk && !tStavba) napoveda = pk; }
   if (tStavba) napoveda = tStavba;                       // rezim umiestnovania stavby (nahlad, klik, otacanie)
   $('napoveda').innerHTML = napoveda;
 
@@ -573,10 +582,12 @@ function aktualizuj(dt) {
   aktualizujVarenie({ ohen: !vKanoe && !naPalube && !jeOtvoreny() && najblizsiOhen(hrac.poz.x, hrac.poz.z, 5), kamera });
   const podStrechouHrac = !vKanoe && !naPalube && podStrechou(hrac.poz.x, hrac.poz.z, hrac.poz.y + 1.8);   // ukryt pred dazdom (src/ukryt.js)
   const hh = hodinaHry();
-  if (zivy) aktualizujPreziti(dt, { dazd: poc.dazd, burka: poc.burka, slnko: poc.svetlo, podStrechou: podStrechouHrac, noc: hh >= 19.5 || hh < 5.5, priOhni: ohne.priOhni && !vKanoe, beh: !vKanoe && klavesy.has('ShiftLeft') && hrac.rych.length() > 5, plava: hrac.plava && !vKanoe,
+  const kupel = !vKanoe && !naPalube && vPrameni(hrac.poz);
+  aktualizujTermal(dt, hrac.poz, tmaNoci());
+  if (zivy) aktualizujPreziti(dt, { vPrameni: kupel, dazd: poc.dazd, burka: poc.burka, slnko: poc.svetlo, podStrechou: podStrechouHrac, noc: hh >= 19.5 || hh < 5.5, priOhni: ohne.priOhni && !vKanoe, beh: !vKanoe && klavesy.has('ShiftLeft') && hrac.rych.length() > 5, plava: hrac.plava && !vKanoe,
     vKanoe, padluje: vKanoe && (klavesy.has('KeyW') || klavesy.has('KeyS')), teplo: 0.6 + 0.8 * poc.svetlo });
   vykresliPreziti();
-  vykresliUkryt({ dazd: poc.dazd, pod: podStrechouHrac });
+  vykresliUkryt({ dazd: poc.dazd, pod: podStrechouHrac, pramen: kupel });
   pena.aktualizuj(dt);
   pena.jas(Math.min(1, 0.04 + 0.96 * (1 - tmaNoci()) ** 2));      // biela pena (castice nemaju osvetlenie) v tme nesvieti
   triesky.aktualizuj(dt);
