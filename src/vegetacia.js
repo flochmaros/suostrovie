@@ -21,6 +21,7 @@ const BUNKA_TRAVY = 3;                 // velkost policka na trhanie travy (m)
 // ymin/ymax: vyska terenu, sklon: max sklon, odstup: min vzdialenost od ostatnych (m), m: rozsah mierky,
 // rK: polomer hitboxu (0 = da sa prejst), rZ: dosah zasahu/zberu, odtien: nahodne zafarbenie, naklon, dy: posun do zeme
 const PRAVIDLA = {
+  pahyl:    { ymin: 0.7, sklon: 1.8, odstup: 3, m: [0.7, 1.35], rK: 0.34, rZ: 0.6, odtien: 0.1, naklon: 0.14, dy: -0.15 },
   palma:    { ymin: 0.8, ymax: 10, sklon: 0.9, odstup: 3.2, m: [0.65, 1.45], rK: 0.32, rZ: 0.5, odtien: 0.12, naklon: 0.05, dy: -0.1 },
   mangrova: { ymin: -0.9, ymax: 1.1, sklon: 1.2, odstup: 3.6, m: [0.8, 1.2], rK: 0.45, rZ: 0.9, odtien: 0.1, naklon: 0.02, dy: -0.15 },
   strom:    { ymin: 2.5, sklon: 1.3, odstup: 4, m: [0.8, 1.3], rK: 0.38, rZ: 0.6, odtien: 0.15, naklon: 0.06, dy: -0.2 },
@@ -49,7 +50,7 @@ const PRAVIDLA = {
   zelezna_ruda: { ymin: -0.45, ymax: 0.9, sklon: 1.0, odstup: 5, m: [0.85, 1.2], rK: 0.55, rZ: 0.7, odtien: 0.08, naklon: 0.1, dy: -0.06 },
   gumovnik: { ymin: 1.5, sklon: 1.0, odstup: 6, m: [0.85, 1.25], rK: 0.5, rZ: 0.7, odtien: 0.1, naklon: 0.03, dy: -0.2 },
 };
-const PORADIE = ['zelezna_ruda', 'gumovnik', 'palma', 'mangrova', 'strom', 'mango', 'akacia', 'bambus', 'balvan', 'obsidian', 'banan', 'bobule', 'ker', 'ibistek', 'ananas',
+const PORADIE = ['zelezna_ruda', 'gumovnik', 'palma', 'mangrova', 'strom', 'pahyl', 'mango', 'akacia', 'bambus', 'balvan', 'obsidian', 'banan', 'bobule', 'ker', 'ibistek', 'ananas',
   'aloe', 'taro', 'trstina', 'hlina', 'sira', 'papradie', 'huba', 'kvet', 'monstera', 'hibiskus', 'spiral', 'svetlonos', 'trava', 'kamienky'];
 
 // hustota = pokusov na 100 m2 ostrova (k = nasobok poctu pokusov pre biomy, kde je sucho malo)

@@ -203,6 +203,9 @@ export const zvuky = {
   pad: () => { burst(0.9, 'lowpass', 300, 0.6); ton(70, 0.5, 0.3, 40); },
   zober: () => ton(700, 0.12, 0.07, 1100),
   majak: () => { [392, 523, 659, 784, 1047].forEach((f, i) => setTimeout(() => ton(f, 0.9, 0.09), i * 260)); burst(1.2, 'lowpass', 500, 0.2); },
+  // lavovy obor: hlboky dych v spanku a rev pri prebudeni
+  oborDych: (h = 1) => { burst(1.7, 'lowpass', 240, 0.22 * h); ton(62, 1.5, 0.12 * h, 38); setTimeout(() => burst(1.1, 'lowpass', 420, 0.1 * h), 1900); },
+  oborRev: () => { burst(2.4, 'lowpass', 380, 0.8); burst(1.8, 'bandpass', 700, 0.22, 1.2); [0, 120, 280].forEach((ms, i) => setTimeout(() => { ton(120 - i * 18, 1.8, 0.3, 42); ton(188 - i * 23, 1.4, 0.12, 66); }, ms)); for (let i = 0; i < 14; i++) setTimeout(() => burst(0.12, 'bandpass', 260 + Math.random() * 500, 0.25, 3), 100 + i * 120); },
   // dielna predkov: oprava (kamene dosadaju), stavidlo (drhnutie kamena + retaze), ruda do kotla, liatie, buchar
   oprava: () => { for (let i = 0; i < 12; i++) setTimeout(() => { burst(0.16, 'bandpass', 500 + Math.random() * 1400, 0.22, 2); ton(90 + Math.random() * 70, 0.14, 0.14, 50); }, i * 170 + Math.random() * 90); burst(2.2, 'lowpass', 220, 0.45); },
   stavidlo: () => { burst(1.6, 'lowpass', 340, 0.55); burst(1.5, 'bandpass', 900, 0.1, 1.5); for (let i = 0; i < 11; i++) setTimeout(() => { ton(900 + Math.random() * 700, 0.07, 0.05, 600); burst(0.05, 'bandpass', 3200, 0.14, 4); }, i * 130); setTimeout(() => { burst(0.4, 'lowpass', 260, 0.6); ton(55, 0.5, 0.35, 32); }, 1550); },

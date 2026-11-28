@@ -46,6 +46,9 @@ export function vytvorKameru(kamera) {
       k.ciel.x + Math.sin(k.yaw) * Math.cos(k.pitch) * k.akt,
       k.ciel.y + Math.sin(k.pitch) * k.akt,
       k.ciel.z + Math.cos(k.yaw) * Math.cos(k.pitch) * k.akt);
+    // na strmom svahu / schodisku nesmie kamera ostat pod zemou (vysoke steny rieši skratenie vyssie, tie nedvihame)
+    const podZemou = vyskaTerenu(kamera.position.x, kamera.position.z) + 0.45 - kamera.position.y;
+    if (podZemou > 0 && podZemou < 2.5) kamera.position.y += podZemou;
     if (!podVodu) {                                         // kamera nad hladinou (okrem potapania)
       const min = vyskaVody(kamera.position.x, kamera.position.z, t) + 0.35;
       if (kamera.position.y < min) kamera.position.y = min;
