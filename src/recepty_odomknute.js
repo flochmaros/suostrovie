@@ -18,7 +18,7 @@ export const NACRTY = {
   plavak: 'Dvojtrupová plachetnica',
   katamaran: 'Katamarán',
 };
-export const STANICE = { ponk: 'Ponk', kamenna_dielna: 'Kamenná dielňa', tkacsky_stav: 'Tkáčsky stav', hrnciarsky_kruh: 'Hrnčiarsky kruh', vyhen: 'Výheň', zbrojnica: 'Zbrojnica', lavova_pec: 'Lávová pec' };
+export const STANICE = { ponk: 'Ponk', kamenna_dielna: 'Kamenná dielňa', tkacsky_stav: 'Tkáčsky stav', hrnciarsky_kruh: 'Hrnčiarsky kruh', vyhen: 'Výheň', zbrojnica: 'Zbrojnica' };
 
 const odomknute = new Set();        // id receptov s kluc / nacrt, ktore hrac uz pozna
 let aktivne = false;                // az po nacitani ulozenia (inak by sa toasty ukazali pri starte)

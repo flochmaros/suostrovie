@@ -18,8 +18,64 @@ const ZATOKY = [[-92, 172, 55, 0.32], [60, -196, 45, 0.25], [-205, -40, 50, 0.22
 
 // lavove prieduchy [x, z, vyska terasy]
 export const PRIEDUCHY = [[44, 140, 7.8], [-68, -172, 6.7]];
-// pec predkov pri juznom prieduchu (zrucanina, oprava a tavenie: src/lavova_pec.js)
-export const PEC_PREDKOV = { x: 39.2, z: 138.6, prieduch: PRIEDUCHY[0] };
+
+// ---------- Kovacska dielna predkov: 4 kamenne terasy na JZ svahu pod kraterom (logika a lava: src/dielna.js) ----------
+// Vlastne suradnice dielne: s = vzdialenost od stredu krateru dolu svahom, t = do boku (t > 0 vpravo, ked stojis pri
+// dielni a pozeras hore je to nalavo). Rovnake cisla pouziva aj nastroje/blender/dielna.py (model) - menit na oboch miestach!
+export const DIELNA = {
+  cx: CX, cz: CZ, ux: UX, uz: UZ, HW: 20,                       // HW = polovica sirky terasy
+  // terasy: [koniec (celo oporneho muru), vyska]; prva sa zacina na s = 84
+  zaciatok: 84, terasy: [[99, 38], [113, 30], [127, 23], [143, 16]],
+  schody: [15, 9, 15, 0], dlzkaSchodov: [11, 11, 11, 14],       // t stredu schodiska pod kazdym murom
+};
+// lokalne suradnice ostrova <-> suradnice dielne
+export const doDielne = (x, z) => [(x - CX) * UX + (z - CZ) * UZ, (x - CX) * UZ - (z - CZ) * UX];     // [s, t]
+export const zDielne = (t, s) => [CX + UX * s + UZ * t, CZ + UZ * s - UX * t];                          // [x, z]
+
+// upravi vysku h na terasy; mimo okolia dielne vrati h bez zmeny
+function terasy(x, z, h, P) {
+  const [s, t] = doDielne(x, z), at = Math.abs(t), D = DIELNA;
+  if (s < 79 || s > 157 || at > D.HW + 9) return h;
+  const T = D.terasy, n = T.length;
+  let ciel = null;
+  for (let i = 0; i < n; i++) if (s < T[i][0]) { ciel = T[i][1]; break; }
+  // schodiska: rovna rampa od cela muru dolu
+  for (let i = 0; i < n; i++) {
+    const [celo, vys] = T[i], d = D.dlzkaSchodov[i];
+    if (Math.abs(t - D.schody[i]) < 3 && s >= celo && s < celo + d) ciel = P.lerp(vys, i + 1 < n ? T[i + 1][1] : h, (s - celo) / d);
+  }
+  if (ciel === null) return h;                                   // pod poslednym murom je povodny svah
+  const w = (1 - P.smooth(D.HW + 1, D.HW + 9, at)) * P.smooth(79, D.zaciatok, s);
+  return P.lerp(h, ciel, w);
+}
+// kolizie: oporne mury (so zabradlim hore), boky schodisk, vzadu stena s maskou, kotol, stoly, sochy...
+function kolizieDielne(P) {
+  const k = [], D = DIELNA;
+  const bod = (t, s, r, yMax) => { const [x, z] = zDielne(t, s); k.push(yMax === undefined ? [x, z, r] : [x, z, r, { yMax }]); };
+  D.terasy.forEach(([celo, vys], i) => {
+    const ts = D.schody[i], d = D.dlzkaSchodov[i], dole = D.terasy[i + 1]?.[1] ?? 5;
+    for (let t = -D.HW; t <= D.HW + 0.01; t += 1.25) if (Math.abs(t - ts) > 3.5) bod(t, celo - 0.5, 0.9, vys + 1.5);
+    for (let u = 1.4; u < d - 1.6; u += 1.2) for (const str of [-3.25, 3.25]) bod(ts + str, celo + u, 0.45, vys + (dole - vys) * u / d + 1.5);
+  });
+  for (let t = -D.HW; t <= D.HW; t += 1.6) bod(t, 83.6, 1.1);                        // zadna stena
+  for (let t = -4.6; t <= 4.6; t += 1.15) bod(t, 88.4, 0.8, 41);                     // nadrz s lavou
+  for (const t of [-5, 5]) for (let s = 84.5; s < 88; s += 1.3) bod(t, s, 0.8, 41);
+  for (const t of [-2.7, 2.7]) bod(t, 89.2, 0.8);                                    // piliere stavidla
+  for (let s = 90; s < 97; s += 1.1) bod(0, s, 0.8, 39.2);                           // zlab na hornej terase
+  bod(4.6, 93, 0.35, 40);                                                            // paka
+  for (const t of [-1.9, 1.9]) for (const s of [104.4, 107.6]) bod(t, s, 2, 33);    // kotol v lavovom prstenci
+  for (const s of [109.8, 111]) bod(0, s, 0.55, 32);                                 // koryto na zelezo
+  for (let t = -3.3; t <= 3.3; t += 1.3) bod(t, 120.5, 1.35, 25);                   // stol s formami
+  bod(0, 134.5, 1.2, 18); bod(-2.6, 134.5, 0.8);                                     // kovadlina a stlp buchara
+  for (const s of [133.7, 135.3]) bod(4.6, s, 0.75, 18);                             // vana s vodou
+  for (const [t, s] of [[-4.4, 106], [-6.2, 106.6], [-8.2, 107.2]]) bod(t, s, 0.8, 31.5);      // bocny lavovy zlab
+  for (let s = 107.8; s < 139; s += 1.3) bod(-10, s, 0.8, s < 112.6 ? 31.5 : s < 126.6 ? 24.5 : 17.5);
+  bod(-10, 140, 1.8, 17.5);                                                          // jama na konci
+  for (const t of [-16.5, 16.5]) bod(t, 87, 2.6);                                    // kominy
+  for (const t of [-8.5, 8.5]) bod(t, 148.5, 3);                                     // sochy strazcov
+  for (const [t, s] of [[-18.2, 95], [-18.2, 104], [18.2, 108], [-18.2, 117], [18.2, 121], [-18.2, 133], [18.2, 138], [-15, 139]]) bod(t, s, 1);   // stlpy
+  return k;
+}
 const vzdPrieduch = (x, z) => Math.min(...PRIEDUCHY.map(([px, pz]) => Math.hypot(x - px, z - pz)));
 
 // vyska kuzela bez krateru; za KUZEL_R strmo klesa pod more (aby hmax nevytvoril plytcinu)
@@ -84,7 +140,15 @@ export default {
       const d = Math.hypot(x - px, z - pz);
       if (d < 18) h = P.lerp(h, py + P.noise(x * 0.2, z * 0.2, 11) * 0.12, P.smooth(18, 9.5, d));
     }
-    return Math.max(h, -45);
+    return Math.max(terasy(x, z, h, P), -45);
+  },
+
+  // siet terenu je pod murivom dielne znizena, aby cez kamenne terasy netrcala trava (chodi sa po vyska())
+  vyskaSiete(x, z, y, P) {
+    const [s, t] = doDielne(x, z);
+    if (s < 83 || s > 156 || Math.abs(t) > DIELNA.HW + 0.8) return y;
+    for (const dx of [-2.6, 0, 2.6]) for (const dz of [-2.6, 0, 2.6]) y = Math.min(y, this.vyska(x + dx, z + dz, P));
+    return y - 0.5;
   },
 
   // cierna lava, popol na vrchu, cervenkasty krater, zeleny vybezok
@@ -101,6 +165,8 @@ export default {
     mix(f.trava, 0x4d4743, P.smooth(110, 60, rc) * 0.7);       // popol okolo vrcholu
     mix(f.trava, 0x6a3324, P.smooth(RK + 2, RK - 6, rc) * 0.8); // vnutro krateru do cervena
     mix(f.trava, 0x9a8a3a, P.smooth(0.25, 0.45, n) * P.smooth(RK + 10, RK, rc) * P.smooth(RK - 10, RK - 2, rc) * 0.6); // siricne povlaky na okraji
+    const [ds, dt] = doDielne(x, z);                           // okolie dielne: tmavy cadic
+    if (ds > 70 && ds < 165) mix(f.trava, 0x2b2724, P.smooth(34, 22, Math.abs(dt)) * P.smooth(165, 150, ds));
     if (tp > -0.1) {                                            // zelen na vybezku
       const k = P.smooth(-0.1, 0.35, tp);
       mix(f.trava, n > 0 ? 0x4f9236 : 0x3f8030, k * 0.85);
@@ -118,6 +184,8 @@ export default {
     },
     zona(x, z, h, P) {
       if (h < 0 || vzdPrieduch(x, z) < 10) return null;      // okolie prieduchov je hole
+      const [ds, dt] = doDielne(x, z);                       // dielna a lavovy potok z krateru su hole
+      if ((ds > 77 && ds < 160 && Math.abs(dt) < DIELNA.HW + 7) || (ds > 20 && ds <= 77 && Math.abs(dt) < 5)) return null;
       const rc = Math.hypot(x - CX, z - CZ);
       if (1 - P.elipsa(x - PX, z - PZ, 85, 55, UHOL) > -0.06 && rc > 120) return 'vybezok';
       if (rc < 75) return 'vrch';
@@ -175,7 +243,7 @@ export default {
     for (const [x, z, u] of PUKLINY) { puklina(x, z, u, 14 + r() * 8, 0.9); puklina(x + 3, z + 2, u + 0.6, 8, 0.6); }
 
     // --- lavove prieduchy: nizky val z ciernych kamenov, ziariace jazierko a praskliny okolo ---
-    kolizie.push([PEC_PREDKOV.x, PEC_PREDKOV.z, 1.25]);
+    kolizie.push(...kolizieDielne(P));
     const val = [], zeravo = [], zlto = [];
     for (const [px, pz] of PRIEDUCHY) {
       const y = P.vyska(px, pz);
@@ -241,6 +309,6 @@ export default {
     return { objekty, kolizie };
   },
 
-  pamiatkyNahlad: [[PEC_PREDKOV.x, PEC_PREDKOV.z, 3, 'zrucanina pece predkov'], ...PRIEDUCHY.map(([x, z]) => [x, z, 4, 'lavovy prieduch']), [CX, CZ, 18, 'krater s lavou + dym'], [108, -105, 12, 'obsidianove ihly'], [86, 125, 12, 'obsidianove ihly'],
+  pamiatkyNahlad: [[...zDielne(0, 91), 8, 'dielna predkov: stavidlo'], [...zDielne(0, 106), 8, 'kotol'], [...zDielne(0, 120), 8, 'formy'], [...zDielne(0, 135), 8, 'kovadlina'], ...PRIEDUCHY.map(([x, z]) => [x, z, 4, 'lavovy prieduch']), [CX, CZ, 18, 'krater s lavou + dym'], [108, -105, 12, 'obsidianove ihly'], [86, 125, 12, 'obsidianove ihly'],
     [-27, -130, 12, 'obsidianove ihly'], [88, -82, 8, 'puklina'], [-160, 80, 10, 'zeleny vybezok (pristanie)']],
 };
