@@ -96,9 +96,9 @@ const html = () => `
 </div>
 <div class="obsah" data-t="bledi" hidden>
   <div class="skup"><b>Privolaj</b><button data-a="bledy">Bledý sem</button><button data-a="bledyVsetci">Všetci sem</button><button data-a="matka">Matka sem</button><button data-a="vykuk">Vykukne spoza stromu</button></div>
-  <div class="skup"><b>Správanie</b><button data-a="bledyUtok">Najbližší zaútočí</button><button data-a="bledySchovaj">Schovaj všetkých</button><button data-a="bledyZabi">Zabi viditeľných</button><button data-a="bledyLieci">Plné životy</button><button data-a="bledyai">AI zap/vyp</button></div>
+  <div class="skup"><b>Správanie</b><button data-a="bledyUtok">Najbližší zaútočí</button><button data-a="bledyFaza">Réžia: ďalšia fáza</button><button data-a="bledySchovaj">Schovaj všetkých</button><button data-a="bledyZabi">Zabi viditeľných</button><button data-a="bledyLieci">Plné životy</button><button data-a="bledyai">AI zap/vyp</button></div>
   <div class="skup"><b>Noc</b><button data-hod="0">Skoč na polnoc</button><button data-a="bledyZona">Tichá zátoka + noc</button><label><input type="checkbox" id="dev-noc2"> Ber ako noc (aj cez deň)</label></div>
-  <div class="skup"><span class="info" id="dev-bledi-info"></span></div>
+  <div class="skup"><span class="info" id="dev-bledi-info" style="white-space:pre-line"></span></div>
 </div>
 <div class="obsah konzola" data-t="konzola" hidden>
   <div id="dev-vystup">Napíš príkaz a Enter (napr. <b>pomoc</b>). Šípky ↑↓ = história.</div>
@@ -303,6 +303,7 @@ const BLEDI_AKCIE = {
   bledySchovaj: () => `Schovaných: ${bledyPrikaz('schovaj', ctx.hrac)}`,
   bledyZabi: () => `Zabitých: ${bledyPrikaz('zabi', ctx.hrac)}`,
   bledyLieci: () => { bledyPrikaz('lieci', ctx.hrac); return 'Bledí majú plné životy'; },
+  bledyFaza: () => { bledyPrikaz('faza', ctx.hrac); return bledyPrehlad(); },
   bledyai: () => 'AI Bledých: ' + ((bledyNast.ai = !bledyNast.ai) ? 'zapnutá' : 'vypnutá (stoja)'),
   bledyZona: () => { window.hra.naOstrov('ticha_zatoka'); ctx.skokNaHodinu(0); return 'Tichá zátoka, polnoc – Bledí vychádzajú'; },
 };
@@ -327,12 +328,12 @@ const POMOC = `Príkazy:
   let [rýchlosť]          lietanie zap/vyp
   spawn <druh>            nepriateľ (druhy: ${Object.keys(NEPRIATELIA).join(', ')})
   zabi                    odstráň všetkých nepriateľov
-  bledy <sem|vsetci|matka|vykuk|utok|schovaj|zabi|lieci|ai|noc|stav>
+  bledy <sem|vsetci|matka|vykuk|utok|faza|schovaj|zabi|lieci|ai|noc|stav>
   strach <0-1>            úroveň strachu
   zvuk <druh>             hororový zvuk (${DRUHY_ZVUKOV.join(', ')})
   hustota <0.5-3>         hustota vegetácie
   vycisti                 vymaž výpis`;
-const BLEDI_SKRATKY = { sem: 'bledy', vsetci: 'bledyVsetci', matka: 'matka', vykuk: 'vykuk', utok: 'bledyUtok', schovaj: 'bledySchovaj', zabi: 'bledyZabi', lieci: 'bledyLieci', ai: 'bledyai', noc: 'bledyZona' };
+const BLEDI_SKRATKY = { sem: 'bledy', vsetci: 'bledyVsetci', matka: 'matka', vykuk: 'vykuk', utok: 'bledyUtok', schovaj: 'bledySchovaj', zabi: 'bledyZabi', lieci: 'bledyLieci', faza: 'bledyFaza', ai: 'bledyai', noc: 'bledyZona' };
 function najdiPredmet(t) {
   t = t.toLowerCase();
   if (PREDMETY[t]) return t;

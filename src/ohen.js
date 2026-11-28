@@ -86,11 +86,13 @@ export function initOhen(s) {
 }
 
 // polozi ohen; vrati true ak sa podarilo
+export const udalostiOhna = { priZapaleni: null };   // (x, z) - zapalenie ohna je pocut (bledi.js)
 export function polozOhen(x, z, palivo = PALIVO_START) {
   if (ohne.some(o => Math.hypot(o.x - x, o.z - z) < 1.8)) return false;
   const o = { x, y: vyskaTerenu(x, z), z, palivo, pecie: [], hrniec: null, dym: 0, faza: Math.random() * 100 };
   vytvorModel(o);
   ohne.push(o);
+  if (palivo > 0) udalostiOhna.priZapaleni?.(x, z);
   return true;
 }
 
@@ -112,6 +114,7 @@ export function prilozDrevo(o) {
 
 // zapali pahrebu faklou (bez dreva): ohen chvilu hori, kym nan neprilozis
 export function zapalFaklou(o, sekund = 45) {
+  udalostiOhna.priZapaleni?.(o.x, o.z);
   o.palivo = Math.max(o.palivo, sekund);
   for (let i = 0; i < 14; i++) iskry.vypust(o.x, o.y + 0.3, o.z, (Math.random() - 0.5) * 1.5, 1.5 + Math.random() * 2, (Math.random() - 0.5) * 1.5, 0xffb050, 0.5 + Math.random() * 0.6, 3);
 }

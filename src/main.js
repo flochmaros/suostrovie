@@ -26,7 +26,7 @@ import { initMore, aktualizujMore, najdiMorskyZber, udalosti as moreUdalosti, vy
 import { initPocasie, aktualizujPocasie, casText, ulozPocasie, nacitajPocasie, MLHA, POD_VODOU, pasmoVietor, nastavPocasie, nastavFazu, menoFazy, fazaMesiaca, tmaNoci, sekundDoHodiny } from './pocasie.js';
 import { initNastavenia } from './nastavenia.js';
 import { initPauza, jePauza, otacajKameru, vratKameru, pocitaj, ulozStaty, nacitajStaty } from './pauza.js';
-import { initBledi, aktualizujBledych, stavBledych, bledi as zoznamBledych, nastavenia as bledyNast, bledySem, vykukniSem } from './bledi.js';
+import { initBledi, aktualizujBledych, stavBledych, stavRezie, hluk, bledi as zoznamBledych, nastavenia as bledyNast, bledySem, vykukniSem } from './bledi.js';
 import { dev, initDev, aktualizujDev } from './dev.js';
 import { jeBujny } from './vegetacia.js';
 import { initZvuk, aktualizujZvuk, zvuky } from './zvuk.js';
@@ -208,9 +208,11 @@ function vystupDoVody() {                             // skok z lode do vody (na
 const FARBA_TRIESOK = { drevo: 0x8a6240, kamen: 0x9a978f, list: 0x4f8a35 };
 hrac.priUdere = info => {
   const fx = info.fx, fz = info.fz;
+  hluk(hrac.poz.x, hrac.poz.z, 12, 'uder');      // Bledi pocuju
   const diel = !info.dalsi && najdiDiel(hrac.poz.x, hrac.poz.z, fx, fz);   // stavba ma prednost (je blizko pred hracom); viac zasahov v 1 utoku = len prvy
   if (diel) {
     zvuky.uder('drevo'); kam.zatras(0.02);
+    hluk(hrac.poz.x, hrac.poz.z, 28, 'stavba');
     const vynos = uderDiel(diel);
     if (vynos) { zvuky.pad(); zoberVsetko(vynos); }
     return;
@@ -227,6 +229,7 @@ hrac.priUdere = info => {
   const nastroj = vybranyPredmet();
   const dmg = poskodenie(nastroj?.nastroj ? nastroj : null, zdroj) * dev.silaUderu * Math.min(info.mult, 2);
   zvuky.uder(material);
+  hluk(u.x, u.z, material === 'list' ? 16 : 32, 'rubanie');
   if (dmg <= 0.01) { oznam(zdroj.nastroj === 'krompac' ? 'Potrebuješ krompáč' : 'Potrebuješ nástroj'); return; }
   if (nastroj?.nastroj && !dev.bezOpotrebenia && opotrebuj(vybranyIndex())) oznam(`${nastroj.ikona} ${nastroj.meno} sa zlomil(a)!`);
   kam.zatras(material === 'list' ? 0.012 : 0.03);
@@ -631,7 +634,7 @@ snimok();
 // ---------- ladenie z konzoly: hra.sim(sekundy, ['KeyW'], ['Mys0']) odohra cas bez cakania na snimky ----------
 window.hra = {
   g, hrac, kamera, objavene, oznam, get kanoe() { return kanoe; }, lode, kam, scena, zobrate, sloty, stavPreziti,
-  hodina: hodinaHry, bledi: () => stavBledych(), bledyZoz: zoznamBledych, bledyAI: v => (bledyNast.ai = v ?? !bledyNast.ai), bledySem: () => bledySem(hrac)?.id, vykuk: () => vykukniSem(hrac)?.id ?? 'nie je strom',
+  hodina: hodinaHry, bledi: () => stavBledych(), rezia: stavRezie, hluk, bledyZoz: zoznamBledych, bledyAI: v => (bledyNast.ai = v ?? !bledyNast.ai), bledySem: () => bledySem(hrac)?.id, vykuk: () => vykukniSem(hrac)?.id ?? 'nie je strom',
   nepriatelia: zoznamNepriatelov, spawn: druh => spawnPriHracovi(druh, hrac.poz),
   get vKanoe() { return vKanoe; },
   sim(sekundy, drz = [], stlac1 = []) {

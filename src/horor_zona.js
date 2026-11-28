@@ -35,6 +35,14 @@ const blizko = (x, z) => Math.abs(x - vchodX) < 30 && z - vchodZ > -4 && z - vch
 export function vyskaStrechy(x, z, y) {
   return blizko(x, z) ? J.strechaPre(x - OX, z - OZ, y, h0) : -Infinity;
 }
+// steny jaskyne bez pravidiel pre hraca (zatopeny vchod, hlasky) - pre Bledych; meni o.x, o.z
+export function odtlacOdStienJaskyne(o, y) {
+  if (!blizko(o.x, o.z)) return false;
+  const l = { x: o.x - OX, y, z: o.z - OZ };
+  if (!J.drzVJaskyni(l, h0)) return false;
+  o.x = l.x + OX; o.z = l.z + OZ;
+  return true;
+}
 let predV = -99, poslednyOznam = 0, oznamFn = null;
 export function odtlacOdJaskyne(poz) {
   if (!blizko(poz.x, poz.z)) { predV = -99; return; }
