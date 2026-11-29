@@ -309,7 +309,8 @@ initBoj({ scena, kamera, kam, hrac });
 initVystroj(hrac, t => oznam(t), kam, triesky);
 let napovedaZbrane = false;
 initInventar(() => { hrac.drz(vybranyPredmet()); if (!napovedaZbrane && hrac.zbran !== 'pest') { napovedaZbrane = true; oznam('⚔ Ľavé tlačidlo = sek, klikaj rýchlo = kombo, podrž = silný úder'); } });
-initUlohy({ poz: () => (vKanoe || naPalube ? { x: kanoe.poz.x, z: kanoe.poz.y } : hrac.poz), lodUroven: () => Math.max(0, ...lode.filter(l => l.druh === 'kanoe').map(l => l.uroven || 1)), oznam, zvuk: () => zvuky.zober() });
+initUlohy({ poz: () => (vKanoe || naPalube ? { x: kanoe.poz.x, z: kanoe.poz.y } : hrac.poz), lodUroven: () => Math.max(0, ...lode.filter(l => l.druh === 'kanoe').map(l => l.uroven || 1)), oznam, zvuk: () => zvuky.zober(),
+  zavrel: cezEsc => { if (cezEsc) $('start').style.display = 'flex'; else zamkni(); } });   // po Esc prehliadac mys nezamkne hned -> pauza
 addEventListener('vyrobene', e => { const r = e.detail; if (r.vysledok) hlasUlohy('vyrob', r.vysledok[0]); if (r.id) hlasUlohy('vyrob', r.id); });
 addEventListener('stavaj', e => { if (stavPreziti.mrtvy || vKanoe) return; prepniBatoh(false); zamkni(); zacniStavat(e.detail); });   // klik na stavbu v menu B
 vykresliInventar();
@@ -435,6 +436,7 @@ function aktualizuj(dt) {
     if (stlacene('Escape')) $('start').style.display = 'flex'; else zamkni();     // po Esc prehliadac mys nezamkne hned -> pauza
     return;
   }
+  if (['Tab', 'KeyB'].some(stlacene)) prepniDennik(false);   // batoh a stavba dennik zavru
   if (stlacene('Tab')) { if (prepniBatoh(!jeOtvoreny() || rezimOkna() === 'stavba', 'batoh')) document.exitPointerLock(); else zamkni(); }
   if (stlacene('KeyJ') && !stavPreziti.mrtvy) { if (prepniDennik()) { if (jeOtvoreny()) prepniBatoh(false); document.exitPointerLock(); } else zamkni(); }   // dennik uloh
   if (stlacene('KeyM')) oznam(menu.prepniTicho() ? '🔇 Zvuk vypnutý (M)' : '🔊 Zvuk zapnutý (M)');
