@@ -357,6 +357,29 @@ function zberTravy(d, gx, gz, kluc) {
   return hodVynos(ZDROJE.trava.zber.vynos);
 }
 
+// ---------- hadzanie (strely.js) ----------
+// stred plodov (kokosy, mango...) vo svete; false = rastlina ziadne nema
+export function plodVoSvete(u, out) {
+  if (u.stredPlodov === undefined) {
+    const c = u.casti.find(k => k.plod);
+    if (!c) u.stredPlodov = null;
+    else {
+      const g = c.im.geometry;
+      if (!g.boundingBox) g.computeBoundingBox();
+      u.stredPlodov = g.boundingBox.getCenter(new V3()).multiply(c.s).applyQuaternion(c.q).add(c.poz);
+    }
+  }
+  if (!u.stredPlodov) return false;
+  out.copy(u.stredPlodov);
+  return true;
+}
+export const zhodPlody = (u, fx, fz) => zberUzla(u, fx, fz);    // rovnake ako zber na E: plody zmiznu a casom dorastu
+export function zatras(u, fx, fz) {
+  if (u.zniceny || !u.zdroj) return;
+  u.tras = 0.35; u.osX = fz; u.osZ = -fx;
+  aktivne.add(u);
+}
+
 // ---------- zasahy (uder) ----------
 // najblizsi uzol pred hracom (fx, fz = smer pohladu)
 export function najdiCiel(uzly, x, z, fx, fz) {

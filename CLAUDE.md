@@ -40,6 +40,7 @@ Vlastná 3D hra v prehliadači (PC): **open world tropické súostrovie** – ne
 | `src/svet/glb.js`, `modely/rastliny/`, `nastroje/blender/` | **modely z Blenderu**: `.glb` (objekt `zaklad` + `plody`, farby vo vrcholoch) nahradia varianty v `DRUHY` (zoznam `GLB`); skripty pre Blender 4.5 (`blender -b --python nastroje/blender/palma.py`); `?bezglb` = pôvodné modely; strážiť počet trojuholníkov |
 | `src/zivocichy.js` | kraby, ryby, vtáky, motýle, korytnačka, delfín (`najdiUlovok`) |
 | `src/postava.js` | model postavy (kĺby `J` používa `hrac.js`) |
+| `src/strely.js`, `src/obsah/strelne.js`, `src/ui/strely.css` | **hádzanie a streľba**: pravé tlačidlo mieri, ľavé nabíja, pustenie hodí; `vystrelProjektil({ typ, poz, smer, sila, dmg, efekty, strelec, slot })`, typy v `STRELNE`, hádzateľný predmet má `hod`; zber zapichnutých vecí (E), zvieratá cez `zasiahniZviera` z `zivocichy_lov.js`; konzola `hra.strely()`, `hra.vystrel({...})` |
 | `src/nastroje.js` | poškodenie podľa nástroja, opotrebenie |
 | `src/preziti.js` | hlad, smäd, zdravie, jedenie (F), omdletie |
 | `src/more.js` | morské dno, koraly, riasy, vraky s pokladom, žraloky, medúzy, sudy (`najdiMorskyZber`) |

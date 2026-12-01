@@ -232,6 +232,13 @@ export const zvuky = {
     if (silny) { ton(60, 0.3, 0.35, 35); burst(0.25, 'lowpass', 300, 0.3); }
   },
   napriah: () => ton(160, 0.4, 0.12, 330),
+  // hadzanie (strely.js): napriahnutie, plna sila, svist hodu, tupy dopad, zapichnutie, zlomenie
+  napriahHod: () => { burst(0.22, 'bandpass', 700, 0.07, 1.5); ton(150, 0.5, 0.045, 260); },
+  plnaSila: () => ton(990, 0.12, 0.06, 1320),
+  hod: (sila = 1) => { burst(0.18 + 0.12 * sila, 'bandpass', 900 + 900 * sila, 0.12 + 0.14 * sila, 0.9); ton(260 + 240 * sila, 0.2, 0.035, 130); },
+  dopad: (sila = 1) => { burst(0.14, 'lowpass', 520, 0.12 + 0.3 * sila); ton(105, 0.12, 0.08 + 0.2 * sila, 48); },
+  zapichnutie: drevo => { burst(0.09, 'bandpass', drevo ? 1300 : 700, 0.4, 2.2); ton(drevo ? 190 : 120, 0.16, 0.3, 60); setTimeout(() => ton(drevo ? 240 : 170, 0.35, 0.07, drevo ? 210 : 150), 40); },
+  zlomenie: () => { burst(0.09, 'highpass', 2200, 0.3, 1.5); burst(0.2, 'bandpass', 900, 0.22, 1.2); ton(320, 0.1, 0.14, 90); },
   // legendarne zbrane: razova vlna (dunenie), ohen (sycanie + praskot), voda (splach), svist vypadu, nabitie
   vlna: (sila = 1) => { burst(0.9 * sila, 'lowpass', 220, 0.55 * sila); ton(70, 0.6 * sila, 0.4 * sila, 28); burst(0.3, 'bandpass', 1400, 0.12 * sila, 0.6); },
   ohen: (sila = 1) => { burst(0.5 * sila, 'highpass', 1800, 0.12 * sila); burst(0.35, 'lowpass', 500, 0.25 * sila); for (let i = 0; i < 4; i++) setTimeout(() => burst(0.03, 'bandpass', 3000 + Math.random() * 2000, 0.08, 3), i * 60 + Math.random() * 40); },
