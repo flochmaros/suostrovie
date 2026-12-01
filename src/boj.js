@@ -344,7 +344,7 @@ function efektZasahu(info) {
   }
 }
 
-function cislo(x, y, z, text, silne, hex) {
+export function cislo(x, y, z, text, silne, hex) {
   const el = document.createElement('div');
   el.textContent = text;
   el.style.cssText = `position:absolute;font:800 ${silne ? 26 : 19}px system-ui,sans-serif;color:${hex ?? (silne ? '#ffd24a' : '#fff')};text-shadow:0 0 3px #000,0 2px 4px #000;transform:translate(-50%,-50%)`;

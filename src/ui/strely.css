@@ -1,0 +1,8 @@
+/* Zameriavac pri miereni: bodka v strede + kruzok, ktory sa pri nabijani stahuje (--nab 0..1) */
+#zameriavac { position: absolute; left: 50%; top: 50%; width: 0; height: 0; display: none; --nab: 0; }
+#zameriavac i, #zameriavac b { position: absolute; border-radius: 50%; transform: translate(-50%, -50%); }
+#zameriavac i { width: 4px; height: 4px; background: #fff; box-shadow: 0 0 3px #000a; }
+#zameriavac b { width: calc(38px - 24px * var(--nab)); height: calc(38px - 24px * var(--nab)); border: 2px solid #ffffff88; box-shadow: 0 0 4px #0008; }
+#zameriavac.nabija b { border-color: #fff; }
+#zameriavac.plne b { border-color: #ffd24a; border-width: 3px; box-shadow: 0 0 9px #ffb020; }
+#zameriavac.plne i { background: #ffd24a; }

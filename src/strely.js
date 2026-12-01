@@ -1,0 +1,525 @@
+// Strelba a hadzanie: mierenie (prave tlacidlo) -> nabijanie (lave) -> hod; let po obluku, zasahy, zapichnutie a zber.
+// API pre dalsie zbrane: vystrelProjektil({ typ, poz, smer, sila, dmg, efekty, strelec, slot }), typy su v obsah/strelne.js.
+// Kazdy snimok: vstupStrely() PRED pohybom hraca, aktualizujStrely() PO kamere.
+import * as THREE from 'three';
+import { STRELNE } from './obsah/strelne.js';
+import { PREDMETY } from './obsah/predmety.js';
+import { klavesy, stlacene } from './vstup.js';
+import { vyskaTerenu, uzlyPri } from './svet.js';
+import { vyskaVody } from './ocean.js';
+import { vzdialenostKStavbe } from './stavba.js';
+import { vzdialenostKZbrojnici } from './dielna_zbrojnica.js';
+import { vzdialenostKJaskyni } from './horor_zona.js';
+import { plodVoSvete, zhodPlody, zatras } from './vegetacia.js';
+import { zoznamNepriatelov, udriNepriatela } from './nepriatelia.js';
+import { bledi, udriBledych, hluk } from './bledi.js';
+import { stav as bojStav, cislo } from './boj.js';
+import { sloty, vybranyIndex, vybranyPredmet, pridaj, obnov } from './inventar.js';
+import { vytvorCastice } from './castice.js';
+import { zvuky } from './zvuk.js';
+
+// zvierata na lov (zivocichy_lov.js) su samostatny balik: ked modul chyba, hra ide dalej bez nich
+let zasiahniZviera = null;
+import('./zivocichy_lov.js').then(m => { zasiahniZviera = m.zasiahniZviera ?? null; }).catch(() => {});
+
+const V3 = THREE.Vector3, HROT = new V3(-1, 0, 0), HORE = new V3(0, 1, 0);
+const MAX_VECI = 60, MAX_VEK = 25, BODOV = 36;
+const PADAJU = new Set(['palma', 'mango', 'banan']);       // z tychto stromov sa daju plody zhodit hodom do koruny
+const veci = [];                                           // projektily: stav 'leti' | 'lezi' | 'pichnute'
+let S = null;                                              // { scena, hrac, kamera, kam, oznam }
+let castice, bodky, kruh, kriz, mier = null, cakajuci = null, oddych = 0, posledny = null;
+
+const R = (a = 1) => (Math.random() - 0.5) * 2 * a;
+const t1 = new V3(), t2 = new V3(), t3 = new V3(), qt = new THREE.Quaternion(), mt = new THREE.Matrix4(), stlpec = new V3();
+
+export function initStrely(scena, sluzby) {
+  S = { scena, ...sluzby };
+  castice = vytvorCastice(scena, { pocet: 300, velkost: 0.13 });
+  // bodkovana predpoved drahy + kruh v mieste dopadu (vrstva 1 ako castice)
+  bodky = new THREE.InstancedMesh(new THREE.SphereGeometry(0.055, 8, 6), new THREE.MeshBasicMaterial({ color: 0xfff6d8, transparent: true, opacity: 0.85, depthWrite: false, depthTest: false }), BODOV);
+  kruh = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.27, 28), new THREE.MeshBasicMaterial({ color: 0xfff6d8, transparent: true, opacity: 0.75, depthWrite: false, side: THREE.DoubleSide }));
+  for (const o of [bodky, kruh]) { o.layers.set(1); o.frustumCulled = false; o.visible = false; scena.add(o); }
+  kriz = document.createElement('div');
+  kriz.id = 'zameriavac';
+  kriz.innerHTML = '<i></i><b></b>';
+  document.getElementById('hud').appendChild(kriz);
+}
+
+// ---------- model ----------
+function vytvorModel(def) {
+  const [geo, mat] = def.model ?? PREDMETY[def.predmet].model;
+  if (!geo.boundingBox) geo.computeBoundingBox();
+  const bb = geo.boundingBox, mesh = new THREE.Mesh(geo, mat), g = new THREE.Group();
+  const c = bb.getCenter(new V3());
+  if (def.tvar === 'tyc') mesh.position.set(-bb.min.x - 0.16, -c.y, -c.z);     // pociatok skupiny = tesne za hrotom
+  else mesh.position.copy(c).negate();                                          // pociatok = stred (kvoli toceniu)
+  mesh.castShadow = true;
+  mesh.position.multiplyScalar(def.mierka);
+  mesh.scale.setScalar(def.mierka);
+  g.add(mesh);
+  g.userData.dlzka = bb.max.x - bb.min.x;
+  return g;
+}
+function pridajVec(v) {
+  S.scena.add(v.g);
+  veci.push(v);
+  if (veci.length > MAX_VECI) {                            // najstarsie lezace kamene zmiznu, nastroje (s vydrzou) ostanu
+    const i = veci.findIndex(w => w.stav !== 'leti' && !w.slot?.trv);
+    zmaz(veci[i < 0 ? 0 : i]);
+  }
+  return v;
+}
+function zmaz(v) {
+  S.scena.remove(v.g);
+  const i = veci.indexOf(v);
+  if (i >= 0) veci.splice(i, 1);
+  v.stav = 'prec';
+}
+
+// ---------- API ----------
+// typ = kluc v STRELNE; poz, smer = Vector3 alebo {x,y,z}; sila 0..1; slot = polozka batohu, ktoru sa da zobrat spat (null = nic)
+export function vystrelProjektil({ typ, poz, smer, sila = 1, dmg, efekty, strelec = 'hrac', slot }) {
+  const def = STRELNE[typ];
+  if (!def || !S) return null;
+  const k = THREE.MathUtils.clamp(sila, 0, 1), rychlost = THREE.MathUtils.lerp(def.rychlost[0], def.rychlost[1], k);
+  const v = {
+    typ, def, strelec, sila: k, dmg: (dmg ?? def.dmg) * (0.45 + 0.55 * k), efekty: efekty ?? def.efekty,
+    slot: slot !== undefined ? slot : def.predmet ? { typ: def.predmet, pocet: 1 } : null,
+    poz: new V3().copy(poz), rych: new V3().copy(smer).normalize().multiplyScalar(rychlost),
+    stav: 'leti', vek: 0, voVode: false, zasiahol: false, naZemi: false, g: vytvorModel(def),
+    toc: new V3(R(1), R(0.4), R(1)).normalize(), tocR: 6 + rychlost * 0.4,
+  };
+  v.g.position.copy(v.poz);
+  if (def.tvar === 'tyc') v.g.quaternion.setFromUnitVectors(HROT, t1.copy(v.rych).normalize());
+  return pridajVec(v);
+}
+
+// ---------- co je v ceste ----------
+const polomerTrupu = u => u.rKolizia || 0;
+function vyskaUzla(u) {
+  if (u.yMax !== undefined) return u.yMax - u.y;
+  if (u.vyska) return u.vyska * 0.8;
+  return u.typ === 'balvan' || u.typ === 'obsidian' || u.typ === 'sira' || u.typ === 'zelezna_ruda' ? u.rKolizia * 1.15 : 2.2;
+}
+// kmen palmy je nahnuty: od paty smeruje k trsu kokosov
+function osKmena(u, y, out) {
+  const k = u.typ === 'palma' && plodVoSvete(u, t3);
+  const p = k && t3.y > u.y + 1 ? THREE.MathUtils.clamp((y - u.y) / (t3.y - u.y), 0, 1) : 0;
+  return out.set(u.x + (p ? (t3.x - u.x) * p : 0), y, u.z + (p ? (t3.z - u.z) * p : 0));
+}
+function zasahNepriatela(p, r) {
+  for (const e of zoznamNepriatelov()) {
+    if (e.mrtvy) continue;
+    const y0 = e.g.position.y, h = Math.max((e.def.vyska ?? 1.6) * (e.sc || 1) * 0.8, 0.8);
+    if (p.y > y0 - r && p.y < y0 + h + r && Math.hypot(p.x - e.x, p.z - e.z) < (e.def.polomer || 0.4) + 0.2 + r) return { druh: 'nepriatel', e, y: y0 };
+  }
+  for (const b of bledi) {
+    if (!b.g.visible || b.stav === 'mrtvy') continue;
+    const y0 = b.g.position.y;
+    if (p.y > y0 && p.y < y0 + 2.2 && Math.hypot(p.x - b.x, p.z - b.z) < b.def.polomer + 0.15 + r) return { druh: 'bledy', e: b, y: y0 };
+  }
+  return null;
+}
+function zasahUzla(p, r) {
+  for (const u of uzlyPri(p.x, p.z)) {
+    if (u.zniceny || u.lenLode || Math.abs(u.x - p.x) > 5 || Math.abs(u.z - p.z) > 5) continue;
+    if (PADAJU.has(u.typ) && u.zber && !u.skryty && plodVoSvete(u, t2) && p.distanceTo(t2) < (u.typ === 'banan' ? 0.7 : 1.0) + r) return { druh: 'plody', u };
+    const rk = polomerTrupu(u);
+    if (!rk || p.y < u.y - 0.2 || p.y > u.y + vyskaUzla(u)) continue;
+    osKmena(u, p.y, stlpec);
+    const dx = p.x - stlpec.x, dz = p.z - stlpec.z, d = Math.hypot(dx, dz);
+    if (d < rk + r * 0.6) return { druh: 'uzol', u, nx: dx / (d || 1), nz: dz / (d || 1), os: { x: stlpec.x, z: stlpec.z, r: rk + r * 0.6 } };
+  }
+  return null;
+}
+// stavby, mury zbrojnice a jaskyna: luc po poslednom kuse drahy
+function zasahSteny(od, smer, dlzka) {
+  const d = Math.min(vzdialenostKStavbe(od, smer, dlzka + 0.02), vzdialenostKZbrojnici(od, smer, dlzka + 0.02), vzdialenostKJaskyni(od, smer, dlzka));
+  return d < dlzka ? { druh: 'stena', d } : null;
+}
+function normalaTerenu(x, z, out) {
+  const e = 0.35;
+  return out.set(vyskaTerenu(x - e, z) - vyskaTerenu(x + e, z), 2 * e, vyskaTerenu(x, z - e) - vyskaTerenu(x, z + e)).normalize();
+}
+
+// jeden maly krok letu (rovnaka fyzika pre skutocny hod aj pre bodkovanu predpoved)
+function krokLetu(poz, rych, def, h, voVode) {
+  rych.y -= (voVode ? 7 : def.gravitacia) * h;
+  rych.multiplyScalar(Math.exp(-(voVode ? 3.2 : def.odpor) * h));
+  poz.addScaledVector(rych, h);
+}
+
+// ---------- ucinky ----------
+function ciastocky(p, n, farby, sila = 2.5, hore = 2.5, g = 12) {
+  for (let i = 0; i < n; i++) castice.vypust(p.x + R(0.12), p.y + 0.05, p.z + R(0.12), R(sila), Math.random() * hore, R(sila), farby[i % farby.length], 0.45 + Math.random() * 0.4, g);
+}
+function dopadNaZem(p, rychlost) {
+  const mokro = vyskaTerenu(p.x, p.z) < 1.6;
+  ciastocky(p, Math.min(22, 4 + rychlost), mokro ? [0xe8d49a, 0xd8bf80] : [0x8a6a44, 0x6a8a3a, 0x9a8a70], 1.4, 1 + rychlost * 0.09);
+  zvuky.dopad(Math.min(1, rychlost / 18));
+}
+function rozbi(v, text) {
+  if (v.typ === 'kokos') ciastocky(v.poz, 26, [0x6a4a2a, 0xf6f0e0, 0x8a6238], 3.2, 3.5);
+  else if (v.def.tvar === 'tyc') ciastocky(v.poz, 22, [0xd2c070, 0x8a6a3a, 0xcfb87c], 2.6, 3);
+  else ciastocky(v.poz, 18, [0x8f8c86, 0xb9b6ae, 0x6a6862], 3, 3);
+  zvuky.zlomenie();
+  if (v.slot && v.strelec === 'hrac' && text) S.oznam(text);
+  zmaz(v);
+}
+function poloz(v) {                                        // vec doleti a ostane lezat -> da sa zobrat
+  v.stav = 'lezi'; v.rych.set(0, 0, 0); v.vek = 0;
+  if (!v.slot) return zmaz(v);
+  const dno = vyskaTerenu(v.poz.x, v.poz.z) + (v.def.tvar === 'tyc' ? 0.05 : v.def.polomer * 0.8);
+  if (v.poz.y < dno || (v.voVode && v.poz.y > dno)) { v.poz.y = dno; v.g.position.copy(v.poz); }
+  if (v.def.tvar === 'tyc') {                              // ostep lahne na plocho
+    const smer = t1.copy(HROT).applyQuaternion(v.g.quaternion).setY(0);
+    if (smer.lengthSq() < 0.01) smer.set(1, 0, 0);
+    v.g.quaternion.setFromUnitVectors(HROT, smer.normalize());
+    v.g.position.copy(v.poz);
+  }
+}
+function zapichni(v, uzol) {
+  v.stav = 'pichnute'; v.rych.set(0, 0, 0); v.uzol = uzol ?? null; v.vek = 0; v.chveje = 0.45;
+  v.qZaklad = v.g.quaternion.clone();
+  v.g.position.copy(v.poz);
+  zvuky.zapichnutie(!!uzol);
+}
+// opotrebenie nastroja a nahodne zlomenie; vrati true ak sa vec rozbila
+function skusZlomit(v, nasobok = 1) {
+  const meno = PREDMETY[v.slot?.typ]?.meno;
+  if (v.slot?.trv !== undefined && v.def.opotrebenie) {
+    v.slot.trv -= v.def.opotrebenie;
+    if (v.slot.trv <= 0) { rozbi(v, `${meno} sa rozpadol od opotrebenia`); return true; }
+  }
+  if (v.bezpecne || Math.random() >= v.def.zlomi * nasobok) return false;
+  rozbi(v, v.def.opotrebenie ? `💥 ${meno} sa zlomil` : null);
+  return true;
+}
+
+function trafilZivy(v, text) {
+  posledny = { ...text, typ: v.typ, sila: +v.sila.toFixed(2), poz: v.poz.toArray().map(n => +n.toFixed(1)) };
+  v.zasiahol = true;
+}
+function odrazOdCiela(v) {                                 // po zasahu zivej veci: strati rychlost a spadne vedla
+  if (!v.zlomSkusene && skusZlomit(v, 0.7)) return;
+  v.zlomSkusene = true;
+  v.rych.set(-v.rych.x * 0.12 + R(1), 2, -v.rych.z * 0.12 + R(1));
+  v.toc.set(R(1), R(1), R(1)).normalize(); v.tocR = 9;
+}
+
+function skontroluj(v, predosly, smer, dlzka) {
+  const p = v.poz, def = v.def, rychlost = v.rych.length();
+  if (!v.zasiahol && v.strelec === 'hrac') {
+    const n = zasahNepriatela(p, def.polomer);
+    if (n) {
+      const l = Math.hypot(v.rych.x, v.rych.z) || 1, fx = v.rych.x / l, fz = v.rych.z / l, dmg = Math.round(v.dmg * 10) / 10;
+      const o = { dosah: 0.6, kuzel: -2, knock: 0.35 * def.hmotnost * (0.4 + v.sila), ...v.efekty };
+      (n.druh === 'bledy' ? udriBledych : udriNepriatela)(n.e.x - fx * 0.25, n.e.z - fz * 0.25, fx, fz, v.dmg, o);
+      cislo(n.e.x, p.y + 0.3, n.e.z, dmg, v.sila > 0.85);
+      ciastocky(p, 14, [0xffe9a0, 0xffffff, 0xff6a50], 3.5, 3.5);
+      bojStav.hitstop = Math.max(bojStav.hitstop, 0.04 + 0.06 * v.sila);
+      S.kam.zatras(0.015 + 0.03 * v.sila);
+      zvuky.zasah();
+      trafilZivy(v, { co: 'nepriatel', meno: n.e.def.meno ?? n.e.id ?? 'Bledý', dmg });
+      odrazOdCiela(v);
+      return;
+    }
+    if (zasiahniZviera?.(p.x, p.y, p.z, def.polomer + 0.1, v.dmg, v.efekty)) {
+      ciastocky(p, 12, [0xffe9a0, 0xffffff], 2.5, 3);
+      bojStav.hitstop = Math.max(bojStav.hitstop, 0.05);
+      S.kam.zatras(0.02);
+      zvuky.zasah();
+      trafilZivy(v, { co: 'zviera', dmg: Math.round(v.dmg * 10) / 10 });
+      odrazOdCiela(v);
+      return;
+    }
+  }
+  if (v.vek > 0.04) {
+    const u = zasahUzla(p, def.polomer);
+    if (u?.druh === 'plody' && v.plodyZ !== u.u) {
+      v.plodyZ = u.u;
+      const vynos = zhodPlody(u.u, v.rych.x / (rychlost || 1), v.rych.z / (rychlost || 1));
+      const stred = new V3();
+      plodVoSvete(u.u, stred);
+      let spolu = 0;
+      for (const [id, n] of vynos) for (let i = 0; i < n; i++, spolu++) {
+        if (STRELNE[id]) {                                  // kokos spadne ako skutocna vec
+          const c = vystrelProjektil({ typ: id, poz: t1.set(stred.x + R(0.35), stred.y - 0.25 - i * 0.12, stred.z + R(0.35)), smer: t2.set(R(1), 0.25, R(1)), sila: 0, strelec: 'strom' });
+          c.rych.set(R(1.1), 0.6, R(1.1)); c.bezpecne = true;
+        } else { const zvysok = pridaj(id, 1); if (!zvysok) S.oznam(`+1 ${PREDMETY[id].ikona} ${PREDMETY[id].meno}`); obnov(); }
+      }
+      ciastocky(stred, 16, [0x4f8a35, 0x7ab04a, 0x8a6238], 2.4, 2);
+      zvuky.uder('list');
+      if (spolu) { S.oznam('🥥 Plody padajú!'); trafilZivy(v, { co: 'plody', strom: u.u.typ, pocet: spolu }); v.zasiahol = false; }
+      v.rych.multiplyScalar(0.35);
+      return;
+    }
+    if (u?.druh === 'uzol') {
+      const material = u.u.zdroj?.material ?? 'kamen';
+      zatras(u.u, v.rych.x / (rychlost || 1), v.rych.z / (rychlost || 1));
+      zvuky.uder(material === 'list' ? 'list' : material);
+      ciastocky(p, 10, material === 'kamen' ? [0x9a978f, 0xd0ccc0] : [0x8a6240, 0xb08a5a], 2.2, 2);
+      posledny = { co: 'strom', strom: u.u.typ, typ: v.typ, poz: p.toArray().map(n => +n.toFixed(1)) };
+      hluk(p.x, p.z, 16, 'hod');
+      if (def.zapichne && material === 'drevo' && rychlost > 9) {
+        if (skusZlomit(v)) return;
+        zapichni(v, u.u);
+        return;
+      }
+      const bod = v.rych.x * u.nx + v.rych.z * u.nz;
+      if (bod < 0) { v.rych.x -= 2 * bod * u.nx; v.rych.z -= 2 * bod * u.nz; v.rych.multiplyScalar(def.odraz + 0.05); }
+      p.x = u.os.x + u.nx * (u.os.r + 0.02); p.z = u.os.z + u.nz * (u.os.r + 0.02);
+      if (material === 'kamen' && rychlost > 10 && !v.zlomSkusene) { v.zlomSkusene = true; skusZlomit(v, def.zapichne ? 2 : 1); }
+      return;
+    }
+    const s = zasahSteny(predosly, smer, dlzka);
+    if (s) {
+      p.copy(predosly).addScaledVector(smer, Math.max(0, s.d - 0.05));
+      zvuky.uder('drevo');
+      ciastocky(p, 10, [0x8a6240, 0x9a978f], 2, 2);
+      posledny = { co: 'stavba', typ: v.typ, poz: p.toArray().map(n => +n.toFixed(1)) };
+      v.rych.multiplyScalar(-0.18);
+      return;
+    }
+  }
+  const voda = vyskaVody(p.x, p.z, S.cas), zem = vyskaTerenu(p.x, p.z);
+  if (!v.voVode && p.y < voda && zem < voda - 0.2) {
+    v.voVode = true;
+    v.rych.multiplyScalar(def.tvar === 'tyc' ? 0.4 : 0.28);
+    zvuky.splach(Math.min(0.7, rychlost / 30));
+    for (let i = 0; i < 22; i++) castice.vypust(p.x + R(0.15), voda + 0.05, p.z + R(0.15), R(1.4), 1.5 + Math.random() * rychlost * 0.12, R(1.4), i % 3 ? 0xffffff : 0xbfeef4, 0.5 + Math.random() * 0.35, 12);
+    posledny = { co: 'voda', typ: v.typ, poz: p.toArray().map(n => +n.toFixed(1)) };
+  }
+  const dno = zem + (def.tvar === 'tyc' ? 0.02 : def.polomer * 0.8);
+  if (p.y > dno) { v.naZemi = false; return; }
+  p.y = dno;
+  const n = normalaTerenu(p.x, p.z, t3), vn = v.rych.dot(n);
+  if (!v.naZemi && vn < -2.5) {                             // poriadny dopad (nie kotulanie)
+    if (!v.voVode) dopadNaZem(p, rychlost);
+    hluk(p.x, p.z, 12, 'hod');
+    if (!v.zasiahol && !v.dopadol) posledny = { co: 'teren', typ: v.typ, poz: p.toArray().map(x => +x.toFixed(1)) };
+    const prvy = !v.dopadol;
+    v.dopadol = true;
+    if (def.tvar !== 'tyc') v.rych.multiplyScalar(prvy ? 0.55 : 0.8);     // dopad zoberie cast rychlosti
+    if (def.zapichne && !v.voVode && !v.zasiahol && prvy && vn < -3.5) {
+      if (skusZlomit(v)) return;
+      zapichni(v);
+      return;
+    }
+    if (prvy && !v.zlomSkusene && !v.voVode && rychlost > 9) { v.zlomSkusene = true; if (skusZlomit(v)) return; }
+  }
+  if (def.tvar === 'tyc') return poloz(v);
+  if (vn < 0) v.rych.addScaledVector(n, -vn * (vn < -2 ? 1 + def.odraz : 1));      // odraz alebo kotulanie po povrchu
+  v.naZemi = true;
+}
+
+function leti(v, dt) {
+  v.vek += dt;
+  const krokov = Math.min(14, Math.max(1, Math.ceil(v.rych.length() * dt / 0.18))), h = dt / krokov;
+  const predosly = new V3(), smer = new V3();
+  for (let i = 0; i < krokov && v.stav === 'leti'; i++) {
+    predosly.copy(v.poz);
+    krokLetu(v.poz, v.rych, v.def, h, v.voVode);
+    const dlzka = smer.subVectors(v.poz, predosly).length();
+    if (dlzka > 1e-5) smer.divideScalar(dlzka);
+    skontroluj(v, predosly, smer, dlzka);
+    if (v.stav === 'leti' && v.naZemi) {                    // trenie pri kotulani, po zastaveni lezi
+      v.rych.multiplyScalar(Math.exp(-h * 3.5));
+      if (v.rych.length() < 0.7 || v.vek > MAX_VEK) poloz(v);
+    }
+  }
+  if (v.stav === 'prec') return;
+  if (v.stav === 'leti' && (v.vek > MAX_VEK || v.poz.y < -60)) poloz(v);
+  if (v.stav === 'leti') {
+    if (v.def.tvar === 'tyc') {
+      if (!v.zasiahol && v.rych.lengthSq() > 1) v.g.quaternion.slerp(qt.setFromUnitVectors(HROT, t1.copy(v.rych).normalize()), 1 - Math.exp(-dt * 30));
+      else v.g.rotateOnWorldAxis(v.toc, dt * 4);
+    } else v.g.rotateOnWorldAxis(v.toc, dt * (v.naZemi ? v.rych.length() * 4 : v.tocR));
+  }
+  v.g.position.copy(v.poz);
+}
+
+// ---------- mierenie a hod ----------
+export const hadzatelne = (d = vybranyPredmet()) => (d?.hod && STRELNE[d.hod] ? STRELNE[d.hod] : null);
+export const mieriSa = () => !!mier;
+
+// zaciatok ruky, odkial vec vyleti
+function bodRuky(smerYaw, out) {
+  const h = S.hrac.poz, fx = -Math.sin(smerYaw), fz = -Math.cos(smerYaw);
+  return out.set(h.x - fz * 0.34 + fx * 0.35, h.y + 1.72, h.z + fx * 0.34 + fz * 0.35);
+}
+// smer hodu: najdi, na co ukazuje stred obrazovky, a mier z ruky tam (+ maly nadhod, nech je obluk prirodzeny)
+function smerMierenia(out, ruka) {
+  const C = S.kamera.position, F = S.kamera.getWorldDirection(new V3()), p = new V3();
+  const od = C.distanceTo(S.hrac.poz) + 0.6;
+  let ciel = 34;
+  for (let d = od; d < 34; d += 0.35) {
+    p.copy(C).addScaledVector(F, d);
+    if (p.y < Math.max(vyskaTerenu(p.x, p.z), vyskaVody(p.x, p.z, S.cas)) || zasahNepriatela(p, 0.05) || zasahUzla(p, 0.05)) { ciel = d; break; }
+  }
+  p.copy(C).addScaledVector(F, Math.max(ciel, od + 2));
+  out.subVectors(p, ruka).normalize();
+  out.y += 0.07;
+  return out.normalize();
+}
+
+// volat PRED pohybom hraca; povolene = hrac je na nohach, nic nestavia, nekuje, nema otvorene okno
+export function vstupStrely(dt, povolene) {
+  const h = S.hrac, def = povolene && !h.plava ? hadzatelne() : null;
+  oddych = Math.max(0, oddych - dt);
+  if (!def || !klavesy.has('Mys2')) mier = null;
+  else if (!mier && stlacene('Mys2')) mier = { nab: -1, def, smer: new V3(0, 0, -1) };
+  if (mier) {
+    mier.def = def;
+    if (mier.nab < 0) { if (stlacene('Mys0') && !oddych) { mier.nab = 0; zvuky.napriahHod(); } }
+    else if (klavesy.has('Mys0')) {
+      const pred = mier.nab;
+      mier.nab = Math.min(1, mier.nab + dt / def.nabijanie);
+      if (pred < 1 && mier.nab >= 1) zvuky.plnaSila();
+    } else {                                                // pustenie = hod
+      const i = vybranyIndex(), s = sloty[i], slot = { ...s, pocet: 1 };
+      cakajuci = { cas: 0.1, typ: def.id, sila: mier.nab, slot };
+      if (--s.pocet <= 0) sloty[i] = null;
+      mier.nab = -1; oddych = Math.max(0.55, def.nabijanie * 0.6);
+      h.hodit();
+      zvuky.hod(cakajuci.sila);
+      obnov();
+      if (!hadzatelne()) mier = null;
+    }
+  }
+  h.mierenie = mier ? { nab: Math.max(0, mier.nab), tyc: mier.def.tvar === 'tyc', smer: mier.smer } : null;
+}
+
+function ukazDrahu() {
+  const def = mier.def, nab = Math.max(0, mier.nab);
+  bodky.visible = kruh.visible = def.draha;
+  if (!def.draha) return;
+  const poz = bodRuky(S.kam.yaw, new V3());
+  const rych = mier.smer.clone().multiplyScalar(THREE.MathUtils.lerp(def.rychlost[0], def.rychlost[1], mier.nab < 0 ? 0.5 : nab));
+  const h = 1 / 90, odstup = 0.55, predosly = new V3(), usek = new V3();
+  let i = 0, presla = 0, koniec = false;
+  const beh = (S.cas * 1.6) % 1;                            // bodky "tecu" smerom k cielu
+  let dalsia = odstup * (0.6 + beh);
+  for (let k = 0; k < 360 && !koniec; k++) {
+    predosly.copy(poz);
+    krokLetu(poz, rych, def, h, false);
+    presla += predosly.distanceTo(poz);
+    const dlzka = usek.subVectors(poz, predosly).length();
+    const zem = vyskaTerenu(poz.x, poz.z), voda = vyskaVody(poz.x, poz.z, S.cas);
+    koniec = poz.y < Math.max(zem, voda) || (k > 3 && (!!zasahUzla(poz, def.polomer) || !!zasahNepriatela(poz, def.polomer))) || (k % 4 === 3 && !!zasahSteny(predosly, usek.divideScalar(dlzka || 1), dlzka));
+    if (presla > dalsia && i < BODOV) {
+      const m = Math.max(0.35, 1 - i / BODOV * 0.8);
+      bodky.setMatrixAt(i++, mt.makeScale(m, m, m).setPosition(poz));
+      dalsia += odstup;
+    }
+  }
+  bodky.count = i;
+  bodky.instanceMatrix.needsUpdate = true;
+  bodky.material.opacity = mier.nab < 0 ? 0.45 : 0.9;
+  bodky.material.color.set(nab >= 1 ? 0xffd24a : 0xfff6d8);
+  kruh.material.color.copy(bodky.material.color);
+  const nz = vyskaTerenu(poz.x, poz.z), naZemi = poz.y < nz + 0.3;
+  if (naZemi) { normalaTerenu(poz.x, poz.z, t1); kruh.position.set(poz.x, nz + 0.06, poz.z); kruh.quaternion.setFromUnitVectors(t2.set(0, 0, 1), t1); }
+  else { kruh.position.copy(poz); kruh.quaternion.copy(S.kamera.quaternion); }
+  kruh.visible = def.draha && koniec;
+}
+
+// volat kazdy snimok po kamere
+export function aktualizujStrely(dt, cas) {
+  S.cas = cas;
+  const h = S.hrac;
+  if (cakajuci && (cakajuci.cas -= dt) <= 0) {              // vec opusti ruku az v strede svihu
+    const ruka = bodRuky(S.kam.yaw, new V3()), smer = smerMierenia(new V3(), ruka);
+    vystrelProjektil({ typ: cakajuci.typ, poz: ruka, smer, sila: cakajuci.sila, slot: cakajuci.slot });
+    cakajuci = null;
+  }
+  kriz.style.display = mier ? 'block' : 'none';
+  if (mier) {
+    smerMierenia(mier.smer, bodRuky(S.kam.yaw, t1.set(0, 0, 0)).clone());
+    const nab = Math.max(0, mier.nab);
+    kriz.style.setProperty('--nab', nab.toFixed(3));
+    kriz.classList.toggle('nabija', mier.nab >= 0);
+    kriz.classList.toggle('plne', nab >= 1);
+    ukazDrahu();
+  } else bodky.visible = kruh.visible = false;
+
+  for (let i = veci.length - 1; i >= 0; i--) {
+    const v = veci[i];
+    if (!v) continue;
+    if (v.stav === 'leti') leti(v, dt);
+    else {
+      v.g.visible = Math.abs(v.poz.x - h.poz.x) < 150 && Math.abs(v.poz.z - h.poz.z) < 150;
+      if (v.chveje > 0) {                                    // zapichnuty ostep sa chvilu chveje
+        v.chveje -= dt;
+        v.g.quaternion.copy(v.qZaklad).multiply(qt.setFromAxisAngle(HORE, Math.sin(v.chveje * 70) * 0.09 * Math.max(0, v.chveje)));
+      }
+      // strom, v ktorom vec trci, spadol -> spadne aj ona; privysoko zapichnuta po chvili vypadne
+      if (v.stav === 'pichnute' && v.uzol) {
+        v.vek += dt;
+        if (v.uzol.zniceny || (v.vek > 3 && v.poz.y - v.uzol.y > 3)) {
+          const o = t1.copy(HROT).applyQuaternion(v.g.quaternion);
+          v.stav = 'leti'; v.vek = 0.05; v.zasiahol = true; v.zlomSkusene = true; v.uzol = null; v.naZemi = false;
+          v.poz.addScaledVector(o, -0.45);
+          v.rych.set(-o.x * 1.5, 0.5, -o.z * 1.5);
+          v.toc.set(o.z, 0, -o.x).normalize();
+        }
+      }
+    }
+  }
+  castice.aktualizuj(dt);
+}
+
+// ---------- zber (E) ----------
+// najblizsia lezaca / zapichnuta vec na dosah (hrac stoji alebo sa potapa)
+export function najdiLeziace(x, y, z) {
+  let naj = null, najD = 2.1;
+  for (const v of veci) {
+    if (v.stav === 'leti' || !v.slot) continue;
+    // pri ostepe sa da chytit hrot aj koniec rukovate
+    let d = Infinity;
+    for (const k of v.def.tvar === 'tyc' ? [0, 0.5, 1] : [0]) {
+      t1.copy(HROT).applyQuaternion(v.g.quaternion).multiplyScalar(-v.g.userData.dlzka * k).add(v.poz);
+      const dy = t1.y - y;
+      if (dy > -1.6 && dy < 3.2) d = Math.min(d, Math.hypot(t1.x - x, t1.z - z));
+    }
+    if (d < najD) { najD = d; naj = v; }
+  }
+  if (!naj) return null;
+  const P = PREDMETY[naj.slot.typ];
+  return { vec: naj, text: `${naj.stav === 'pichnute' ? 'vytiahnuť' : 'zdvihnúť'}: ${P.meno}` };
+}
+export function zoberLeziace({ vec }) {
+  const s = vec.slot, P = PREDMETY[s.typ];
+  if (s.trv !== undefined || P.kopa === 1) {                // nastroj si drzi svoju vydrz a kalenie
+    const i = sloty.findIndex(x => !x);
+    if (i < 0) { S.oznam('Batoh je plný'); return false; }
+    sloty[i] = { ...s, pocet: 1 };
+  } else if (pridaj(s.typ, 1)) { S.oznam('Batoh je plný'); return false; }
+  zmaz(vec);
+  obnov();
+  zvuky.zober();
+  S.oznam(`+1 ${P.ikona} ${P.meno}`);
+  return true;
+}
+
+// ---------- ulozenie (aby sa hodeny ostep po nacitani nestratil) ----------
+const zaokruhli = a => a.map(n => +n.toFixed(3));
+export const ulozStrely = () => veci.filter(v => v.slot).map(v => ({ t: v.typ, s: v.slot, p: zaokruhli(v.poz.toArray()), q: zaokruhli(v.g.quaternion.toArray()), z: v.stav === 'pichnute' ? 1 : 0 }))
+  .concat(cakajuci ? [{ t: cakajuci.typ, s: cakajuci.slot, p: zaokruhli(S.hrac.poz.toArray()), q: [0, 0, 0, 1], z: 0 }] : []);
+export function nacitajStrely(zoznam) {
+  for (const d of zoznam ?? []) {
+    if (!STRELNE[d.t] || !PREDMETY[d.s?.typ]) continue;
+    const v = vystrelProjektil({ typ: d.t, poz: new V3().fromArray(d.p), smer: HORE, sila: 0, slot: d.s });
+    v.rych.set(0, 0, 0); v.stav = d.z ? 'pichnute' : 'lezi';
+    v.g.quaternion.fromArray(d.q);
+  }
+}
+
+// ---------- ladenie: hra.strely() ----------
+export const stavStrely = () => ({
+  mierenie: mier ? { typ: mier.def.id, nabitie: +Math.max(0, mier.nab).toFixed(2) } : null,
+  leti: veci.filter(v => v.stav === 'leti').length,
+  lezia: veci.filter(v => v.stav !== 'leti').map(v => ({ typ: v.typ, stav: v.stav, poz: v.poz.toArray().map(n => +n.toFixed(1)), trv: v.slot?.trv })),
+  poslednyZasah: posledny,
+  zvierataNapojene: !!zasiahniZviera,
+});
