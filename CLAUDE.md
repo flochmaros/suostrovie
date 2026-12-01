@@ -13,7 +13,12 @@ Vlastná 3D hra v prehliadači (PC): **open world tropické súostrovie** – ne
 ## Šetrenie tokenov
 - Používaj open-source knižnice (Three.js z CDN, `three/addons`) namiesto písania vlastných.
 - Čítaj súbory cielene (Grep), nie celé, ak to nie je nutné.
-- Testuj cez konzolu prehliadača / text; screenshot len keď treba vidieť grafiku (zmenšený).
+- **Testovanie v hre – úsporne:**
+  - Logiku over textom: `javascript_tool` (`hra.sim(...)`, `hra.dielna()`, stav objektov), `read_console_messages` na chyby. Žiadny screenshot na overenie čísel, UI textu či chýb.
+  - Na načítanie **nečakaj screenshotmi** – čakaj v JS: `await new Promise(r=>{const t=setInterval(()=>{if(window.hra&&!document.getElementById('nacitanie')?.textContent){clearInterval(t);r()}},500)})`.
+  - Screenshot len pri **vizuálnej** zmene (model, shader, UI vzhľad), vždy `scale: 0.4`, výrez cez `zoom` namiesto celej obrazovky.
+  - **Najviac 3 screenshoty na úlohu.** Viac len keď niečo vizuálne opravuješ – a po oprave 1 kontrolný, nie sériu.
+  - Ak úlohu robí podriadená session, ona testuje; hlavná session už screenshoty neopakuje.
 - Jedna väčšia funkcia = jedna session.
 
 ## Technika
@@ -86,5 +91,5 @@ Vlastná 3D hra v prehliadači (PC): **open world tropické súostrovie** – ne
 - Výhradné suroviny ostrovov (bambus len na Šumivom háji, hlina na Hlinisku…) sú v `SUOSTROVIE.md` – nepridávať ich inam.
 
 ## Pracovný štýl (spätná väzba 19. 11. 2026)
-- Nezastavuj po malých úlohách – rob väčšie celky poriadne a sám ich vyskúšaj v hre (screenshot), kým to nevyzerá dobre.
+- Nezastavuj po malých úlohách – rob väčšie celky poriadne a sám ich vyskúšaj v hre (podľa pravidiel testovania v „Šetrenie tokenov“), kým to nevyzerá dobre.
 - Cieľ: imerzívne, trochu realistické, „satisfying“ (voda, kanoe, pocit z ovládania).
