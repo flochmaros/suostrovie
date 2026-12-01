@@ -5,7 +5,8 @@
 // Dlazdice sa generuju postupne (casovy limit na snimok), aby hra nezasekavala.
 // Suradnice: sever = -z (hore), vychod = +x (vpravo) -> na mape px = x, py = z.
 import { majaky } from './majak.js';
-import { vyskaTerenu, ostrovVBunke, ostrovPri, BUNKA, PASMA, polomerPasma, MENOVANE_OSTROVY } from './svet.js';
+import { vyskaTerenu, ostrovVBunke, ostrovPri, BUNKA, PASMA, polomerPasma, vzdialenostOdStartu, MENOVANE_OSTROVY } from './svet.js';
+import { zoznamUtesov } from './utesy.js';
 import * as THREE from 'three';
 import { znacky, TYPY, navi, ciel, kresliZnacku, menoOstrova, jePomenovany, pomenujOstrov, upravZnacku, dialogOtvoreny } from './znacky.js';
 import { HB, poleHmly, nieceOdkryte, jeOdkryte, jeNavstiveny, verzia } from './hmla.js';
@@ -34,7 +35,7 @@ mapaMenu.id = 'mapa-menu';
 
 // farby pasiem: [podfarbenie (priehladne), ciara] - tlmene atramenty
 const PAS_FARBY = [['rgba(47,127,120,.04)', '#2f7f78'], ['rgba(93,110,48,.10)', '#5d6e30'], ['rgba(168,82,42,.09)', '#a8522a'],
-  ['rgba(71,89,110,.12)', '#47596e'], ['rgba(109,85,133,.12)', '#6d5585']];
+  ['rgba(71,89,110,.16)', '#47596e'], ['rgba(109,85,133,.12)', '#6d5585']];
 const N_UHLOV = 120;
 // obrys hranice pasma i (polygon v suradniciach platna); X, Z prevadzaju metre na pixely
 function obrysPasma(c, i, X, Z, spat) {
@@ -107,6 +108,8 @@ const BIOM_FARBY = {
 const PLYTKA = hex(0xcbd0ad), STREDNA = hex(0x9db3a0), HLBOKA = hex(0x7a958c), SKALA = hex(0x9a8468);
 const PAPIER = hex(0xd9c291), ATRAMENT = hex(0x46290f);
 const OCEAN_CSS = '#7a958c';
+const BURKOVE_MORE = hex(0x647d8c);                       // more pasma 4 je na mape bridlicovomodre (jedna oblast po celom kruhu)
+const jeVBurkovom = (x, z) => { const d = vzdialenostOdStartu(x, z); return sstep(3720, 3880, d) * (1 - sstep(5320, 5480, d)); };
 
 function farba(h, b) {
   if (h < 0) {                                         // more: cim hlbsie, tym tmavsie
@@ -134,7 +137,7 @@ function novaDlazdica(bx, bz) {
   const p = o || MENOVANE_OSTROVY.find(m => m.x + m.ext > x0 && m.x - m.ext < x0 + BUNKA && m.z + m.ext > z0 && m.z - m.ext < z0 + BUNKA);
   const f = BIOM_FARBY[p?.biom] || BIOM_FARBY.palmovy;
   const d = { bx, bz, o, riadok: 0, hotova: false, vysky: new Float32Array((RES + 1) * (RES + 1)), platno: null,
-    b: { tr1: hex(f[0]), tr2: hex(f[1]), piesok: hex(f[2]), plaz: f[3] } };
+    b: { tr1: hex(f[0]), tr2: hex(f[1]), piesok: hex(o?.utes?.cierny === 1 ? 0x6d6560 : f[2]), plaz: f[3] } };
   // bunka bez ostrova = len dno -> staci hrubsia vzorka (kazdy 3. bod), zvysok sa dopocita
   d.krok = p ? 1 : 3;
   return d;
@@ -147,6 +150,10 @@ function dokonciDlazdicu(d) {
   for (let j = 0; j < RES; j++) for (let i = 0; i < RES; i++) {
     const h = v[j * W + i], dx = v[j * W + i + 1] - h, dz = v[(j + 1) * W + i] - h, spad = Math.hypot(dx, dz);
     let [r, g, b] = farba(h, d.b);
+    if (h < 0) {
+      const w = jeVBurkovom(d.bx * BUNKA + i * mpp, d.bz * BUNKA + j * mpp) * 0.6 * sstep(0, 4, -h);
+      if (w > 0) [r, g, b] = mix([r, g, b], BURKOVE_MORE, w);
+    }
     if (h > 0) {                                       // tienovanie svahov (svetlo zo severozapadu)
       const s = Math.max(0.68, Math.min(1.2, 1 - (dx + dz) / mpp * 0.42));
       r *= s; g *= s; b *= s;
@@ -160,7 +167,18 @@ function dokonciDlazdicu(d) {
     img.data[k + 2] = b + (ATRAMENT[2] - b) * a + zrno; img.data[k + 3] = 255;
   }
   c.putImageData(img, 0, 0);
+  kresliSkaly(c, d, mpp);
   d.platno = p; d.vysky = null; d.hotova = true;
+}
+
+// utesy (bodka s penou) a skalne stlpy ostrovcekov; 2 px presah za okraj, aby skala na hranici dlazdic nebola odrezana
+function kresliSkaly(c, d, mpp) {
+  const x0 = d.bx * BUNKA, z0 = d.bz * BUNKA;
+  const bodka = (x, z, r, farbaB) => { c.beginPath(); c.arc((x - x0) / mpp, (z - z0) / mpp, r, 0, 7); c.fillStyle = farbaB; c.fill(); };
+  const tu = zoznamUtesov().filter(u => u.x > x0 - 12 && u.x < x0 + BUNKA + 12 && u.z > z0 - 12 && u.z < z0 + BUNKA + 12);
+  for (const u of tu) bodka(u.x, u.z, 1.7, 'rgba(238,232,208,.5)');
+  for (const u of tu) bodka(u.x, u.z, u.vrch > 0.5 ? 1.05 : 0.75, 'rgba(62,44,30,.8)');
+  for (const s of d.o?.utes?.stlpy ?? []) bodka(d.o.x + s.x, d.o.z + s.z, Math.max(1.2, s.r / mpp), '#5a5450');
 }
 
 // vypocita dalsie riadky vysok dlazdice; vrati true, ak je hotova

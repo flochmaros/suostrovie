@@ -11,6 +11,7 @@ import { ZDROJE, hodVynos } from './obsah/zdroje.js';
 import { DRUHY, M } from './svet/modely.js';
 import { BUNKA, klucOstrova } from './svet.js';
 import * as POMOC from './ostrovy/pomoc.js';
+import { VIETOR_UTESOV } from './ostrovceky_utesy.js';
 
 const perlin = new ImprovedNoise();
 const V3 = THREE.Vector3;
@@ -65,6 +66,7 @@ const HUSTOTY = {
   savana:   { akacia: 0.12, strom: 0.05, mango: 0.05, ker: 0.3, bobule: 0.15, ibistek: 0.15, aloe: 0.2, ananas: 0.05, trava: 38, kvet: 1.2, hibiskus: 0.1, balvan: 0.1, kamienky: 0.4 },
   plytcina: { k: 1.6, palma: 0.5, ker: 0.2, trava: 3, kamienky: 0.6, trstina: 0.05 },
   ostrovcek: { k: 1.6, palma: 0.9, ker: 0.25, trava: 6, kvet: 0.15, kamienky: 0.6 },   // maly ostrovcek medzi rucnymi ostrovmi
+  utesovy:  { k: 1.6, palma: 0.75, ker: 0.4, trava: 14, kvet: 0.35, kamienky: 0.8, balvan: 0.12, aloe: 0.1, trstina: 0.06 },   // ostrovcek pasma 4
   ovocny:   { mango: 0.6, banan: 0.7, palma: 0.3, ananas: 0.6, bobule: 0.5, ker: 0.3, ibistek: 0.2, kvet: 0.5, trava: 14, taro: 0.1, papradie: 0.2, strom: 0.1, monstera: 0.2, hibiskus: 0.3 },
 };
 
@@ -102,6 +104,8 @@ function zobrazPlod(u) {
 }
 
 // ---------- rozmiestnenie na ostrove ----------
+const WIND_ROT = Math.atan2(-VIETOR_UTESOV.z, VIETOR_UTESOV.x);      // model palmy je ohnuty smerom +x
+const qVietor = new THREE.Quaternion(), osVetra = new V3(VIETOR_UTESOV.z, 0, -VIETOR_UTESOV.x).normalize();
 const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s3 = new V3(), p3 = new V3(), farba = new THREE.Color();
 
 // asi 40 % ostrovov je "bujnych" - vegetacia 2.5x hustejsia (nie sopky a plytciny)
@@ -112,7 +116,7 @@ export function nastavHustotu(n) { nasobokHustoty = n; }
 export function postavVegetaciu(o, skupina, r, h, zobrate) {
   // rucny ostrov: zony (zona(x,z,h) -> meno), hustota druhu = hustota v zone bodu; vzorkuje sa cely stvorec terenu
   const V = o.menovany ? o.vegetacia : null;
-  let B = HUSTOTY[o.biom] || HUSTOTY.palmovy, zonaBodu = null;
+  let B = HUSTOTY[o.utes ? 'utesovy' : o.biom] || HUSTOTY.palmovy, zonaBodu = null;
   if (V) {
     B = {};
     for (const z of Object.values(V.zony)) for (const d in z) B[d] = Math.max(B[d] || 0, z[d]);
@@ -135,7 +139,8 @@ export function postavVegetaciu(o, skupina, r, h, zobrate) {
   const obsad = (x, z) => obsadene.set(Math.floor(x / 2) + ',' + Math.floor(z / 2), [x, z]);
   const bod = () => {
     const x = o.x + (r() * 2 - 1) * rozsah, z = o.z + (r() * 2 - 1) * rozsah;
-    return { x, z, y: h(x, z) };
+    const vStlpe = o.utes?.stlpy.some(p => Math.hypot(x - o.x - p.x, z - o.z - p.z) < p.r * 1.35);   // nic nerastie vnutri skalneho stlpu
+    return { x, z, y: vStlpe ? -99 : h(x, z) };
   };
   const sklon = b => Math.abs(h(b.x + 1, b.z) - b.y) + Math.abs(h(b.x, b.z + 1) - b.y);
 
@@ -246,6 +251,10 @@ export function postavVegetaciu(o, skupina, r, h, zobrate) {
     if (druh === 'trava') trava.push({ im: zak, polozky });
     polozky.forEach((it, i) => {
       e.set(it.nx, it.rot, it.nz); q.setFromEuler(e);
+      if (o.utes && druh === 'palma') {                  // veterne palmy: ohnute vsetky jednym smerom
+        e.set(it.nx, WIND_ROT + (it.rot - Math.PI) * 0.12, it.nz);
+        q.setFromEuler(e).premultiply(qVietor.setFromAxisAngle(osVetra, 0.18 + (it.rot % 1) * 0.22));
+      }
       s3.setScalar(it.mierka);
       m4.compose(p3.set(it.x, it.y, it.z), q, s3);
       const t = (r() - 0.5) * it.odtien * 2, jas = 1 + (r() - 0.5) * it.odtien * 1.5;   // trochu zltsie/modrejsie + jas
