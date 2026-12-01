@@ -1,10 +1,11 @@
 // Strelba a hadzanie: mierenie (prave tlacidlo) -> nabijanie (lave) -> hod; let po obluku, zasahy, zapichnutie a zber.
 // API pre dalsie zbrane: vystrelProjektil({ typ, poz, smer, sila, dmg, efekty, strelec, slot }), typy su v obsah/strelne.js.
+// Strelne zbrane (prak, luk): predmet so `strelna` - strelivo berie z batohu, pustenie laveho = vystrel.
 // Kazdy snimok: vstupStrely() PRED pohybom hraca, aktualizujStrely() PO kamere.
 import * as THREE from 'three';
 import { STRELNE } from './obsah/strelne.js';
 import { PREDMETY } from './obsah/predmety.js';
-import { klavesy, stlacene } from './vstup.js';
+import { klavesy, stlacene, mys } from './vstup.js';
 import { vyskaTerenu, uzlyPri } from './svet.js';
 import { vyskaVody } from './ocean.js';
 import { vzdialenostKStavbe } from './stavba.js';
@@ -14,19 +15,21 @@ import { plodVoSvete, zhodPlody, zatras } from './vegetacia.js';
 import { zoznamNepriatelov, udriNepriatela } from './nepriatelia.js';
 import { bledi, udriBledych, hluk } from './bledi.js';
 import { stav as bojStav, cislo } from './boj.js';
-import { sloty, vybranyIndex, vybranyPredmet, pridaj, obnov } from './inventar.js';
+import { sloty, vybranyIndex, vybranyPredmet, pridaj, obnov, pocet, odober } from './inventar.js';
 import { vytvorCastice } from './castice.js';
 import { zvuky } from './zvuk.js';
 
 // zvierata na lov (zivocichy_lov.js) su samostatny balik: ked modul chyba, hra ide dalej bez nich
-let zasiahniZviera = null;
-import('./zivocichy_lov.js').then(m => { zasiahniZviera = m.zasiahniZviera ?? null; }).catch(() => {});
+let zasiahniZviera = null, zoznamZvierat = () => [];
+import('./zivocichy_lov.js').then(m => { zasiahniZviera = m.zasiahniZviera ?? null; zoznamZvierat = m.zoznamZvierat ?? zoznamZvierat; }).catch(() => {});
 
 const V3 = THREE.Vector3, HROT = new V3(-1, 0, 0), HORE = new V3(0, 1, 0);
 const MAX_VECI = 60, MAX_VEK = 25, BODOV = 36;
 const PADAJU = new Set(['palma', 'mango', 'banan']);       // z tychto stromov sa daju plody zhodit hodom do koruny
 const veci = [];                                           // projektily: stav 'leti' | 'lezi' | 'pichnute'
 let S = null;                                              // { scena, hrac, kamera, kam, oznam }
+const zvolene = {};                                        // druh zbrane -> hracom vybrane strelivo
+let plamene, svetlo, panel, panelText = '', plamenT = 0;
 let castice, bodky, kruh, kriz, mier = null, cakajuci = null, oddych = 0, posledny = null;
 
 const R = (a = 1) => (Math.random() - 0.5) * 2 * a;
@@ -43,6 +46,12 @@ export function initStrely(scena, sluzby) {
   kriz.id = 'zameriavac';
   kriz.innerHTML = '<i></i><b></b>';
   document.getElementById('hud').appendChild(kriz);
+  panel = document.createElement('div');                    // pocitadlo streliva pri zbrani v ruke
+  panel.id = 'municia';
+  document.getElementById('hud').appendChild(panel);
+  plamene = vytvorCastice(scena, { pocet: 220, velkost: 0.1 });
+  svetlo = new THREE.PointLight(0xff8a30, 0, 11, 1.8);      // jedno spolocne svetlo ohniveho sipu (stale v scene)
+  scena.add(svetlo);
 }
 
 // ---------- model ----------
@@ -86,7 +95,7 @@ export function vystrelProjektil({ typ, poz, smer, sila = 1, dmg, efekty, strele
     typ, def, strelec, sila: k, dmg: (dmg ?? def.dmg) * (0.45 + 0.55 * k), efekty: efekty ?? def.efekty,
     slot: slot !== undefined ? slot : def.predmet ? { typ: def.predmet, pocet: 1 } : null,
     poz: new V3().copy(poz), rych: new V3().copy(smer).normalize().multiplyScalar(rychlost),
-    stav: 'leti', vek: 0, voVode: false, zasiahol: false, naZemi: false, g: vytvorModel(def),
+    stav: 'leti', vek: 0, hori: def.ohen, voVode: false, zasiahol: false, naZemi: false, g: vytvorModel(def),
     toc: new V3(R(1), R(0.4), R(1)).normalize(), tocR: 6 + rychlost * 0.4,
   };
   v.g.position.copy(v.poz);
@@ -119,6 +128,14 @@ function zasahNepriatela(p, r) {
     if (p.y > y0 && p.y < y0 + 2.2 && Math.hypot(p.x - b.x, p.z - b.z) < b.def.polomer + 0.15 + r) return { druh: 'bledy', e: b, y: y0 };
   }
   return null;
+}
+function cielZviera(p, r) {                                 // len na mierenie (zasah robi zasiahniZviera)
+  for (const e of zoznamZvierat()) {
+    if (e.mrtve) continue;
+    const h = e.def.hit, m = e.mierka;
+    if (Math.hypot(p.x - e.x, p.y - e.g.position.y - h.y * m, p.z - e.z) < h.r * m + r) return true;
+  }
+  return false;
 }
 function zasahUzla(p, r) {
   for (const u of uzlyPri(p.x, p.z)) {
@@ -301,7 +318,7 @@ function skontroluj(v, predosly, smer, dlzka) {
     const prvy = !v.dopadol;
     v.dopadol = true;
     if (def.tvar !== 'tyc') v.rych.multiplyScalar(prvy ? 0.55 : 0.8);     // dopad zoberie cast rychlosti
-    if (def.zapichne && !v.voVode && !v.zasiahol && prvy && vn < -3.5) {
+    if (def.zapichne && !v.voVode && !v.zasiahol && prvy && vn < -def.zapichUhol) {
       if (skusZlomit(v)) return;
       zapichni(v);
       return;
@@ -342,6 +359,78 @@ function leti(v, dt) {
 // ---------- mierenie a hod ----------
 export const hadzatelne = (d = vybranyPredmet()) => (d?.hod && STRELNE[d.hod] ? STRELNE[d.hod] : null);
 export const mieriSa = () => !!mier;
+const strelnaVRuke = () => { const d = vybranyPredmet(); return d?.strelna ? d : null; };
+const maStrelivo = Z => Z.municia.filter(id => pocet(id) > 0);               // v poradi od najlepsieho
+const vybraneStrelivo = Z => { const m = maStrelivo(Z); return m.includes(zvolene[Z.druh]) ? zvolene[Z.druh] : m[0] ?? null; };
+const SIP_MODEL = { sip_kamenny: 'kamenny', sip_obsidianovy: 'obsidian', sip_ohnivy: 'ohnivy', kamen: 'kamen' };
+const rozptyl = (Z, nab, tras) => THREE.MathUtils.lerp(Z.rozptyl[0], Z.rozptyl[1], nab) + tras * 0.012;
+
+// text do spodnej napovedy (prazdny = v ruke nie je nic na hadzanie ani strielanie)
+export function napovedaStrelby() {
+  const z = strelnaVRuke();
+  if (z) return mier ? `<kbd>drž ľavé</kbd> natiahnuť · <kbd>pusť</kbd> vystreliť${maStrelivo(z.strelna).length > 1 ? ' · <kbd>Q</kbd>/<kbd>koliesko</kbd> iný šíp' : ''}` : '<kbd>pravé tlačidlo</kbd> mieriť';
+  if (hadzatelne()) return mier ? '<kbd>drž ľavé</kbd> nabiť · <kbd>pusť</kbd> hodiť' : '<kbd>pravé tlačidlo</kbd> mieriť a hádzať';
+  return '';
+}
+
+function prepniStrelivo(Z, smer) {
+  const m = maStrelivo(Z);
+  if (m.length < 2) return;
+  const i = m.indexOf(vybraneStrelivo(Z));
+  zvolene[Z.druh] = m[(i + smer + m.length) % m.length];
+  zvuky.drzanie(0.5);
+}
+
+// prak a luk: pravym mieris, lavym natahujes
+function vstupZbrane(dt, z) {
+  const Z = z.strelna, h = S.hrac;
+  if (mier && mier.zbran !== z) mier = null;
+  if (!klavesy.has('Mys2')) mier = null;
+  else if (!mier && stlacene('Mys2')) mier = { zbran: z, nab: -1, drzi: 0, tras: 0, ox: 0, oy: 0, smer: new V3(0, 0, -1) };
+  if (stlacene('KeyQ')) prepniStrelivo(Z, 1);
+  if (mier && mys.koliesko) { prepniStrelivo(Z, Math.sign(mys.koliesko)); mys.koliesko = 0; }    // pri miereni koliesko nezoomuje
+  const typ = vybraneStrelivo(Z);
+  if (!mier) return;
+  mier.def = STRELNE[Z.projektil[typ ?? Z.municia.at(-1)]];
+  if (mier.nab < 0) {
+    if (stlacene('Mys0') && !oddych) {
+      if (!typ) S.oznam(Z.druh === 'luk' ? 'Nemáš šípy – vyrob si ich z palice, kameňa a pierka' : 'Nemáš kamene');
+      else { mier.nab = 0; mier.drzi = 0; zvuky.tetivaNatah(); }
+    }
+  } else if (!typ) mier.nab = -1;
+  else if (klavesy.has('Mys0')) {
+    const pred = mier.nab;
+    mier.nab = Math.min(1, mier.nab + dt / Z.nabijanie);
+    if (mier.nab >= 1) mier.drzi += dt;
+    if (pred < 1 && mier.nab >= 1) zvuky.plnaSila();
+  } else {                                                  // pustenie = vystrel
+    if (mier.nab >= Z.minNab) {
+      cakajuci = { cas: 0, typ: Z.projektil[typ], sila: mier.nab, slot: { typ, pocet: 1 }, zbran: Z, chyba: rozptyl(Z, mier.nab, mier.tras), ox: mier.ox, oy: mier.oy };
+      oddych = Z.oddych;
+      h.vystrelZbranou();
+      zvuky[Z.druh === 'luk' ? 'tetiva' : 'guma'](mier.nab);
+      S.kam.zatras(0.006 + 0.008 * mier.nab);
+      odober(typ, 1);
+      obnov();
+    }
+    mier.nab = -1; mier.drzi = 0; mier.tras = 0;
+  }
+}
+
+function ukazPanel(z) {
+  let html = '';
+  if (z) {
+    const Z = z.strelna, typ = vybraneStrelivo(Z), mam = maStrelivo(Z);
+    html = mam.length
+      ? mam.map(id => `<span class="${id === typ ? 'vybrane' : ''}" title="${PREDMETY[id].meno}"><i>${PREDMETY[id].ikona}</i><b>${pocet(id)}</b></span>`).join('')
+        + `<small>${PREDMETY[typ].meno}${mam.length > 1 ? ' · <kbd>Q</kbd>' : ''}</small>`
+      : `<small class="prazdne">${Z.druh === 'luk' ? 'Nemáš šípy' : 'Nemáš kamene'}</small>`;
+  }
+  if (html === panelText) return;
+  panelText = html;
+  panel.innerHTML = html;
+  panel.style.display = html ? 'flex' : 'none';
+}
 
 // zaciatok ruky, odkial vec vyleti
 function bodRuky(smerYaw, out) {
@@ -349,24 +438,33 @@ function bodRuky(smerYaw, out) {
   return out.set(h.x - fz * 0.34 + fx * 0.35, h.y + 1.72, h.z + fx * 0.34 + fz * 0.35);
 }
 // smer hodu: najdi, na co ukazuje stred obrazovky, a mier z ruky tam (+ maly nadhod, nech je obluk prirodzeny)
-function smerMierenia(out, ruka) {
+function smerMierenia(out, ruka, strelivo = null) {
   const C = S.kamera.position, F = S.kamera.getWorldDirection(new V3()), p = new V3();
-  const od = C.distanceTo(S.hrac.poz) + 0.6;
-  let ciel = 34;
-  for (let d = od; d < 34; d += 0.35) {
+  const od = C.distanceTo(S.hrac.poz) + 0.6, max = strelivo ? 60 : 34, krok = strelivo ? 0.25 : 0.35;
+  let ciel = max;
+  for (let d = od; d < max; d += krok) {
     p.copy(C).addScaledVector(F, d);
-    if (p.y < Math.max(vyskaTerenu(p.x, p.z), vyskaVody(p.x, p.z, S.cas)) || zasahNepriatela(p, 0.05) || zasahUzla(p, 0.05)) { ciel = d; break; }
+    if (p.y < Math.max(vyskaTerenu(p.x, p.z), vyskaVody(p.x, p.z, S.cas)) || zasahNepriatela(p, 0.05) || cielZviera(p, 0.02) || zasahUzla(p, 0.05)) { ciel = d; break; }
   }
   p.copy(C).addScaledVector(F, Math.max(ciel, od + 2));
-  out.subVectors(p, ruka).normalize();
-  out.y += 0.07;
+  const vzd = out.subVectors(p, ruka).length();
+  out.normalize();
+  // hod ma prirodzeny nadhod; zbran vyrovna pad len pre plne natiahnutie (slabsia rana teda padne nizsie)
+  out.y += strelivo ? strelivo.gravitacia * vzd / (2 * strelivo.rychlost[1] ** 2) : 0.07;
   return out.normalize();
+}
+function zatrasSmer(smer, ox, oy) {                          // ox = do strany (rad), oy = hore (rad)
+  const prava = t2.crossVectors(smer, HORE).normalize();
+  return smer.applyAxisAngle(prava, oy).applyAxisAngle(HORE, ox);
 }
 
 // volat PRED pohybom hraca; povolene = hrac je na nohach, nic nestavia, nekuje, nema otvorene okno
 export function vstupStrely(dt, povolene) {
-  const h = S.hrac, def = povolene && !h.plava ? hadzatelne() : null;
+  const h = S.hrac, def = povolene && !h.plava ? hadzatelne() : null, z = povolene && !h.plava ? strelnaVRuke() : null;
   oddych = Math.max(0, oddych - dt);
+  ukazPanel(z);
+  if (z) { vstupZbrane(dt, z); h.mierenie = stavPostavy(); return; }
+  if (mier?.zbran) mier = null;
   if (!def || !klavesy.has('Mys2')) mier = null;
   else if (!mier && stlacene('Mys2')) mier = { nab: -1, def, smer: new V3(0, 0, -1) };
   if (mier) {
@@ -387,7 +485,17 @@ export function vstupStrely(dt, povolene) {
       if (!hadzatelne()) mier = null;
     }
   }
-  h.mierenie = mier ? { nab: Math.max(0, mier.nab), tyc: mier.def.tvar === 'tyc', smer: mier.smer } : null;
+  h.mierenie = stavPostavy();
+}
+// co ma robit postava (hrac.js): nab, smer; pri zbrani aj zalozene strelivo a trasenie ruky
+function stavPostavy() {
+  if (!mier) return null;
+  const m = { nab: Math.max(0, mier.nab), tyc: !mier.zbran && mier.def.tvar === 'tyc', smer: mier.smer };
+  if (mier.zbran) {
+    const typ = vybraneStrelivo(mier.zbran.strelna);
+    Object.assign(m, { zbran: mier.zbran.strelna.druh, sip: typ && oddych < 0.28 ? SIP_MODEL[typ] : null, tras: mier.tras });
+  }
+  return m;
 }
 
 function ukazDrahu() {
@@ -429,18 +537,40 @@ export function aktualizujStrely(dt, cas) {
   S.cas = cas;
   const h = S.hrac;
   if (cakajuci && (cakajuci.cas -= dt) <= 0) {              // vec opusti ruku az v strede svihu
-    const ruka = bodRuky(S.kam.yaw, new V3()), smer = smerMierenia(new V3(), ruka);
+    const ruka = bodRuky(S.kam.yaw, new V3()), Z = cakajuci.zbran, r = h.ruka;
+    if (Z && r?.userData.tah) {                              // vyleti priamo z luku / praku
+      r.updateWorldMatrix(true, true);
+      const b = r.userData.hrotSipu ? r.userData.hrotSipu(new V3()) : r.localToWorld(new V3(0, 0.205, -0.05));
+      if (b.distanceTo(h.poz) < 3) ruka.copy(b);
+    }
+    const smer = smerMierenia(new V3(), ruka, Z ? STRELNE[cakajuci.typ] : null);
+    if (Z) {                                                 // trasenie ruky + nepresnost slabo natiahnutej zbrane
+      const a = Math.random() * Math.PI * 2, o = Math.sqrt(Math.random()) * cakajuci.chyba;
+      zatrasSmer(smer, cakajuci.ox + Math.cos(a) * o, cakajuci.oy + Math.sin(a) * o);
+    }
     vystrelProjektil({ typ: cakajuci.typ, poz: ruka, smer, sila: cakajuci.sila, slot: cakajuci.slot });
     cakajuci = null;
   }
   kriz.style.display = mier ? 'block' : 'none';
+  kriz.classList.toggle('zbran', !!mier?.zbran);
   if (mier) {
-    smerMierenia(mier.smer, bodRuky(S.kam.yaw, t1.set(0, 0, 0)).clone());
     const nab = Math.max(0, mier.nab);
+    smerMierenia(mier.smer, bodRuky(S.kam.yaw, new V3()), mier.zbran ? mier.def : null);
+    if (mier.zbran) {                                        // po dlhom drzani sa ruka rozochveje, zameriavac ukazuje kam
+      const Z = mier.zbran.strelna;
+      mier.tras = THREE.MathUtils.clamp((mier.drzi - Z.unava) / 2.5, 0, 1);
+      const A = Z.trasenie * mier.tras;
+      mier.ox = (Math.sin(cas * 5.3) + Math.sin(cas * 13.1) * 0.3) * A;
+      mier.oy = (Math.sin(cas * 7.4 + 1) + Math.sin(cas * 17.3) * 0.25) * A * 0.8;
+      zatrasSmer(mier.smer, mier.ox, mier.oy);
+      const px = innerHeight / 2 / Math.tan(THREE.MathUtils.degToRad(S.kamera.fov / 2));
+      kriz.style.transform = `translate(${(-mier.ox * px).toFixed(1)}px, ${(-mier.oy * px).toFixed(1)}px)`;
+      kriz.style.setProperty('--r', (rozptyl(Z, nab, mier.tras) * px + 5).toFixed(1) + 'px');
+    } else kriz.style.transform = '';
     kriz.style.setProperty('--nab', nab.toFixed(3));
     kriz.classList.toggle('nabija', mier.nab >= 0);
     kriz.classList.toggle('plne', nab >= 1);
-    ukazDrahu();
+    if (mier.zbran) bodky.visible = kruh.visible = false; else ukazDrahu();
   } else bodky.visible = kruh.visible = false;
 
   for (let i = veci.length - 1; i >= 0; i--) {
@@ -466,7 +596,43 @@ export function aktualizujStrely(dt, cas) {
       }
     }
   }
+  horenie(dt, cas);
   castice.aktualizuj(dt);
+  plamene.aktualizuj(dt);
+}
+
+// ---------- ohnive sipy: plamene, svetlo, zhasnutie vo vode ----------
+const poz2 = new V3(), svetloPoz = new V3(), PLAMEN = [0xffd060, 0xff8a20, 0xff5a10, 0xffa830, 0x4a4440];
+function plamienok(p, n) {
+  for (let i = 0; i < n; i++) plamene.vypust(p.x + R(0.03), p.y + R(0.02), p.z + R(0.03), R(0.18), 0.25 + Math.random() * 0.55, R(0.18), PLAMEN[Math.floor(Math.random() * PLAMEN.length)], 0.18 + Math.random() * 0.28, -1.5);
+}
+function horenie(dt, cas) {
+  let svieti = false;
+  plamenT -= dt;
+  const teraz = plamenT <= 0;
+  if (teraz) plamenT = 0.035;
+  for (const v of veci) {
+    if (!(v.hori > 0)) continue;
+    v.hori -= dt;
+    poz2.copy(HROT).applyQuaternion(v.g.quaternion).multiplyScalar(v.stav === 'pichnute' ? -0.04 : 0.1).add(v.poz);
+    if (v.voVode || poz2.y < vyskaVody(poz2.x, poz2.z, cas)) {   // zhasne so zasycanim
+      v.hori = 0; v.efekty = {};
+      zvuky.faklaZhasne?.();
+      ciastocky(poz2, 6, [0xb8b8b8, 0x8a8a8a], 0.6, 1, -1);
+      continue;
+    }
+    if (teraz) plamienok(poz2, v.stav === 'leti' ? 3 : 2);
+    if (!svieti || v.stav === 'leti') { svetloPoz.copy(poz2); svieti = true; }
+  }
+  const r = S.hrac.ruka;
+  if (S.hrac.mierenie?.sip === 'ohnivy' && r?.userData.hrotSipu) {   // zalozeny ohnivy sip uz hori
+    r.updateWorldMatrix(true, true);
+    r.userData.hrotSipu(poz2);
+    if (teraz) plamienok(poz2, 2);
+    svetloPoz.copy(poz2); svieti = true;
+  }
+  if (svieti) svetlo.position.set(svetloPoz.x, svetloPoz.y + 0.12, svetloPoz.z);
+  svetlo.intensity = svieti ? 7 + Math.sin(cas * 31) * 1.4 + Math.sin(cas * 17) : 0;
 }
 
 // ---------- zber (E) ----------
@@ -510,14 +676,14 @@ export function nacitajStrely(zoznam) {
   for (const d of zoznam ?? []) {
     if (!STRELNE[d.t] || !PREDMETY[d.s?.typ]) continue;
     const v = vystrelProjektil({ typ: d.t, poz: new V3().fromArray(d.p), smer: HORE, sila: 0, slot: d.s });
-    v.rych.set(0, 0, 0); v.stav = d.z ? 'pichnute' : 'lezi';
+    v.rych.set(0, 0, 0); v.stav = d.z ? 'pichnute' : 'lezi'; v.hori = 0;
     v.g.quaternion.fromArray(d.q);
   }
 }
 
 // ---------- ladenie: hra.strely() ----------
 export const stavStrely = () => ({
-  mierenie: mier ? { typ: mier.def.id, nabitie: +Math.max(0, mier.nab).toFixed(2) } : null,
+  mierenie: mier ? { typ: mier.def.id, nabitie: +Math.max(0, mier.nab).toFixed(2), trasenie: +(mier.tras ?? 0).toFixed(2) } : null,
   leti: veci.filter(v => v.stav === 'leti').length,
   lezia: veci.filter(v => v.stav !== 'leti').map(v => ({ typ: v.typ, stav: v.stav, poz: v.poz.toArray().map(n => +n.toFixed(1)), trv: v.slot?.trv })),
   poslednyZasah: posledny,

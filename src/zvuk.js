@@ -269,6 +269,10 @@ export const zvuky = {
   hod: (sila = 1) => { burst(0.18 + 0.12 * sila, 'bandpass', 900 + 900 * sila, 0.12 + 0.14 * sila, 0.9); ton(260 + 240 * sila, 0.2, 0.035, 130); },
   dopad: (sila = 1) => { burst(0.14, 'lowpass', 520, 0.12 + 0.3 * sila); ton(105, 0.12, 0.08 + 0.2 * sila, 48); },
   zapichnutie: drevo => { burst(0.09, 'bandpass', drevo ? 1300 : 700, 0.4, 2.2); ton(drevo ? 190 : 120, 0.16, 0.3, 60); setTimeout(() => ton(drevo ? 240 : 170, 0.35, 0.07, drevo ? 210 : 150), 40); },
+  // luk a prak: skripanie napinanej tetivy / gumy, brnknutie pri vypusteni + svist sipu
+  tetivaNatah: () => { for (let i = 0; i < 6; i++) setTimeout(() => burst(0.035, 'bandpass', 520 + i * 90 + Math.random() * 120, 0.07, 6), i * 95 + Math.random() * 35); },
+  tetiva: (sila = 1) => { ton(150 + 70 * sila, 0.28, 0.12 + 0.14 * sila, 92); ton(310 + 150 * sila, 0.14, 0.05, 190); burst(0.05, 'bandpass', 1900, 0.18 + 0.1 * sila, 2); burst(0.28, 'bandpass', 2600 + 1200 * sila, 0.05 + 0.08 * sila, 0.8); },
+  guma: (sila = 1) => { ton(230, 0.1, 0.1 + 0.12 * sila, 85); burst(0.06, 'lowpass', 1500, 0.2 + 0.15 * sila); burst(0.2, 'bandpass', 2000, 0.04 + 0.05 * sila, 0.8); },
   zlomenie: () => { burst(0.09, 'highpass', 2200, 0.3, 1.5); burst(0.2, 'bandpass', 900, 0.22, 1.2); ton(320, 0.1, 0.14, 90); },
   // legendarne zbrane: razova vlna (dunenie), ohen (sycanie + praskot), voda (splach), svist vypadu, nabitie
   vlna: (sila = 1) => { burst(0.9 * sila, 'lowpass', 220, 0.55 * sila); ton(70, 0.6 * sila, 0.4 * sila, 28); burst(0.3, 'bandpass', 1400, 0.12 * sila, 0.6); },

@@ -438,7 +438,7 @@ function vytvorStopu(scena) {
       for (const s of hist) s.vek += dt;
       while (hist.length && hist[hist.length - 1].vek > ZIVOT) hist.pop();
       const ruka = hrac.ruka;
-      if (hrac.stopaAktivna && ruka) {
+      if (hrac.stopaAktivna && ruka?.geometry) {
         if (!ruka.geometry.boundingBox) ruka.geometry.computeBoundingBox();
         const bb = ruka.geometry.boundingBox, ym = (bb.min.y + bb.max.y) / 2, zm = (bb.min.z + bb.max.z) / 2;
         hrac.model.updateMatrixWorld(true);

@@ -1,0 +1,173 @@
+// Modely praku, luku a sipov (kodom, tlmene prirodne farby).
+// Zbran ma dve podoby: staticky model [geometria, material] (lezi na zemi, ikona) a "zivu" zbran pre ruku
+// (zivaZbran), ktorej sa pri natahovani ohyba luk / napina guma.
+// Suradnice zivej zbrane: pociatok = uchop (dlan), smer strelby = -z, hore = +y, tetiva sa taha k +z.
+import * as THREE from 'three';
+import { tvar, dokonci, lano, fbm, smooth, stylMat, naZem, ao } from './styl.js';
+import { tuba, krivka } from './modely_predmetov.js';
+
+const MAT = stylMat({ roughness: 0.78 });
+const MAT_TENKY = stylMat({ roughness: 0.8, side: THREE.DoubleSide });
+const C = hex => new THREE.Color(hex);
+
+// rurka po bodoch s farbou: zaklad s jemnymi fladrami
+const rurka = (body, rf, hex, radial = 7, n = 16) => {
+  const a = C(hex), tm = a.clone().multiplyScalar(0.62), sv = a.clone().lerp(C(0xe8d2a0), 0.3);
+  return tuba(krivka(body, n), rf, radial, (p, c) => {
+    const s = fbm(p.x * 70, p.y * 9, p.z * 70, 3);
+    c.copy(a).lerp(sv, smooth(0.5, 0.8, s) * 0.7).lerp(tm, smooth(0.45, 0.2, s) * 0.7);
+  });
+};
+const omotavka = (x, y, z, r, hex = 0x8a6a46) => lano(r, 0.0045, hex, 16).rotateX(Math.PI / 2).translate(x, y, z);
+
+// valec medzi dvoma bodmi (tetiva, guma) - mesh sa da kazdy snimok natiahnut
+const OS = new THREE.Vector3(0, 1, 0), vD = new THREE.Vector3();
+const valcek = (r, hex) => {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 5), new THREE.MeshStandardMaterial({ color: hex, roughness: 0.9 }));
+  m.frustumCulled = false;
+  return m;
+};
+const natiahniValcek = (m, a, b) => {
+  vD.subVectors(b, a);
+  const l = vD.length() || 1e-4;
+  m.position.addVectors(a, b).multiplyScalar(0.5);
+  m.scale.set(1, l, 1);
+  m.quaternion.setFromUnitVectors(OS, vD.divideScalar(l));
+};
+
+// ---------- sipy (os x, hrot na -x, dlzka asi 0.72 m) ----------
+const DRIEK = 0.62;
+function sipGeo(druh) {
+  const diely = [rurka([[0, 0, 0], [DRIEK * 0.5, 0, 0], [DRIEK, 0, 0]], () => 0.0085, 0xb09263, 6, 8)];
+  // hrot: hranaty listovity kamen / ciernofialovy obsidian
+  const obs = druh === 'obsidian';
+  const hrot = new THREE.OctahedronGeometry(1, 0).scale(obs ? 0.062 : 0.048, obs ? 0.024 : 0.022, 0.008).translate(obs ? -0.045 : -0.032, 0, 0);
+  const H = C(obs ? 0x2c2a36 : 0x8c8880), Hs = C(obs ? 0x8d86a8 : 0xc6c1b4);
+  diely.push(tvar(hrot, (v, c) => c.copy(H).lerp(Hs, smooth(-0.045, -0.095, v.x) * 0.8 + (fbm(v.x * 90, v.y * 90, v.z * 90, 2) - 0.5) * 0.5)));
+  for (let i = 0; i < 3; i++) diely.push(lano(0.011, 0.0032, 0x9a8258, 14).rotateY(Math.PI / 2).translate(0.004 + i * 0.008, 0, 0));
+  // letky: tri pierka okolo drieku
+  for (let k = 0; k < 3; k++) {
+    const s = new THREE.Shape();
+    s.moveTo(0, 0); s.lineTo(0.05, 0.036); s.lineTo(0.14, 0.03); s.lineTo(0.12, 0); s.closePath();
+    const f = new THREE.ShapeGeometry(s).translate(DRIEK - 0.17, 0.006, 0);
+    const z = C(obs ? 0x4c4a52 : 0x8a6038), sv = C(obs ? 0x9a96a0 : 0xd8bd8c);
+    diely.push(tvar(f, (v, c) => c.copy(z).lerp(sv, Math.sin(v.x * 160 - v.y * 120) > 0.2 ? 0.75 : 0.05)).rotateX(k * Math.PI * 2 / 3 + 0.3));
+  }
+  diely.push(lano(0.0105, 0.003, 0x5a3c22, 12).rotateY(Math.PI / 2).translate(DRIEK - 0.035, 0, 0));
+  if (druh === 'ohnivy') {                                  // handricka nasiaknuta zivicou a sirou za hrotom
+    const g = new THREE.SphereGeometry(1, 10, 8).scale(0.042, 0.022, 0.022).translate(0.04, 0, 0);
+    diely.push(tvar(g, (v, c) => {
+      const n = fbm(v.x * 120, v.y * 120, v.z * 120, 3);
+      c.set(0x4a3220).lerp(C(0xb88a2a), smooth(0.45, 0.75, n)).lerp(C(0x1e140c), smooth(0.42, 0.25, n));
+    }));
+    diely.push(lano(0.022, 0.003, 0x7a5a30, 12).rotateY(Math.PI / 2).translate(0.04, 0, 0));
+  }
+  return dokonci(...diely);
+}
+export function modelSip(druh) {
+  const g = sipGeo(druh).translate(-DRIEK / 2, 0.026, 0);
+  return [g, MAT_TENKY];
+}
+
+// ---------- luk: bambusove ramena, kozena rukovat, tetiva ----------
+const POL = 0.64;                                          // polovica vysky luku
+const rameno = s => {
+  const g = rurka([[0, 0.02 * s, 0], [0, 0.2 * s, -0.012], [0, 0.4 * s, 0.025], [0, 0.55 * s, 0.1], [0, POL * s, 0.135], [0, (POL + 0.035) * s, 0.12]],
+    u => 0.019 - 0.011 * u, 0xb7a160, 7, 22);
+  return dokonci(g, omotavka(0, 0.2 * s, -0.012, 0.0175, 0x6a4a2a), omotavka(0, 0.41 * s, 0.028, 0.0145, 0x6a4a2a), omotavka(0, 0.6 * s, 0.128, 0.0105, 0xcdb88c), omotavka(0, 0.615 * s, 0.132, 0.01, 0xcdb88c));
+};
+const rukovatLuku = () => dokonci(
+  rurka([[0, -0.1, 0.002], [0, 0, 0], [0, 0.1, 0.002]], () => 0.023, 0x5a3a24, 9, 6),
+  ...[-4, -3, -2, -1, 0, 1, 2, 3, 4].map(i => omotavka(0, i * 0.021, 0, 0.0235, i % 2 ? 0x7a5636 : 0x4a2e1c)),
+  omotavka(0, 0.105, 0.002, 0.022, 0xcdb88c), omotavka(0, -0.105, 0.002, 0.022, 0xcdb88c));
+
+export function modelLuk() {                               // staticky: lezi na zemi naplocho, dlzka pozdlz x
+  const tet = new THREE.CylinderGeometry(0.0035, 0.0035, POL * 2, 4).translate(0, 0, 0.135);
+  const g = dokonci(rameno(1), rameno(-1), rukovatLuku(), tvar(tet, (v, c) => c.set(0xe6dcc0)));
+  g.rotateZ(Math.PI / 2).rotateX(Math.PI / 2);
+  return [ao(naZem(g), 0.03, 0.3), MAT];
+}
+
+function zivyLuk() {
+  const g = new THREE.Group();
+  const ramena = [1, -1].map(s => {
+    const m = new THREE.Mesh(rameno(s), MAT);
+    m.castShadow = true; g.add(m);
+    return { m, s };
+  });
+  const ruk = new THREE.Mesh(rukovatLuku(), MAT);
+  ruk.castShadow = true; g.add(ruk);
+  const tetivy = [valcek(0.0032, 0xe8dfc4), valcek(0.0032, 0xe8dfc4)];
+  g.add(...tetivy);
+  const sip = new THREE.Group();                            // zalozeny sip (hrot na -z)
+  let sipDruh = null;
+  g.add(sip);
+  const stred = new THREE.Vector3(), konce = [new THREE.Vector3(), new THREE.Vector3()];
+  // k = 0..1 natiahnutie, druh = typ zalozeneho sipu ('kamenny' | 'obsidian' | 'ohnivy' | null)
+  g.userData.natiahni = (k, druh) => {
+    stred.set(0, 0, 0.135 + k * 0.34);
+    ramena.forEach(({ m, s }, i) => {
+      const uhol = k * 0.2;                                  // konce ramien sa ohnu k strelcovi
+      m.rotation.x = s * uhol;
+      konce[i].set(0, s * POL * 0.985, 0.132).applyAxisAngle(vD.set(1, 0, 0), s * uhol);
+      natiahniValcek(tetivy[i], konce[i], stred);
+    });
+    if (druh !== sipDruh) {
+      sipDruh = druh;
+      sip.clear();
+      if (druh) {
+        const m = new THREE.Mesh(sipGeo(druh).rotateY(-Math.PI / 2).translate(0, 0, -DRIEK), MAT_TENKY);   // koniec drieku v pociatku
+        m.castShadow = true; sip.add(m);
+      }
+    }
+    sip.position.set(0.026, 0.012, stred.z);
+  };
+  g.userData.sip = sip;
+  g.userData.tah = () => stred;                              // kde drzi prava ruka tetivu
+  g.userData.hrotSipu = out => g.localToWorld(out.set(0.026, 0.012, stred.z - DRIEK + 0.03));
+  g.userData.natiahni(0, null);
+  return g;
+}
+
+// ---------- prak: rozsochata palica, guma z pleteneho vlakna, listove lozko ----------
+const VIDLICA = s => [[0, 0.04, 0], [0.032 * s, 0.1, 0], [0.058 * s, 0.17, 0], [0.062 * s, 0.215, 0]];
+const prakDiely = () => [
+  rurka([[0, -0.13, 0.004], [0, -0.04, -0.004], [0, 0.045, 0]], u => 0.019 + 0.002 * u, 0x6e4c2e, 8, 10),
+  ...[-1, 1].map(s => rurka(VIDLICA(s), u => 0.0165 - 0.006 * u, 0x7a5634, 7, 12)),
+  ...[-1, 1].flatMap(s => [0, 1, 2].map(i => omotavka(0.061 * s, 0.19 + i * 0.008, 0, 0.0128, 0xcdb88c))),
+  ...[0, 1, 2, 3, 4, 5].map(i => omotavka(0, -0.085 + i * 0.016, -0.001, 0.021, i % 2 ? 0x59793c : 0x6c8a48)),     // list namotany na uchope
+];
+const lozko = () => {
+  const g = new THREE.SphereGeometry(0.036, 10, 8, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.55).scale(1.1, 0.8, 0.75);
+  return tvar(g, (v, c) => c.set(0x4f6e34).lerp(C(0x8aa458), smooth(0.4, 0.8, fbm(v.x * 90, v.y * 90, v.z * 90, 2))));
+};
+
+export function modelPrak() {
+  const guma = [-1, 1].map(s => tvar(new THREE.CylinderGeometry(0.0045, 0.0045, 0.1, 5).rotateZ(s * 0.65).translate(0.031 * s, 0.17, 0.004), (v, c) => c.set(0xcfb87c)));
+  const g = dokonci(...prakDiely(), ...guma, lozko().translate(0, 0.14, 0.006));
+  g.rotateZ(Math.PI / 2).rotateX(Math.PI / 2);
+  return [ao(naZem(g), 0.03, 0.3), MAT_TENKY];
+}
+
+function zivyPrak() {
+  const g = new THREE.Group();
+  const telo = new THREE.Mesh(dokonci(...prakDiely()), MAT);
+  telo.castShadow = true; g.add(telo);
+  const gumy = [valcek(0.0048, 0xcfb87c), valcek(0.0048, 0xcfb87c)];
+  const miska = new THREE.Mesh(dokonci(lozko()), MAT_TENKY);
+  const kamen = new THREE.Mesh(new THREE.IcosahedronGeometry(0.027, 0), new THREE.MeshStandardMaterial({ color: 0x8f8c86, roughness: 0.9, flatShading: true }));
+  g.add(...gumy, miska, kamen);
+  const stred = new THREE.Vector3(), a = new THREE.Vector3();
+  g.userData.natiahni = (k, druh) => {
+    stred.set(0, 0.205 - (1 - k) * 0.06, 0.03 + k * 0.32);
+    [-1, 1].forEach((s, i) => natiahniValcek(gumy[i], a.set(0.062 * s, 0.205, 0), stred));
+    miska.position.copy(stred);
+    kamen.position.copy(stred).z -= 0.012;
+    kamen.visible = !!druh;
+  };
+  g.userData.tah = () => stred;
+  g.userData.natiahni(0, null);
+  return g;
+}
+
+export const zivaZbran = druh => (druh === 'luk' ? zivyLuk() : zivyPrak());

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { vytvorGrafiku, FARBA_HMLY } from './grafika.js';
 import { zasahni, aktualizujBoj, initBoj, stav as bojStav } from './boj.js';
-import { initStrely, vstupStrely, aktualizujStrely, mieriSa, hadzatelne, najdiLeziace, zoberLeziace, ulozStrely, nacitajStrely, stavStrely, vystrelProjektil } from './strely.js';
+import { initStrely, vstupStrely, aktualizujStrely, mieriSa, napovedaStrelby, najdiLeziace, zoberLeziace, ulozStrely, nacitajStrely, stavStrely, vystrelProjektil } from './strely.js';
 import { initVstup, klavesy, mys, stlacene, stlac, spotrebuj, koniecSnimku } from './vstup.js';
 import { initSvet, aktualizujSvet, vyskaTerenu, ostrovPri, startovaciaPozicia, najblizsiPredmet, zober, zobrate, uzlyPri, BIOM_MENO, pasmo, PASMA, MENOVANE_OSTROVY } from './svet.js';
 import { vytvorOcean, vyskaVody, priliv, uNoc, stopaLode } from './ocean.js';
@@ -614,7 +614,7 @@ function aktualizuj(dt) {
     else if (more) napoveda = `<kbd>E</kbd> ${more.text}`;
     else if (kal) napoveda = kal.text;
     if (lezi) napoveda = `<kbd>E</kbd> ${lezi.text}`;
-    else if (!napoveda && !hrac.plava && hadzatelne()) napoveda = mieriSa() ? '<kbd>drž ľavé</kbd> nabiť · <kbd>pusť</kbd> hodiť' : '<kbd>pravé tlačidlo</kbd> mieriť a hádzať';
+    else if (!napoveda && !hrac.plava) napoveda = napovedaStrelby();
     if (obs?.akcia && stlacene('KeyE')) { obs.akcia(); vykresliInventar(); hrac.drz(vybranyPredmet()); zvuky.zober(); }
     if ((ulovok || zber || more) && stlacene('KeyE')) { if (ulovok) pocitaj('kraby'); zoberVsetko((ulovok || zber || more).akcia()); hrac.zdvihni(); }
     if (stojaca && stlacene('KeyE')) { if (zoberFaklu(stojaca)) { hrac.zdvihni(); zvuky.zober(); } else oznam('Batoh je plný'); }
