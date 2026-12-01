@@ -81,3 +81,24 @@ Zásada: **najprv mechanika so sivými kockami, až potom krása** (Blender). Ka
 | S5 Blender | loď, pevnosť, pirát, lepší kraken | S3, S4 |
 | S6 Ostrovy do detailu | vegetácia, vraky, perly, pamiatky | S2 |
 | S7 Príbeh | fľaše, úlohy, útek kapitána, posádka sa pridá | S3, S4 |
+
+### Pásmo 4 po celom kruhu – oblasti (spätná väzba 1. 12. 2026)
+Problém po S2: všetkých 8 ostrovov bolo na východe, zvyšok kruhu (obvod ~29 km) bol prázdny, ostrovy mali tmavú trávu, málo detailov a nudné tvary.
+Riešenie: kruh je rozdelený na **4 oblasti** podľa uhla od štartu (stred štartu 260, 260; uhol = `atan2(z − 260, x − 260)` v stupňoch, sever = −z):
+| Oblasť | Uhol | Obsah |
+|---|---|---|
+| **Východ – Pirátske vody** | −35° až 35° | dnešných 8 ostrovov (pevnosť, veža, jaskyňa, kotol = neskôr S3/S4; prístav, cintorín, perlová laguna, zubaté útesy = detail teraz) |
+| **Sever – Vtáčie útesy** | −145° až −35° | 4–5 nových ostrovov: vysoké útesy, kolónie vtákov, skalné stĺpy, hniezda |
+| **Juh – Zatopené ruiny** | 35° až 145° | 4–5 nových ostrovov: ruiny predkov napoly pod hladinou, pri odlive sa odkryjú, nadväzuje na Džungľu predkov |
+| **Západ – Opustené osady** | 145° až 215° | 4–5 nových ostrovov: opustená osada stroskotancov, veterné planiny, rybárske móla; stopy po starom moreplavcovi |
+
+**Nálada: „drsné, ale pekné“** – sviežo zelená tráva (nie tmavá), čierny sopečný aj biely piesok, sivomodré skaly, vysoké útesy s penou, veterné (ohnuté) palmy, tyrkysové lagúny. Stále tropické a farebné.
+**Kvalita (game ready):** porovnávať s `domov.js`, `sumivy_haj.js`, `zahrada.js`: zaujímavý tvar (zátoky, útesy, rokliny, stĺpy, pláže), husté zóny vegetácie, veci na zber, aspoň 1–2 miesta na objavenie na ostrov (zrúcanina, truhla, vrak, výhľad). Ostrovy pokojne veľké (`ext` 300–700 m).
+Celý ostrov musí ležať v pásme 4 (`pasmo(x, z) === 4`), neprekrývať iné ostrovy a nepoužívať výhradné suroviny iných ostrovov (`SUOSTROVIE.md`).
+| Session | Úloha |
+|---|---|
+| D1 | Východ: detail Prístavu stroskotancov, Cintorína lodí, Perlovej laguny, Zubatých útesov |
+| D2 | Sever – Vtáčie útesy (nové ostrovy) |
+| D3 | Juh – Zatopené ruiny (nové ostrovy) |
+| D4 | Západ – Opustené osady (nové ostrovy) |
+| D5 | More pásma 4: ostrovčeky v štýle útesov (stĺpy, čierny piesok), útesy a pena po celom kruhu, prechody medzi oblasťami |
