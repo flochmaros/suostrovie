@@ -1,0 +1,11 @@
+/* Panel diel pri kormidle (delo_lod.js): nabijanie oboch bokov, pocet guli, hlaska o zasahu. */
+#delo-panel { position: absolute; left: 50%; top: 64px; transform: translateX(-50%); display: flex; align-items: flex-start; gap: 14px; pointer-events: none; }
+#delo-panel[hidden] { display: none; }
+#delo-panel .bok { width: 150px; padding: 6px 10px 8px; border-radius: 10px; background: rgba(8, 38, 48, 0.55); color: #cfeff2; font-weight: 700; font-size: 13px; text-align: center; opacity: 0.6; border: 2px solid transparent; transition: opacity 0.15s, border-color 0.15s, transform 0.15s; }
+#delo-panel .bok.akt { opacity: 1; border-color: #ffd98a; transform: translateY(3px); }
+#delo-panel .bok i { display: block; height: 7px; margin-top: 5px; border-radius: 4px; background: rgba(0, 0, 0, 0.45); overflow: hidden; }
+#delo-panel .bok b { display: block; height: 100%; background: #c9822f; }
+#delo-panel .bok.nabite b { background: #ffd98a; box-shadow: 0 0 8px #ffd98a; }
+#delo-panel .stred { display: flex; flex-direction: column; align-items: center; min-width: 120px; color: #fff; font-weight: 800; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8); }
+#delo-panel .gule { font-size: 15px; }
+#delo-panel .zasah { font-size: 20px; color: #ffcf5a; min-height: 26px; white-space: nowrap; }

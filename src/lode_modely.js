@@ -3,6 +3,7 @@
 // Kazda funkcia vrati { objekty, plachta, padlo, K, S } rovnako ako postavModel v kanoe.js. z < 0 = predok lode.
 import * as THREE from 'three';
 import { DRUHY, trup, spoj, vazby, padloModel, plachtaModel, texturaTrupu } from './kanoe.js';
+import { postavPirata } from './lod_piratska.js';
 
 const M = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, ...extra });
 const box = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); return m; };
@@ -138,7 +139,7 @@ function katamaran(S) {
   return { objekty: o, plachta, padlo: null, K, S };
 }
 
-const STAVBY = { pretekove, barza, katamaran };
+const STAVBY = { pretekove, barza, katamaran, piratska: postavPirata };
 export function postavDruh(druh) {
   const b = STAVBY[druh](DRUHY[druh].stat);
   b.objekty.forEach(m => m.traverse(c => { if (c.isMesh) c.castShadow = true; }));

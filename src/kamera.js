@@ -19,11 +19,11 @@ export function vytvorKameru(kamera) {
   k.zatras = sila => { k.otras = Math.max(k.otras, sila); };
   const p = new THREE.Vector3();
 
-  k.aktualizuj = (dt, t, cielPoz, { vKanoe = false, smerKanoe = 0, rychlost = 0, podVodu = false, extra = 0 } = {}) => {
+  k.aktualizuj = (dt, t, cielPoz, { vKanoe = false, smerKanoe = 0, rychlost = 0, podVodu = false, extra = 0, volna = false, priblizenie = 0 } = {}) => {
     k.yaw -= mys.dx * CITLIVOST * nastavenia.citlivost;
     k.pitch = THREE.MathUtils.clamp(k.pitch + mys.dy * CITLIVOST * nastavenia.citlivost, -0.6, 1.35);
     k.vzdialenost = THREE.MathUtils.clamp(k.vzdialenost + mys.koliesko * 1.0, 2.5, 25);
-    if (vKanoe && performance.now() - mys.posledny > 1200) k.yaw = tlmUhol(k.yaw, smerKanoe, 2.2, dt);
+    if (vKanoe && !volna && performance.now() - mys.posledny > 1200) k.yaw = tlmUhol(k.yaw, smerKanoe, 2.2, dt);
 
     if (k.prvy) { k.ciel.copy(cielPoz); k.prvy = false; }
     k.ciel.x = tlm(k.ciel.x, cielPoz.x, 25, dt);
@@ -61,7 +61,7 @@ export function vytvorKameru(kamera) {
       kamera.rotation.y += (Math.random() - 0.5) * k.otras;
       k.otras *= Math.exp(-dt * 14);
     }
-    const fov = 70 + Math.min(rychlost, 16) * 0.9;
+    const fov = (70 + Math.min(rychlost, 16) * 0.9) * (1 - 0.2 * priblizenie);   // pri mierení z diel mierne priblizenie
     if (Math.abs(kamera.fov - fov) > 0.05) { kamera.fov = tlm(kamera.fov, fov, 3, dt); kamera.updateProjectionMatrix(); }
   };
   return k;

@@ -175,24 +175,55 @@ function nota(f, t0) {
   g.connect(bHudba); g.connect(ozvena);
 }
 
-function burst(trvanie, typ, f, hlasitost, q = 1) {
+function burst(trvanie, typ, f, hlasitost, q = 1, ciel = bEfekty) {
   if (!ctx) return;
   const s = ctx.createBufferSource(); s.buffer = sum;
   const g = ctx.createGain(), n = ctx.currentTime;
   g.gain.setValueAtTime(hlasitost, n);
   g.gain.exponentialRampToValueAtTime(0.001, n + trvanie);
-  s.connect(filter(typ, f, q)).connect(g).connect(bEfekty);
+  s.connect(filter(typ, f, q)).connect(g).connect(ciel);
   s.start(n, Math.random() * 1.5, trvanie + 0.05);
 }
-function ton(f, trvanie, hlasitost, f2 = f) {
+function ton(f, trvanie, hlasitost, f2 = f, ciel = bEfekty) {
   if (!ctx) return;
   const o = ctx.createOscillator(), g = ctx.createGain(), n = ctx.currentTime;
   o.frequency.setValueAtTime(f, n); o.frequency.exponentialRampToValueAtTime(f2, n + trvanie);
   g.gain.setValueAtTime(hlasitost, n); g.gain.exponentialRampToValueAtTime(0.001, n + trvanie);
-  o.connect(g).connect(bEfekty); o.start(n); o.stop(n + trvanie + 0.05);
+  o.connect(g).connect(ciel); o.start(n); o.stop(n + trvanie + 0.05);
+}
+
+// dela: salva je viac hlasnych zvukov naraz, preto idu cez kompresor (nepraska to, len "buchne")
+let bDela = null;
+function delaZbernica() {
+  if (!ctx) return null;
+  if (!bDela) {
+    bDela = ctx.createDynamicsCompressor();
+    bDela.threshold.value = -14; bDela.ratio.value = 6; bDela.attack.value = 0.004; bDela.release.value = 0.25;
+    bDela.connect(bEfekty);
+  }
+  return bDela;
 }
 
 export const zvuky = {
+  // vystrel z dela; h = hlasitost, d = vzdialenost od kamery (daleky vystrel nema ostre prasknutie)
+  delo: (h = 1, d = 0) => {
+    const z = delaZbernica(); if (!z) return;
+    const p = 0.9 + Math.random() * 0.2;
+    if (d < 120) burst(0.07, 'highpass', 1400 * p, 0.55 * h * (1 - d / 120), 1, z);   // prasknutie
+    ton(135 * p, 0.55, 0.85 * h, 30, z); ton(62 * p, 0.9, 0.5 * h, 24, z);           // uder do brucha
+    burst(0.75, 'lowpass', 620 * p, 0.95 * h, 0.8, z);                                // rachot
+    burst(0.35, 'bandpass', 210 * p, 0.5 * h, 1.2, z);
+    setTimeout(() => burst(1.7, 'lowpass', 230, 0.22 * h, 1, z), 260 + Math.random() * 120);   // ozvena nad morom
+  },
+  gulaVoda: (h = 1) => { burst(0.75, 'lowpass', 950, 0.5 * h); ton(110, 0.25, 0.25 * h, 45); setTimeout(() => { burst(0.9, 'bandpass', 2600, 0.12 * h, 0.5); burst(0.5, 'lowpass', 1500, 0.16 * h); }, 220); },
+  gulaZem: (h = 1) => { burst(0.5, 'lowpass', 420, 0.65 * h); ton(85, 0.4, 0.4 * h, 35); burst(0.3, 'bandpass', 1900, 0.1 * h, 0.8); },
+  gulaZasah: (h = 1) => {
+    const z = delaZbernica(); if (!z) return;
+    burst(0.18, 'bandpass', 1100, 0.9 * h, 1.4, z); ton(95, 0.45, 0.7 * h, 32, z); burst(0.6, 'lowpass', 500, 0.7 * h, 1, z);
+    for (let i = 0; i < 7; i++) setTimeout(() => burst(0.05 + Math.random() * 0.08, 'bandpass', 700 + Math.random() * 2600, (0.3 - i * 0.03) * h, 3, z), 30 + i * 45 + Math.random() * 40);   // praskajuce dosky
+  },
+  deloNabite: () => { burst(0.09, 'bandpass', 900, 0.14, 3); ton(240, 0.1, 0.09, 150); setTimeout(() => { burst(0.06, 'bandpass', 2600, 0.12, 4); ton(520, 0.12, 0.06, 430); }, 130); },
+  cvak: () => burst(0.04, 'bandpass', 1800, 0.15, 4),
   splach: (sila = 1) => { burst(0.5, 'lowpass', 1200, 0.3 * sila); burst(0.25, 'bandpass', 2500, 0.08 * sila); },
   padlo: () => burst(0.3, 'bandpass', 700 + Math.random() * 200, 0.12, 0.7),
   krok: piesok => burst(0.07, 'bandpass', piesok ? 2600 : 1300, 0.04, 1.2),
