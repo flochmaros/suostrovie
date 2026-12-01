@@ -230,9 +230,10 @@ function skontroluj(v, predosly, smer, dlzka) {
     const n = zasahNepriatela(p, def.polomer);
     if (n) {
       const l = Math.hypot(v.rych.x, v.rych.z) || 1, fx = v.rych.x / l, fz = v.rych.z / l, dmg = Math.round(v.dmg * 10) / 10;
-      const o = { dosah: 0.6, kuzel: -2, knock: 0.35 * def.hmotnost * (0.4 + v.sila), ...v.efekty };
+      const o = { dosah: 0.6, kuzel: -2, knock: 0.35 * def.hmotnost * (0.4 + v.sila), ...v.efekty,
+        strela: { poz: p.clone(), rych: v.rych.clone() } };   // podla tohto nepriatelia.js zisti zasah slabeho miesta bossa
       (n.druh === 'bledy' ? udriBledych : udriNepriatela)(n.e.x - fx * 0.25, n.e.z - fz * 0.25, fx, fz, v.dmg, o);
-      cislo(n.e.x, p.y + 0.3, n.e.z, dmg, v.sila > 0.85);
+      cislo(n.e.x, p.y + 0.3, n.e.z, Math.round(dmg * (o.slabe || 1) * 10) / 10, v.sila > 0.85 || !!o.slabe);
       ciastocky(p, 14, [0xffe9a0, 0xffffff, 0xff6a50], 3.5, 3.5);
       bojStav.hitstop = Math.max(bojStav.hitstop, 0.04 + 0.06 * v.sila);
       S.kam.zatras(0.015 + 0.03 * v.sila);
