@@ -298,7 +298,7 @@ export function aktualizujMajak(dt, t, { hrac, tma = 0, pesi = true }) {
       if (b && b.mrtvy) { m.porazeny = true; }
       else if (b && (d > 140 || !zivy)) { odstranNepriatela(b); m.boss = b = null; }     // hrac zomrel / odisiel -> strazca sa vylieci (spawne sa znova)
       if (!b && !m.porazeny && !m.def.strazcaV && zivy && pesi && d < 55 && NEPRIATELIA[m.def.strazca]) {
-        const [sx, sz] = NEPRIATELIA[m.def.strazca].voda ? (m.bodVoda ||= vodnyBod(m.x, m.z)) : suchyBod(m.x, m.z, m.smer, 11);
+        const [sx, sz] = NEPRIATELIA[m.def.strazca].voda ? (m.bodVoda ||= m.ostrov.strazcaBod ? [m.ostrov.x + m.ostrov.strazcaBod[0], m.ostrov.z + m.ostrov.strazcaBod[1]] : vodnyBod(m.x, m.z)) : suchyBod(m.x, m.z, m.smer, 11);
         m.boss = spawnNepriatela(m.def.strazca, sx, sz);
       }
       if (m.boss && !m.boss.mrtvy && (d < 60 || (m.def.strazcaV && Math.hypot(hx - m.boss.x, hz - m.boss.z) < 55))) bossNaOko = m.boss;

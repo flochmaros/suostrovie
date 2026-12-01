@@ -1,4 +1,4 @@
-// Rucne navrhnute ostrovy (pasma 1-3). Navrh a pribeh: SUOSTROVIE.md. Ramec (teren, vegetacia, predmety): svet.js + vegetacia.js.
+// Rucne navrhnute ostrovy (pasma 1-4). Navrh a pribeh: SUOSTROVIE.md. Ramec (teren, vegetacia, predmety): svet.js + vegetacia.js.
 // Tu je len POLOHA kazdeho ostrova (stred vo svete) - tvar a obsah su v samostatnom subore src/ostrovy/<id>.js.
 //
 // ===== API suboru ostrova (export default { ... }) =====
@@ -33,6 +33,7 @@
 // P = pomocne funkcie z pomoc.js: noise, fbm, ridge, smooth, clamp, lerp, hmax, hmin, dist, distUsecka, rng, profil, zem, elipsa
 //   teleport?   [x, z]                         kam skoci hra.naOstrov(id)
 //   (kolizie mozu mat 4. prvok { lenLode: true } = brani len lodiam, { yMax } = len ked je hrac nizsie)
+//   strazcaBod? [x, z]                         kde sa vynori strazca majaka (vo vode); inak najblizsia voda pri majaku
 //     (+ v pamiatky: THREE, vyska, mat(farba, {..}) -> MeshStandardMaterial)
 import domov from './domov.js';
 import strazna_skala from './strazna_skala.js';
@@ -45,8 +46,16 @@ import sirne_pramene from './sirne_pramene.js';
 import krokodili_mociar from './krokodili_mociar.js';
 import dzungla_predkov from './dzungla_predkov.js';
 import ticha_zatoka, { STRED as ZATOKA } from './ticha_zatoka.js';
+import pristav_stroskotancov from './pristav_stroskotancov.js';
+import cierny_zub from './cierny_zub.js';
+import krakenov_kotol from './krakenov_kotol.js';
+import zubate_utesy from './zubate_utesy.js';
+import cintorin_lodi from './cintorin_lodi.js';
+import perlova_laguna from './perlova_laguna.js';
+import strazna_veza from './strazna_veza.js';
+import paseracka_jaskyna from './paseracka_jaskyna.js';
 
-// [id, modul, stred x, stred z] - stred startu je (260, 260); pasmo 1 do ~1050 m, pasmo 2 (mociare) 1200-2400 m, pasmo 3 (sopky) 2400-3800 m od startu (+-12 % sum hranice)
+// [id, modul, stred x, stred z] - stred startu je (260, 260); pasmo 1 do ~1050 m, pasmo 2 (mociare) 1200-2400 m, pasmo 3 (sopky) 2400-3800 m, pasmo 4 (utesy) 3800-5400 m od startu (+-12 % sum hranice)
 export const OSTROVY = [
   ['domov', domov, 260, 260],
   ['sumivy_haj', sumivy_haj, 830, -180],
@@ -59,8 +68,19 @@ export const OSTROVY = [
   ['krokodili_mociar', krokodili_mociar, -1480, 640],
   ['dzungla_predkov', dzungla_predkov, 560, -1500],
   ['ticha_zatoka', ticha_zatoka, ...ZATOKA],
+  // pasmo 4 - Burkove utesy (3800-5400 m), schema v SUOSTROVIE.md; stvorce (stred +- ext) sa nesmu prekryvat
+  ['pristav_stroskotancov', pristav_stroskotancov, 4420, 330],
+  ['cierny_zub', cierny_zub, 5280, -780],
+  ['krakenov_kotol', krakenov_kotol, 5450, 800],
+  ['zubate_utesy', zubate_utesy, 4940, 0],
+  ['cintorin_lodi', cintorin_lodi, 4520, 1150],
+  ['perlova_laguna', perlova_laguna, 4300, -1150],
+  ['strazna_veza', strazna_veza, 4560, -470],
+  ['paseracka_jaskyna', paseracka_jaskyna, 5300, -1480],
 ].map(([id, def, x, z]) => ({ id, def, x, z }));
 // maximalne ext (m) pre kazdy ostrov - aby sa neprekryvali (subor ostrova musi mat ext <= tomuto)
 export const MAX_EXT = { domov: 240, sumivy_haj: 250, zahrada: 310, hlinisko: 220, strazna_skala: 190, perlovy_atol: 290,
   ohniva_hora: 390, sirne_pramene: 250, krokodili_mociar: 420, dzungla_predkov: 400,
-  ticha_zatoka: 300 };
+  ticha_zatoka: 300,
+  pristav_stroskotancov: 260, cierny_zub: 520, krakenov_kotol: 540, zubate_utesy: 260,
+  cintorin_lodi: 370, perlova_laguna: 300, strazna_veza: 170, paseracka_jaskyna: 175 };

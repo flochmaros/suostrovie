@@ -75,7 +75,7 @@ Zásada: **najprv mechanika so sivými kockami, až potom krása** (Blender). Ka
 | Session | Čo | Čaká na |
 |---|---|---|
 | S1 Loď a delá | pirátska loď (jednoduchý model), plavba v búrke, mierenie, streľba, „satisfying“ zásah | – |
-| S2 Mapa pásma 4 | 8 ostrovov ako hrubé tvary, útesy trhajú trup, ostrovčeky | – |
+| S2 Mapa pásma 4 ✅ | 8 ostrovov ako hrubé tvary, útesy trhajú trup, ostrovčeky | – |
 | S3 Kraken súboj | kotol, chápadlá na loď, 2 fázy, delá, vyplavenie | S1, S2 |
 | S4 Pevnosť a piráti | pirát-nepriateľ, stráže, poplach, jaskyňa, krádež lode, hliadkové člny | S1, S2 |
 | S5 Blender | loď, pevnosť, pirát, lepší kraken | S3, S4 |

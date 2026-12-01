@@ -12,6 +12,7 @@ import { maEfekt } from './preziti.js';
 import { vyskaTerenu, uzlyPri, pasmoPlynule } from './svet.js';
 import { vyskaVody, stopaLode, porucha, lodeMasky } from './ocean.js';
 import { postavDruh } from './lode_modely.js';
+import { narazUtesu } from './utesy.js';
 
 const tlm = THREE.MathUtils.damp;
 const UP = new THREE.Vector3(0, 1, 0);
@@ -530,6 +531,9 @@ export function vytvorKanoe(scena, x, z, { pena, zvuky }, druh = 'kanoe') {
         const dx = cx - u.x, dz = cz - u.z, d = Math.hypot(dx, dz), min = u.rKolizia + r;
         if (d < min && d > 1e-4) { k.poz.x += dx / d * (min - d); k.poz.y += dz / d * (min - d); k.rych.multiplyScalar(0.7); }
       }
+
+      const utes = narazUtesu(k, kruhy(k, S), dt);       // skaly pod hladinou trhaju trup (utesy.js)
+      if (utes) { zvuky.uder?.('drevo'); poskod(utes, 'Útes pod hladinou trhá trup!'); }
 
       // vlny pod lodou: vztlak v 8 bodoch trupu (4 pozdlz x 2 boky), z nich rovina hladiny pod lodou
       const v = (dx, dz) => vyskaVody(k.poz.x + dx, k.poz.y + dz, t);
