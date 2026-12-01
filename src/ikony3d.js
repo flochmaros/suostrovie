@@ -8,6 +8,7 @@ import './obsah/jedlo.js';
 import './obsah/more.js';
 import './obsah/nepriatelia.js';
 import './obsah/vystroj.js';
+import './obsah/strelne.js';
 
 const VELKOST = 128;
 

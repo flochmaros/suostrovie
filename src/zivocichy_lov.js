@@ -270,6 +270,7 @@ export function zasiahniZviera(x, y, z, polomer, dmg, efekty = {}) {
     const dx = x - e.x, dz = z - e.z, t = clamp(dx * fx + dz * fz, -h.pol * m, h.pol * m);
     if (Math.hypot(dx - fx * t, y - (e.g.position.y + h.y * m), dz - fz * t) > h.r * m + polomer) continue;
     e.efekty = { ...e.efekty, ...efekty };                      // ulozene pre jed / spanok (neskor)
+    if (efekty.horenie) e.horenie = efekty.horenie;             // ohnivy sip: chvilu hori
     zran_(e, x - fx * 0.01, z - fz * 0.01, dmg, efekty);
     return true;
   }
@@ -633,6 +634,14 @@ export function aktualizujZvieratLov(dt, cas, hracPoz, vKanoe) {
       e.g.position.set(e.x, vyskaZeme(e) + e.y, e.z);
       if (e.smrt > 3.2) odstranZviera(e);
       continue;
+    }
+    if (e.horenie > 0) {                                        // zapalene ohnivym sipom: plamienky a postupne zranenie
+      e.horenie -= dt;
+      if ((e.horT = (e.horT ?? 0.5) - dt) <= 0) {
+        e.horT = 0.5; e.hp -= 1.5; e.blik = 0.12; e.barT = 4; vykresliPruh(e);
+        pustCastice(e.x, e.g.position.y + e.def.hit.y, e.z, 0xff7a20, 7, 1.4, 0.5, -2);
+        if (e.hp <= 0) { zabi(e, e.x, e.z, {}); continue; }
+      }
     }
     if (d > 95) continue;                                       // daleko: nehybe sa
     if (e.druh === 'prasa') aiPrasa(e, dt, d, hracPoz, zivy && !vKanoe);

@@ -6,3 +6,22 @@
 #zameriavac.nabija b { border-color: #fff; }
 #zameriavac.plne b { border-color: #ffd24a; border-width: 3px; box-shadow: 0 0 9px #ffb020; }
 #zameriavac.plne i { background: #ffd24a; }
+
+/* luk a prak: kruh ukazuje rozptyl (zuzi sa pri natiahnuti), ciarky po stranach */
+#zameriavac.zbran b { width: calc(var(--r, 20px) * 2); height: calc(var(--r, 20px) * 2); border-width: 1.5px; }
+#zameriavac.zbran.plne b { border-width: 2px; }
+#zameriavac.zbran b::before, #zameriavac.zbran b::after { content: ''; position: absolute; top: 50%; width: 7px; height: 2px; margin-top: -1px; background: #fff; box-shadow: 0 0 3px #000a; }
+#zameriavac.zbran b::before { right: calc(100% + 3px); }
+#zameriavac.zbran b::after { left: calc(100% + 3px); }
+#zameriavac.zbran.plne b::before, #zameriavac.zbran.plne b::after { background: #ffd24a; }
+
+/* pocitadlo streliva */
+#municia { position: absolute; right: 18px; bottom: 110px; display: none; align-items: center; gap: 6px; padding: 6px 10px;
+  border-radius: 14px; background: rgba(8, 46, 54, .72); border: 1px solid rgba(150, 235, 225, .35); color: #f2fbf8; pointer-events: none; }
+#municia span { position: relative; width: 42px; height: 42px; border-radius: 10px; background: rgba(255, 255, 255, .08); border: 2px solid transparent; opacity: .6; }
+#municia span.vybrane { opacity: 1; border-color: #ffd24a; background: rgba(255, 210, 74, .16); }
+#municia i { display: block; width: 100%; height: 100%; font-style: normal; }
+#municia i > * { width: 100%; height: 100%; object-fit: contain; }
+#municia b { position: absolute; right: 2px; bottom: -3px; font-size: 15px; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+#municia small { max-width: 130px; font-size: 13px; line-height: 1.2; }
+#municia small.prazdne { color: #ffb4a0; }

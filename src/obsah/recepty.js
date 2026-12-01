@@ -31,6 +31,13 @@ recept({ id: 'obsidianovy_mec', objav: true, kluc: 'obsidian', stanica: 'kamenna
 // tkacsky stav: lano z vlakna (pouziva sa na brnenie)
 recept({ id: 'lano', kluc: 'bambus', stanica: 'tkacsky_stav', skupina: 'Tábor', vysledok: ['lano', 1], suroviny: [['vlakno', 6]] });
 
+// strelne zbrane a strelivo (obsah/strelne.js): prak hned, luk po prvom bambuse, sipy po prvom pierku
+recept({ id: 'prak', skupina: N, vysledok: ['prak', 1], suroviny: [['palica', 2], ['vlakno', 3], ['list', 1]] });
+recept({ id: 'luk', kluc: 'bambus', skupina: N, vysledok: ['luk', 1], suroviny: [['bambus', 3], ['vlakno', 4]] });
+recept({ id: 'sip_kamenny', kluc: 'pierko', skupina: N, vysledok: ['sip_kamenny', 4], suroviny: [['palica', 1], ['kamen', 1], ['pierko', 1]] });
+recept({ id: 'sip_obsidianovy', kluc: 'obsidian', skupina: N, vysledok: ['sip_obsidianovy', 4], suroviny: [['palica', 1], ['obsidian', 1], ['pierko', 1]] });
+recept({ id: 'sip_ohnivy', kluc: 'sira', skupina: N, vysledok: ['sip_ohnivy', 4], suroviny: [['sip_kamenny', 4], ['sira', 1], ['zivica', 1]] });
+
 // svetlo do tmy: lacne od zaciatku
 recept({ id: 'fakla', skupina: N, vysledok: ['fakla', 1], suroviny: [['palica', 1], ['vlakno', 2]] });
 
