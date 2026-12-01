@@ -63,7 +63,7 @@ Sessions v jednej vlne nesmú meniť tie isté súbory. Ďalšia vlna začne až
 `SUOSTROVIE.md`, vyváženie poškodenia a ceny munície, prejsť celý postup od štartu.
 
 ## Hotové?
-- [ ] Vlna 1: A, B
+- [x] Vlna 1: A, B (zlúčené 1. 12.)
 - [ ] Vlna 2: C, E
 - [ ] Vlna 3: D, F
 - [ ] Vlna 4: G
