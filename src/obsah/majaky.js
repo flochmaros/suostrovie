@@ -18,7 +18,7 @@ export const MAJAKY = [
     potreby: [['drevo', 30], ['zivica', 8], ['hlina', 10], ['srdce_strazcu_2', 1]], strazca: 'obrovsky_krokodil', tlmenie: 0.4 },
   { pasmo: 3, meno: 'Maják Ohnivej hory', ostrovId: 'ohniva_hora',
     potreby: [['obsidian', 20], ['kamen', 20], ['sira', 10], ['srdce_strazcu_3', 1]], strazca: 'lavovy_obr', strazcaV: 'dielna', tlmenie: 0.4 },
-  { pasmo: 4, meno: 'Maják Búrkových útesov', ostrov: { minR: 40, minH: 6, bez: ['plytcina', 'atol', 'mangrovy'] },
+  { pasmo: 4, meno: 'Maják Búrkových útesov', ostrovId: 'krakenov_kotol',
     potreby: [['kamen', 30], ['drevo', 30], ['perla', 5], ['srdce_strazcu_4', 1]], strazca: 'kraken', tlmenie: 0.4 },
   { pasmo: 5, meno: 'Maják v hmle', ostrov: { minR: 40, minH: 6, bez: ['plytcina', 'atol', 'mangrovy'] },
     potreby: [['kamen', 30], ['obsidian', 15], ['zivica', 10], ['perla', 5], ['srdce_strazcu_5', 1]], strazca: 'kamenny_golem', tlmenie: 0.4 },

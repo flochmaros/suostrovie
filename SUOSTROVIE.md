@@ -20,7 +20,38 @@ kde stojí prvý maják a kde stroskotala jeho loď. Každý ostrov teda **exist
 ```
 
 Pásma (vzdialenosť od štartu, hranice zvlnené ±12 %): **1** Domovské ostrovy do 1200 m · **2** Mangrovové močiare 1200–2400 m ·
-**3** Sopečné ostrovy 2400–3800 m. Horor (Tichá zátoka) prichádza až v 3. pásme.
+**3** Sopečné ostrovy 2400–3800 m · **4** Búrkové útesy 3800–5400 m. Horor (Tichá zátoka) prichádza až v 3. pásme.
+
+## Mapa pásma 4 – Búrkové útesy (východne od Ohnivej hory a Sírnych prameňov)
+```
+   západ (od pásma 3)                                                          východ (pásmo 5, Hmla)
+
+                                               Pašerácka jaskyňa (zadný vchod)
+             Perlová laguna                          ¦ chodba pod morom
+              (perly, bokom)                         ¦
+                                              ░░ ČIERNY ZUB (pevnosť) ░░
+                              Strážna veža    ░  útesy okolo, vjazd JZ  ░
+                           (stráži bezpečnú cestu)  ↗
+                                              ╲╲ Zubaté útesy (skratka)
+   → → →   Prístav stroskotancov  → → → → → → → ╲╲
+              (prvé pristátie)
+                                                      KRAKENOV KOTOL (maják 4) ═ prieliv do Hmly →
+                 Cintorín lodí
+                (železo z vrakov)
+```
+| Ostrov | Poloha (x, z) | ext | Prečo práve tam |
+|---|---|---|---|
+| **Prístav stroskotancov** | 4420, 330 | 260 | prvé, na čo hráč z pásma 3 narazí; zátoka otvorená na západ, chrbát ho kryje pred pevnosťou |
+| **Cintorín lodí** | 4520, 1150 | 370 | juh od prístavu: bezpečná odbočka po železo, ešte mimo dosahu pirátov |
+| **Perlová laguna** | 4300, -1150 | 300 | severná odbočka po perly (maják 4), bokom od bojov |
+| **Strážna veža** | 4560, -470 | 170 | stojí na pohodlnej severnej ceste k pevnosti: kto ju nevyradí, toho piráti zbadajú |
+| **Zubaté útesy** | 4940, 0 | 260 | priama cesta popod vežu: kratšia, ale skaly trhajú trup (priechod je kľukatý) |
+| **Čierny zub** | 5280, -780 | 520 | srdce pásma; prstenec útesov, voľný len vjazd do prístavu (JZ) a pašerácka medzera (S) |
+| **Pašerácka jaskyňa** | 5300, -1480 | 175 | za pevnosťou, zátočina na severe (z hradieb ju nevidno); dvere → chodba pod morom → poklop na terase |
+| **Krakenov kotol** | 5450, 800 | 540 | na vonkajšom okraji pásma: vjazd od západu, **prieliv do Hmly** na východe, maják 4 vedľa neho |
+
+Cesta hráča: prístav → (cintorín, laguna: materiál) → veža alebo útesy → pevnosť (útokom spredu / potichu jaskyňou zozadu) → s ukradnutou loďou do kotla → maják 4 → Hmla.
+Útesy pod hladinou sú samostatné dáta v `src/utesy.js` (`utesPod(x, z)`).
 
 | # | Ostrov | Pásmo | Veľkosť | Len tu (výhradná surovina) | Ďalej | Príbeh / účel |
 |---|---|---|---|---|---|---|

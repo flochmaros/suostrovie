@@ -75,9 +75,9 @@ export const BIOM_MENO = {
   ostrovcek: 'Ostrovček',
 };
 
-// ---------- rucne navrhnute ostrovy (pasma 1-3, src/ostrovy/) ----------
-// V pasmach 1-3 su len tieto ostrovy + male ostrovceky medzi nimi; od pasma 4 dalej nahodny svet.
-const RUCNE_PASMA = 3;
+// ---------- rucne navrhnute ostrovy (pasma 1-4, src/ostrovy/) ----------
+// V pasmach 1-4 su len tieto ostrovy + male ostrovceky medzi nimi; od pasma 5 dalej nahodny svet.
+const RUCNE_PASMA = 4;
 const MENOVANE = OSTROVY.map(({ id, def, x, z }) => {
   const ext = Math.min(def.ext, MAX_EXT[id] ?? def.ext);
   return { ...def, id, x, z, ext, menovany: true, bx: Math.floor(x / BUNKA), bz: Math.floor(z / BUNKA), pasmo: 0, seed: def.seed ?? 1, H: def.H ?? 10 };
@@ -156,7 +156,7 @@ export function ostrovVBunke(bx, bz) {
   return o;
 }
 
-// bunka v pasmach 1-3: rucne navrhnuty ostrov (ak tu ma stred), inak mozno maly ostrovcek (ak nezasahuje do rucneho)
+// bunka v pasmach 1-4: rucne navrhnuty ostrov (ak tu ma stred), inak mozno maly ostrovcek (ak nezasahuje do rucneho)
 function rucnaBunka(bx, bz, r) {
   const m = MENOVANE.find(m => m.bx === bx && m.bz === bz);
   if (m) return m;

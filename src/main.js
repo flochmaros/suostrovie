@@ -26,6 +26,7 @@ import './obsah/mapy.js';
 import { aktualizujHmlu, pouziUtrzok, ulozHmlu, nacitajHmlu } from './hmla.js';
 import { aktualizujPreziti, zjedz, zran, oziv, ulozPreziti, nacitajPreziti, vykresliPreziti, udalosti as udalostiPreziti, rychlostNasobok, stav as stavPreziti } from './preziti.js';
 import { initMore, aktualizujMore, najdiMorskyZber, udalosti as moreUdalosti, vypustNaklad } from './more.js';
+import { initUtesy, aktualizujUtesy } from './utesy.js';
 import { initPocasie, aktualizujPocasie, casText, ulozPocasie, nacitajPocasie, MLHA, POD_VODOU, pasmoVietor, nastavPocasie, nastavFazu, menoFazy, fazaMesiaca, tmaNoci, sekundDoHodiny } from './pocasie.js';
 import { initNastavenia } from './nastavenia.js';
 import { initPauza, jePauza, otacajKameru, vratKameru, pocitaj, ulozStaty, nacitajStaty } from './pauza.js';
@@ -80,6 +81,7 @@ udalosti.priSplachu = (x, y, z, s) => {
   for (let i = 0; i < 10 * s + 4; i++) pena.vypust(x, y + 0.1, z, (Math.random() - 0.5) * 3 * s, 2 + Math.random() * 3 * s, (Math.random() - 0.5) * 3 * s, 0xffffff, 0.8);
 };
 initMore(scena);
+initUtesy(scena);
 priPotopeni(vypustNaklad);                           // potopena lod: naklad vyplava v sudoch (more.js)
 moreUdalosti.priSplachu = udalosti.priSplachu;
 moreUdalosti.priZraneni = (dmg, pricina) => zran(dmg, pricina);
@@ -661,6 +663,7 @@ function aktualizuj(dt) {
   { const h = hodinaHry(); aktualizujNepriatelov(dt, cas, hrac, { pesi: !vKanoe && !naPalube, noc: h >= 19.5 || h < 5.5 }); }
   { const h = hodinaHry(); aktualizujBledych(dt, { hrac, kamera, cas, pesi: !vKanoe && !naPalube, noc: h >= 20 || h < 5 || stavStrachu.vynutNoc }); }
   aktualizujMore(dt, cas, hrac.poz, podVodou, kanoe.poz, vKanoe);
+  aktualizujUtesy(dt, hrac.poz.x, hrac.poz.z);
   const ohne = aktualizujOhne(dt, cas, hrac.poz, vietor);
   hrac.model.updateWorldMatrix(true, false);
   aktualizujFaklu(dt, { hrac, vLodi: vKanoe || naPalube, dazd: poc.dazd, vietor, zivy });
