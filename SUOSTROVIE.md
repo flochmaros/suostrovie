@@ -67,6 +67,28 @@ Cesta hráča: prístav → (cintorín, laguna: materiál) → veža alebo útes
 | 10 | **Sírne pramene** | 3 | stredný | **síra** | čadičové stĺpy, teplé pramene | blízko Ohnivej hory |
 | 11 | **Tichá zátoka** | 3 | stredný, lagúna + útes | – (žiadna výhradná) | palmy, kokosy, bobule, kvety | cez deň najmilší ostrovček, v noci horor: pri nočnom odlive sa otvorí jaskyňa (`PLAN_HOROR.md`) |
 
+## Pásmo 4, juh – Zatopené ruiny (uhol 35°–145° od štartu)
+**Príbeh:** Tu stálo **Nahara**, mesto predkov pri mori. Starali sa o maják nad kotlom a z prílivu čítali čas. Keď maják zhasol,
+prišli búrky a more už neodišlo. Dolné mesto zmizlo za jednu zimu. Tí, čo prežili, odplávali k Ohnivej hore, kde sa dal z červeného
+kameňa vytaviť kov (Kováčska dielňa), a do džungle na severe (Džungľa predkov). Cesty a vchody sa dodnes **vynoria len pri odlive**.
+Kamenné tabule s nápismi (`napisy` v súbore ostrova, čítajú sa na E) rozprávajú tento príbeh po kúskoch.
+
+| Ostrov (súbor) | Poloha (x, z) | uhol | ext | Čo tam je | Na objavenie |
+|---|---|---|---|---|---|
+| **Schody do mora** (`p4j_schody`) | 3450, 3560 | 46° | 340 | chrám na ostrohu, schodisko klesajúce pod hladinu, obelisky v zátoke, útesy | ostrovček s oblúkom (suchou nohou len pri odlive), vyhliadková rotunda |
+| **Lagúna stĺpov** (`p4j_kolonady`) | 2150, 4500 | 66° | 335 | podkova s lagúnou, zatopená rotunda so strážcom, stĺporadie po prílivovej ceste | hlboká jama s pokladom (potápanie), dom kňaza, vyhliadka |
+| **Nahara** (`p4j_nahara`, veľký) | 420, 4700 | 88° | 620 | zatopená štvrť (ulice, domy, kanály), brána s kolosmi, vlnolamy, horné mesto s chrámom, akvadukt | svätyňa na štíte, Záhrada hláv, zlato v zatopených domoch |
+| **Spiaci strážcovia** (`p4j_strazcovia`) | -1180, 4220 | 110° | 360 | obrie hlavy v zátoke a v piesku, čierne pláže, juh útesy | Oko strážcu (vyhliadka), Ruka obra so svetlom (prílivová cesta) |
+| **Svätyňa prílivu** (`p4j_svatyna`) | -2600, 3430 | 132° | 330 | tri oblúkové ostrovy okolo lagúny, svätyňa na skalnom ostrohu | Komora odlivu (nádvorie s pokladom), Kalendár prílivu, kaplnka rybárov |
+
+**Za behu** (`src/ruiny_zona.js`): zatopené múry lámu vlny (pri ruinách sú o 72 % menšie), inak by v pásme 4 odliv ±0,6 m nebolo vidno.
+Prílivové cesty majú vrch vo výške −0,2 m. Spoločná stavebnica ruín a pomôcky na terén sú v `src/ostrovy/p4j_spolocne.js`.
+Výhradné suroviny iných ostrovov sa tu nepoužívajú.
+
+**Návrh vlastnej suroviny oblasti (zatiaľ neimplementované): mesačný nefrit** – tyrkysový kameň zo svietiacich znakov predkov,
+dá sa vylomiť len pri odlive (Komora odlivu, zatopené domy Nahary). Mohol by slúžiť na lampu majáka 4 alebo na amulet,
+ktorý ukazuje čas najbližšieho odlivu.
+
 ## Zvieratá na lov (výhradné pre svoje ostrovy)
 | Zviera | Kde | Korisť | Správanie |
 |---|---|---|---|
