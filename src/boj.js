@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { zoznamNepriatelov, udriNepriatela } from './nepriatelia.js';
 import { udriBledych } from './bledi.js';
+import { udriZvierata, zoznamZvierat } from './zivocichy_lov.js';
 import { zvuky } from './zvuk.js';
 import { poskodenieNepriatela } from './nastroje.js';
 import { vytvorCastice } from './castice.js';
@@ -156,6 +157,12 @@ export function autoUhol(hrac, yaw, dosah) {
   for (const e of zoznamNepriatelov()) {
     if (e.mrtvy) continue;
     const dx = e.x - hrac.poz.x, dz = e.z - hrac.poz.z, l = Math.hypot(dx, dz) || 0.001, d = l - 0.3 - (e.def.polomer || 0);
+    if (d > nd || (dx * fx + dz * fz) / l < 0.26) continue;
+    nd = d; naj = e;
+  }
+  for (const e of zoznamZvierat()) {                  // zvierata az ked nie je blizsie nepriatel
+    if (e.mrtve) continue;
+    const dx = e.x - hrac.poz.x, dz = e.z - hrac.poz.z, l = Math.hypot(dx, dz) || 0.001, d = l - 0.3 - e.def.hit.r;
     if (d > nd || (dx * fx + dz * fz) / l < 0.26) continue;
     nd = d; naj = e;
   }
@@ -360,7 +367,9 @@ export function zasahni(hrac, info, nast, silaDev = 1) {
   const cx = hrac.poz.x + (info.aoe ? info.fx * (info.stred || 0) : 0), cz = hrac.poz.z + (info.aoe ? info.fz * (info.stred || 0) : 0);
   const o = info.aoe ? { ...info, dosah: info.aoe, kuzel: -2, vsetkych: true } : { ...info, dosah: (info.dosah ?? 2.3) + (n.dosah || 0) };
   const oo = { ...o, horenie: n.horenie || 0 };
-  const hity = [...udriNepriatela(cx, cz, info.fx, info.fz, dmg, oo), ...udriBledych(cx, cz, info.fx, info.fz, dmg, oo)];   // + Bledi (bledi.js)
+  const zver = udriZvierata(cx, cz, info.fx, info.fz, dmg, { ...oo, typ: info.typ });   // zvierata na lov (zivocichy_lov.js)
+  for (const e of zver) if (e.uskocila) cislo(e.x, e.g.position.y + 0.7, e.z, 'uskočila – chyť ju nožom', false, '#8ae8ff');
+  const hity = [...udriNepriatela(cx, cz, info.fx, info.fz, dmg, oo), ...udriBledych(cx, cz, info.fx, info.fz, dmg, oo), ...zver.filter(e => !e.uskocila)];   // + Bledi (bledi.js)
   if (!hity.length) return 0;
   const silne = info.silny || info.mult > 1.3, f = FARBY[info.typ];
   for (const e of hity) {

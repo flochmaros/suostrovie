@@ -16,6 +16,7 @@ import { NEPRIATELIA } from './obsah/nepriatelia.js';
 import { spawnPriHracovi, zoznamNepriatelov, odstranNepriatela } from './nepriatelia.js';
 import { bledyPrikaz, bledyPrehlad, bledySem, vykukniSem, nastavenia as bledyNast } from './bledi.js';
 import { stav as preziti, cheat } from './preziti.js';
+import { ZVIERATA, spawnZvieraPriHracovi, zoznamZvierat, odstranZviera } from './zivocichy_lov.js';
 import { majaky } from './majak.js';
 import { VYBAVA } from './obsah/vystroj.js';
 import { stavStrachu, nastavStrach, pridajStrach, nastavZonu, skusZvuk, DRUHY_ZVUKOV, diagnostika } from './strach.js';
@@ -92,6 +93,7 @@ const html = () => `
 </div>
 <div class="obsah" data-t="boj" hidden>
   <div class="skup"><b>Spawn</b>${Object.entries(NEPRIATELIA).map(([k, v]) => `<button data-nepr="${k}">${v.meno}</button>`).join('')}</div>
+  <div class="skup"><b>Zviera</b>${Object.entries(ZVIERATA).map(([k, v]) => `<button data-zviera="${k}">${v.meno}</button>`).join('')}<button data-a="zviePrec">Odstráň zvieratá</button></div>
   <div class="skup"><button data-a="zabiNepr">☠ Odstráň všetkých nepriateľov</button><label><input type="checkbox" id="dev-god2"> Nesmrteľnosť</label></div>
 </div>
 <div class="obsah" data-t="bledi" hidden>
@@ -231,6 +233,8 @@ export function initDev(c) {
     const bp = BLEDI_AKCIE[t.dataset.a];
     if (bp) return ctx.oznam(bp());
     if (t.dataset.nepr) ctx.oznam(spawnPriHracovi(t.dataset.nepr, ctx.hrac.poz) ? `Spawn: ${NEPRIATELIA[t.dataset.nepr].meno}` : 'Nie je kde spawnovať');
+    if (t.dataset.zviera) ctx.oznam(spawnZvieraPriHracovi(t.dataset.zviera, ctx.hrac.poz) ? `Spawn: ${ZVIERATA[t.dataset.zviera].meno}` : 'Nie je kde spawnovať');
+    if (t.dataset.a === 'zviePrec') { const z = [...zoznamZvierat()]; z.forEach(odstranZviera); ctx.oznam(`Odstránených zvierat: ${z.length}`); }
     if (t.dataset.mes) ctx.oznam(`Mesiac: ${ctx.mesiac(+t.dataset.mes)}`);
     if (t.dataset.hod) { ctx.skokNaHodinu(+t.dataset.hod); ctx.oznam(`Skok na ${t.textContent}`); }
     if (t.dataset.poc) { ctx.pocasie(+t.dataset.poc); ctx.oznam(`Počasie: ${t.textContent}`); }
@@ -328,6 +332,7 @@ const POMOC = `Príkazy:
   let [rýchlosť]          lietanie zap/vyp
   spawn <druh>            nepriateľ (druhy: ${Object.keys(NEPRIATELIA).join(', ')})
   zabi                    odstráň všetkých nepriateľov
+  zviera <druh>           zviera na lov (${Object.keys(ZVIERATA).join(', ')})
   bledy <sem|vsetci|matka|vykuk|utok|faza|schovaj|zabi|lieci|ai|noc|stav>
   strach <0-1>            úroveň strachu
   zvuk <druh>             hororový zvuk (${DRUHY_ZVUKOV.join(', ')})
@@ -372,6 +377,7 @@ function prikaz(riadok) {
       return 'Lietanie ' + (dev.lietanie ? `zapnuté (${dev.rychlostLetu} m/s)` : 'vypnuté');
     }
     case 'spawn': if (!NEPRIATELIA[a1]) return 'Druhy: ' + Object.keys(NEPRIATELIA).join(', '); return spawnPriHracovi(a1, ctx.hrac.poz) ? `Spawn: ${NEPRIATELIA[a1].meno}` : 'Nie je kde spawnovať';
+    case 'zviera': if (!ZVIERATA[a1]) return 'Druhy: ' + Object.keys(ZVIERATA).join(', '); return spawnZvieraPriHracovi(a1, ctx.hrac.poz) ? `Spawn: ${ZVIERATA[a1].meno}` : 'Nie je kde spawnovať';
     case 'zabi': return `Odstránených: ${zabiNepriatelov()}`;
     case 'bledy': case 'bledi': {
       if (!a1 || a1 === 'stav') return 'Bledí: ' + bledyPrehlad();

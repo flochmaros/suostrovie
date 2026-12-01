@@ -5,6 +5,8 @@ import { ik, PECENE, SUSENE } from '../ikony.js';
 
 import { modelKokosovaVoda, modelKrab, modelRybaIna, modelSusOvocie, modelTaro, modelHuba, modelBanan } from './modely_predmetov.js';
 import { modelHrniec, modelMiska, modelUhlik } from './modely_varenia.js';
+import './zivocichy.js';
+import { modelMaso } from './modely_koristi.js';
 
 // farby upecenych / ususenych variantov (pouziva modelKrab a modelRybaIna)
 const KRAB_PECENY = { telo: 0xdc3a22, svetla: 0xff6a44, tmava: 0xa8200f, hrot: 0xffd9b0, brucho: 0xffc89a, oko: 0xe8d8c0 };
@@ -27,11 +29,14 @@ predmet('pecena_huba', { meno: 'Pečená huba', ikona: ik('sliced-mushroom', '#a
 predmet('peceny_banan', { meno: 'Pečený banán', ikona: ik('banana-peeled', '#d99a3a', PECENE), popis: 'Karamelovo sladký.', vareny: true, jedlo: { sytost: 24, voda: 2 },
   model: modelBanan(1, true) });
 
+predmet('pecene_maso', { meno: 'Pečené mäso', ikona: ik('meat', '#a85a28', PECENE), popis: 'Upečené na táboráku. Veľmi sýte a posilní.', vareny: true, jedlo: { sytost: 40, voda: 3, zdravie: 6 },
+  model: modelMaso(true) });
+
 predmet('susena_ryba', { meno: 'Sušená ryba', ikona: ik('fish-corpse', '#b08850', SUSENE), popis: 'Vysušená na slnku. Sýta a ľahká, oheň netreba.', jedlo: { sytost: 30, voda: 0, zdravie: 2 },
   model: modelRybaIna(RYBA_SUSENA, 0.6) });
 
 // co sa da upiect na taboraku: surove -> pecene (pouziva ohen.js)
-export const PECENIE = { krab: 'vareny_krab', ryba: 'vareny_ryba', taro: 'pecene_taro', huba: 'pecena_huba', banan: 'peceny_banan' };
+export const PECENIE = { krab: 'vareny_krab', ryba: 'vareny_ryba', taro: 'pecene_taro', huba: 'pecena_huba', banan: 'peceny_banan', maso: 'pecene_maso' };
 // co sa da susit na susiaku (funkcne.js)
 export const SUSENIE = { ryba: 'susena_ryba', banan: 'susene_ovocie', mango: 'susene_ovocie', ananas: 'susene_ovocie' };
 

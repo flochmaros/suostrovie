@@ -1,8 +1,9 @@
-// Predmety, ktore davaju zivocichy (krab, ryba). Importuje sa zo src/zivocichy.js.
+// Predmety, ktore davaju zivocichy (krab, ryba, lov). Importuje sa zo src/zivocichy.js a zivocichy_lov.js.
 import * as THREE from 'three';
 import { predmet } from './predmety.js';
 import { ik } from '../ikony.js';
 import { modelRyba, modelKrab } from './modely_predmetov.js';
+import { modelMaso, modelPierko, modelKoza, modelJed } from './modely_koristi.js';
 
 const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.7, ...o });
 const KRAB = mat(0xd9532b);
@@ -13,3 +14,13 @@ predmet('krab', { meno: 'Krab', ikona: ik('crab', '#d08a4a'), popis: 'Chytený n
 predmet('ryba', { meno: 'Ryba', ikona: ik('flatfish', '#7fa7c4'), popis: 'Čerstvá ryba z laguny.',
   jedlo: { sytost: 28, voda: 4 },
   model: modelRyba() });
+
+// ---------- korist z lovu (src/zivocichy_lov.js) ----------
+predmet('maso', { meno: 'Surové mäso', ikona: ik('meat', '#d8645a'), popis: 'Čerstvé mäso z lovu. Radšej ho upeč na ohni.', rizikove: true, jedlo: { sytost: 14, voda: 2 },
+  model: modelMaso() });
+predmet('pierko', { meno: 'Pierko', ikona: ik('pierko', '#c9a878'), popis: 'Pierko z divej sliepky. Zíde sa na šípy.', kopa: 50,
+  model: modelPierko() });
+predmet('koza', { meno: 'Koža', ikona: ik('koza', '#9a6a42'), popis: 'Hrubá koža z divého prasaťa.',
+  model: modelKoza() });
+predmet('jed', { meno: 'Žabí jed', ikona: ik('flasticka', '#5ad0c0'), popis: 'Sliz z jedovej žabky v listovom zvitku. Nejedz!',
+  model: modelJed() });
