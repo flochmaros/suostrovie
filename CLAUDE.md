@@ -55,7 +55,7 @@ Vlastná 3D hra v prehliadači (PC): **open world tropické súostrovie** – ne
 | `src/noc.js` | svetlušky (volá sa z pocasie.js); svietiaci plankton je v `ocean.js` (`porucha(x,z,r)`) |
 | `src/dev.js` | dev režim (F2): lietanie, teleport na biom, predmety, úroveň kanoe, hustota vegetácie, FPS |
 | `src/bledi.js`, `src/bledi_zmysly.js` | Bledí na Tichej zátoke: stavový automat + réžia napätia (`rezia`); zmysly (zrak, `hluk(x,z,dosah)`) a obchádzanie prekážok v `bledi_zmysly.js`; ladenie F2 → Bledí, `hra.bledi()`, `hra.rezia()` |
-| `src/nepriatelia.js`, `src/modely_bossov.js` | nepriatelia + bossovia (strážcovia majákov 1–5): útoky klepeto/dupot/vrh (kruh na zemi)/vypad, lávové kaluže; čísla v `obsah/nepriatelia.js`, majáky v `obsah/majaky.js` + `src/majak.js` |
+| `src/nepriatelia.js`, `src/modely_bossov.js` | nepriatelia + bossovia (strážcovia majákov 1–5): útoky klepeto/dupot/vrh (kruh na zemi)/vypad, lávové kaluže; **reakcia na streľbu** (poplach aj spoza dosahu, nočný krab uteká, jašter kľukuje) a **slabé miesta bossov** len pre projektily (`def.slabe`, ×2,5 + omráčenie, svietia pri napriahnutí; potrebuje `o.strela = { poz, rych }` v `udriNepriatela`, viď hlavička); čísla v `obsah/nepriatelia.js`, majáky v `obsah/majaky.js` + `src/majak.js` |
 | `src/hrac.js` | postava s kĺbmi, procedurálne animácie, pohyb, kolízie, potápanie, úder |
 | `src/kamera.js` | kamera tretej osoby (rýchla, kolízia s terénom) |
 | `src/ulohy.js`, `src/obsah/ulohy.js`, `src/ui/dennik.css` | Denník úloh (J) ako kniha: záložky Úlohy a Listy z fliaš; úloha má krátky `text` + `tip`; `id` úloh nemeniť (ukladanie) |

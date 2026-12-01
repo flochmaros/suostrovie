@@ -1,5 +1,11 @@
 // Nepriatelia: jednoduchy boj. Kazdy ma stavy tula -> honi -> napriah (viditelny telegraf) -> utok -> oddych, pri nizkom zdraví utek.
 // Spawn len okolo hraca (nahodne), despawn ked su daleko; strop poctu. Data v obsah/nepriatelia.js.
+//
+// STRELBA: zasah z dialky ide cez udriNepriatela (API sa nemeni), rozlisuje sa podla o:
+//   o.strela = { poz, rych }  - poloha a rychlost projektilu (Vector3) v okamihu zasahu. Iba s tymto sa da trafit slabe miesto
+//                               bossa (def.slabe). Po zasahu slabeho miesta funkcia zapise o.slabe = nasobok (pre cislo poskodenia).
+//   bez o.strela sa za strelu povazuje aj o.kuzel <= -2 bez o.aoe (tak vola strely.js) -> poplach funguje, slabe miesto nie.
+// Po zasahu z dialky nepriatel aj bezni nepriatelia okolo neho hraca "zbadaju" a idu po nom aj spoza dosahu zbadaj.
 import * as THREE from 'three';
 import { NEPRIATELIA } from './obsah/nepriatelia.js';
 import { vyskaTerenu, ostrovPri, pasmo, polozPredmet } from './svet.js';
@@ -9,10 +15,12 @@ import { vytvorCastice } from './castice.js';
 import { zvuky } from './zvuk.js';
 import { modelKrab as modelKrabDetail } from './modely_nepriatelov.js';
 import { mobGLB, NOHY4 } from './moby_glb.js';
-import { modelLavovyObr, modelKrokodil, modelKraken, modelGolem, chapadloZoZeme, strelaModel } from './modely_bossov.js';
+import { modelLavovyObr, modelKrokodil, modelKraken, modelGolem, chapadloZoZeme, strelaModel, pripojSlabeMiesta } from './modely_bossov.js';
 
 export const udalosti = { priZabiti: null, priFaze: null };       // priZabiti(id, def); priFaze(e, def) = boss zbesnel (50 % zivotov)
 const MAX_SPOLU = 8, DESPAWN = 80, MIN_VZD = 15, MAX_VZD = 42, VODA = 0.25;
+const POPLACH_CAS = 12, POPLACH_OKRUH = 14;            // po strele: kolko sekund hraca nepusti; do akej vzdialenosti sa pridaju ostatni
+const OMRAC_PAUZA = 6;                                 // slabe miesto omraci najviac raz za tolko sekund (aby boss nestal stale)
 const nepr = [];
 let skupina, castice, casSpawn = 2, nezranitelny = 0, uhol = 0;
 const kHrac = { x: 0, z: 0 };                      // odhodenie hraca (m/s)
@@ -76,7 +84,7 @@ export function initNepriatelia(scena) {
 export function spawnNepriatela(druh, x, z) {
   const def = NEPRIATELIA[druh]; if (!def || !skupina) return null;
   const e = { id: druh, def, ...MODELY[druh](), x, z, hd: rnd(0, 6.28), hp: def.zdravie, stav: 'tula', t: rnd(0.5, 2), ph: rnd(0, 6), v: 0,
-    kx: 0, kz: 0, blik: 0, barT: 0, utek: false, mrtvy: false, smrt: 0, rychl: 0,
+    kx: 0, kz: 0, blik: 0, barT: 0, poplach: 0, omracPauza: 0, kluk: rnd(0, 6.28), utek: false, mrtvy: false, smrt: 0, rychl: 0,
     sc: def.scale || 1, krab: druh.endsWith('krab'), typ: 'klepeto', napT: def.napriah, faza2: false };
   e.g.position.set(x, def.voda ? 0 : vyskaTerenu(x, z), z); e.g.scale.setScalar(e.sc); skupina.add(e.g);
   if (def.dupot) {                                   // cerveny kruh na zemi: telegraf dupotu (zobrazi sa pocas napriahnutia)
@@ -84,6 +92,7 @@ export function spawnNepriatela(druh, x, z) {
     e.kruh = new THREE.Mesh(new THREE.RingGeometry(r * 0.96, r, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff3020, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
     e.kruh.position.y = 0.08 / e.sc; e.g.add(e.kruh);
   }
+  if (def.slabe) e.slabe = pripojSlabeMiesta(e.g, def.slabe);
   pruhZdravia(e); vykresliBar(e);
   nepr.push(e);
   return e;
@@ -112,7 +121,7 @@ function pustCastice(x, y, z, hex, n, sila = 3) {
   for (let i = 0; i < n; i++) castice.vypust(x, y, z, (Math.random() - 0.5) * sila, 1 + Math.random() * sila, (Math.random() - 0.5) * sila, hex, 0.6, 9);
 }
 function zabi(e) {
-  e.mrtvy = true; e.smrt = 0; e.bar.s.visible = false; if (e.kruh) e.kruh.material.opacity = 0; zrusCiele(e);
+  e.mrtvy = true; e.smrt = 0; e.slabe?.nastav(false, 0, 0); e.bar.s.visible = false; if (e.kruh) e.kruh.material.opacity = 0; zrusCiele(e);
   zvuky.smrtNepr();
   pustCastice(e.x, e.g.position.y + 0.4 * e.sc, e.z, farbaCastic(e), e.def.boss ? 140 : 24, e.def.boss ? 10 : 4);
   for (const [id, min, max, sanca] of e.def.loot) {
@@ -121,6 +130,45 @@ function zabi(e) {
     for (let i = 0; i < n; i++) polozPredmet(id, e.x + rnd(-0.7, 0.7), e.z + rnd(-0.7, 0.7));
   }
   udalosti.priZabiti?.(e.id, e.def);
+}
+
+// ---------- strelba: poplach a slabe miesta ----------
+function poplas(e) {                                 // zbadal strelca: ide po nom aj spoza dosahu zbadaj
+  if (e.mrtvy) return;
+  if (e.stav === 'tula') { e.stav = 'honi'; pustCastice(e.x, e.g.position.y + (e.def.vyska || 1) + 0.2, e.z, 0xffe050, 6, 1); }
+  e.poplach = POPLACH_CAS;
+}
+function poplachOkolo(zdroj) {                       // bezni nepriatelia nablizku sa pridaju (bossovia nie)
+  poplas(zdroj);
+  for (const e of nepr) if (e !== zdroj && !e.def.boss && Math.hypot(e.x - zdroj.x, e.z - zdroj.z) < POPLACH_OKRUH) poplas(e);
+}
+function slabeAktivne(e) {
+  const l = e.def.slabe.lenPri;                      // napr. krokodil: len ked ma otvorenu papulu (alebo je omraceny)
+  return !l || e.omraceny > 0 || ((e.stav === 'napriah' || e.stav === 'utok') && l.includes(e.typ));
+}
+// Preletela strela slabym miestom? Projektil narazi uz na okraj "valca" okolo bossa, preto sa kontroluje cela priamka
+// jeho letu: kus dozadu (hlava vycnievajuca z valca) aj dopredu cez telo. Vrati svetovu polohu miesta alebo null.
+const sBod = new THREE.Vector3(), sSmer = new THREE.Vector3(), sOd = new THREE.Vector3();
+function zasahSlabehoMiesta(e, strela, polomer = 0.12) {
+  const s = e.def.slabe;
+  if (!s || !slabeAktivne(e)) return null;
+  sSmer.copy(strela.rych).normalize();
+  if (s.spredu && sSmer.x * Math.sin(e.hd) + sSmer.z * Math.cos(e.hd) > 0.25) return null;   // zozadu sa cez hlavu neda
+  const vpred = 2 * ((e.def.polomer || 0.4) + 0.2) + 1;
+  for (const b of e.slabe.body) {
+    b.getWorldPosition(sBod);
+    const t = THREE.MathUtils.clamp(sOd.subVectors(sBod, strela.poz).dot(sSmer), -6, vpred);
+    if (sOd.copy(strela.poz).addScaledVector(sSmer, t).distanceTo(sBod) < s.r + polomer) return sBod.clone();
+  }
+  return null;
+}
+function efektSlabehoMiesta(e, p) {                  // vybuch iskier a zvonivy praskot + omracenie (prerusi aj bossa)
+  const s = e.def.slabe;
+  pustCastice(p.x, p.y, p.z, s.farba, 50, 7); pustCastice(p.x, p.y, p.z, 0xffffff, 24, 10);
+  zvuky.zlomenie(); zvuky.cink();
+  if (e.mrtvy || e.omracPauza > 0) return;
+  e.omracPauza = OMRAC_PAUZA; e.omraceny = s.omraci; e.otras = 0.35;
+  e.stav = 'oddych'; e.t = 0.3; zrusCiele(e);
 }
 
 // Zasah hraca: kuzel pred hracom. o = { dosah, kuzel (cos polovicneho uhla), vsetkych (meč: vsetci v kuzeli, inak najblizsi), knock (nasobok odhodenia) }.
@@ -136,7 +184,15 @@ export function udriNepriatela(x, z, fx, fz, dmg, o = {}) {
   }
   kandidati.sort((a, b) => a.d - b.d);
   const ciele = (o.vsetkych ? kandidati : kandidati.slice(0, 1)).map(k => k.e);
-  for (const e of ciele) { zasiahni(e, x, z, dmg, knock, o.stun || 0); if (o.horenie && !e.mrtvy && !e.def.ohnivzdorny) e.horenie = o.horenie; }
+  const zDialky = !!o.strela || (o.kuzel <= -2 && !o.aoe);
+  for (const e of ciele) {
+    const slabe = o.strela ? zasahSlabehoMiesta(e, o.strela) : null;
+    if (slabe) o.slabe = e.def.slabe.nasobok;
+    if (zDialky) poplachOkolo(e);                    // pred zasahom, aby zasah mohol stav este zmenit (utek)
+    zasiahni(e, x, z, slabe ? dmg * o.slabe : dmg, knock, o.stun || 0);
+    if (slabe) efektSlabehoMiesta(e, slabe);
+    if (o.horenie && !e.mrtvy && !e.def.ohnivzdorny) e.horenie = o.horenie;
+  }
   return ciele;
 }
 function zasiahni(e, x, z, dmg, knock, stun = 0) {
@@ -287,6 +343,8 @@ export function aktualizujNepriatelov(dt, cas, hrac, { pesi = true, noc = false 
     const [vTula, , vBeh0] = def.rychlost, vBeh = vBeh0 * (e.faza2 ? 1.35 : 1);
     let ciel = 0, smer = e.hd;                       // ciel = rychlost, smer = kam
     e.t -= dt;
+    e.poplach = zivy ? Math.max(0, e.poplach - dt) : 0;
+    e.omracPauza -= dt;
     const vidi = zivy && d < def.zbadaj;
     if (e.omraceny > 0) {                           // omraceny: nehybe sa ani neutoci, nad hlavou mu krouzia hviezdicky
       e.omraceny -= dt; e.t += dt; if (!def.boss && (e.stav === 'napriah' || e.stav === 'utok')) e.stav = 'oddych';
@@ -297,8 +355,9 @@ export function aktualizujNepriatelov(dt, cas, hrac, { pesi = true, noc = false 
         if (e.t <= 0) { e.t = rnd(1.5, 4); e.hd = rnd(0, 6.28); e.v = Math.random() < 0.4 ? 0 : vTula; }
         ciel = e.v; smer = e.hd; break;
       case 'honi':
-        if (!zivy || d > def.zbadaj * 1.8) { e.stav = 'tula'; e.t = 1; break; }
+        if (!zivy || (d > def.zbadaj * 1.8 && !e.poplach)) { e.stav = 'tula'; e.t = 1; break; }
         smer = Math.atan2(dx, dz); ciel = def.staticky ? 0 : vBeh;
+        if (def.kluckuje && e.poplach && d > def.utok + 3) smer += Math.sin(cas * 3.2 + e.kluk) * 1.0;   // pod palbou kluckuje
         if (def.staticky) e.hd = angLerp(e.hd, smer, 1.5 * dt);
         {
           const nap = (typ, t) => { e.typ = typ; e.stav = 'napriah'; e.napT = e.t = t * (e.faza2 ? 0.75 : 1); zvuky.napriah(); }, f2 = e.faza2 ? 1.7 : 1;
@@ -378,6 +437,7 @@ function animuj(e, dt, cas) {
     e.chvost.rotation.y = Math.sin(e.ph * 0.9) * (0.25 + 0.2 * pohyb); e.koniec.rotation.y = Math.sin(e.ph * 0.9 - 1) * 0.35;
     e.pruh.emissiveIntensity = 2.2 + wk * 6 + Math.sin(cas * 3) * 0.3;               // pred utokom pruhy zaziaria
   }
+  if (e.slabe && !e.mrtvy) e.slabe.nastav(slabeAktivne(e), e.stav === 'napriah' ? Math.min(1, 0.4 + wk) : 0, cas);   // telegraf: kam mierit
   e.blik = Math.max(0, e.blik - dt);
   const b = e.blik > 0 ? 1 : wk > 0 ? 0.6 * Math.sin(wk * 20) ** 2 : 0;               // cervene bliknutie pri zasahu, pulz pri napriahu
   for (const m of e.tela) { m.emissive.setHex(e.blik > 0 ? 0xff2010 : 0xffa030); m.emissiveIntensity = b * 1.2; }
