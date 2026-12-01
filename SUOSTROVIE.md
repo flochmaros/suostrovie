@@ -93,6 +93,19 @@ Ulovené zviera sa vráti po 8 minútach. Korytnačka sa neloví.
 3. Z hrudy **nástroje na výhni**.
 4. **Kalenie** nástrojov v Sírnych prameňoch.
 
+## Pásmo 4 – Sever: Vtáčie útesy
+Kedysi tu žili **zberači vajec**. Strážcom majákov nosili vajcia a pierka, a hlavne im **čítali počasie z vtákov**: keď vtáky lietajú nízko a sadajú na rímsy, prichádza búrka. Starý moreplavec sa to naučil od nich. Keď majáky zhasli a po útesoch začali sliediť piráti, zberači odišli. Zostali po nich mosty, hniezda a zvonkohra, ktorá pred búrkou zvoní.
+
+| Ostrov | id | Poloha (x, z) | ext | Charakter | Objavy |
+|---|---|---|---|---|---|
+| **Kamenný les** | `p4s_kamenny_les` | -2960, -3190 | 380 | lagúna medzi skalnými stĺpmi, 4 stolové skaly spojené 3 lanovými mostmi (hore rampou od JZ pláže) | obrie hniezdo morského orla, tábor lanárov pri lagúne |
+| **Vtáčia brána** | `p4s_vtacia_brana` | -1250, -3480 | 340 | dve ostrohy a hlboký prieliv, pred ním kamenný oblúk, pod ktorým prepláva loď; most nad prielivom | skrýša zberača v čiernej zátoke, stará strážna vatra |
+| **Hniezdna stena** (veľký) | `p4s_hniezdna_stena` | 190, -3960 | 640 | 60 m stena na severe, veterná planina, roklina Prasklina s fjordom a mostom | pozorovateľňa s ďalekohľadom, tábor s vrakom v Čiernej zátoke |
+| **Biela skala** | `p4s_biela_skala` | 1720, -3750 | 320 | okrúhla stolová hora vybielená vtákmi, biele pláže, cesta točená dookola | Kruh vetra (stojace kamene, zvonkohra, modrá runa), vrak s truhlou |
+| **Veterná pláň** | `p4s_veterna_plan` | 3400, -3350 | 400 | dlhá lúčna planina s ohnutými palmami, utesy na S, čierna zátoka na J | osada zberačov s veterným kohútom, skrytá zátočka na S (roklinou z planiny) |
+
+**Návrh vlastnej suroviny oblasti (zatiaľ nie je v hre): vtáčie vajce** – zbiera sa z hniezd (E), po čase dorastie; pečené na táboráku alebo do hrnca, sýte jedlo na dlhé plavby. Pierka (na šípy) sa dnes dajú pri hniezdach nájsť na zemi.
+
 ## Technika
 - Každý ostrov = jeden súbor `src/ostrovy/<id>.js` (tvar terénu, farby, zóny vegetácie, predmety, pamiatky).
 - Poloha ostrova je v `src/ostrovy/index.js` (zoznam `OSTROVY`). Rámec je v `svet.js`.
