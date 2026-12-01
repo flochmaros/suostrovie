@@ -65,8 +65,10 @@ Vlastná 3D hra v prehliadači (PC): **open world tropické súostrovie** – ne
 | `src/truhla.js` | znovupoužiteľná truhla s úložiskom (pole políčok, okno skladu z `inventar.js`, načítanie z uloženia) |
 | `src/termal.js` | Sírne pramene: kúpeľ (suší, lieči), kalenie predmetov s `kalitelny: true` (E pri prameni → `kaleny`, výdrž ×1,5) |
 | `src/jaskyna_poklad.js` | truhlica s pokladom v jaskyni Tichej zátoky (jednorazová) |
-| `src/kanoe.js` | lode: `DRUHY` (kanoe 4 úrovne `STATY`, pretekárske, barža, katamaran), sklad, vylepšenia, fyzika, plachta + vietor, brázda; voda v lodi + trup (`VODA`, `maxTrup`, V = vylievať, G = oprava), potopenie → sudy s nákladom (`vypustNaklad` v more.js); `stat.maska` = voda pod palubou (ocean.js) |
+| `src/kanoe.js` | lode: `DRUHY` (kanoe 4 úrovne `STATY`, pretekárske, barža, katamaran, pirátska), sklad, vylepšenia, fyzika, plachta + vietor, brázda; voda v lodi + trup (`VODA`, `maxTrup`, V = vylievať, G = oprava), potopenie → sudy s nákladom (`vypustNaklad` v more.js); `stat.maska` = voda pod palubou (ocean.js) |
 | `src/lode_modely.js`, `src/lodenica.js` | 3D modely nových lodí; lodenica (stavba pri vode, spúšťanie lodí) |
+| `src/delo.js` | **delá a gule** (spoločné): `vystrel(poloha, smer, rychlost, vlastnik)`, `aktualizuj(dt, t)`, `pridajTerc({poloha, polomer, zasah(dmg, info), vlastnik})` / `odoberTerc`, `draha(...)`, `zamierSmer(od, ciel, rychlost)` pre AI, efekty `splech`, `vybuchDreva`; popis API v hlavičke |
+| `src/delo_lod.js`, `src/lod_piratska.js`, `src/ui/delo.css` | streľba z hráčovej lode (mierenie, salvy, nabíjanie, skúšobné terče); model a staty pirátskej lode; konzola `hra.lod()`, `hra.stavLode()`, `hra.salva(1|-1)`, `hra.terce(n)` |
 | `src/stavba.js` | stavanie: podlaha/stena/strecha na mriežke 2 m (F), náhľad, kolízie (`odtlacOdStien`, `vyskaPodlahy` v hrac.js), rozobratie úderom, ukladanie |
 | `src/vystroj.js`, `src/modely_vystroja.js`, `src/obsah/vystroj.js` | **výstroj**: panel Postava v batohu (3D náhľad + 6 slotov hlava/telo/nohy/čižmy/plášť/amulet), 6 sád brnenia × 4 kusy (`SADY` v obsah/vystroj.js, modely v modely_vystroja.js), obrana sa sčíta (`vystroj.obrana` → `zran`), kompas hmly |
 | `src/castice.js`, `src/zvuk.js` | častice; zvuky generované Web Audio (bez súborov) |

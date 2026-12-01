@@ -99,6 +99,10 @@ predmet('fakla', { meno: 'Fakľa', ikonaSklon: -0.75, ikona: ik('wood-stick', '#
   popis: 'Svieti v ruke (3 minúty horenia, odložená nehorí). F ju zapichne do zeme. Vo vode a silnom daždi zhasne.',
   model: modelFakla() });
 
+// ---- delove gule (strelba z lode, delo_lod.js); zatial ich dava dev rezim ----
+predmet('delova_gula', { meno: 'Delová guľa', ikona: ik('rock', '#4a4e57'), kopa: 50, popis: 'Ťažká železná guľa do lodného dela.',
+  model: [new THREE.SphereGeometry(0.12, 14, 10).translate(0, 0.12, 0), mat(0x25282c, { roughness: 0.4, metalness: 0.7 })] });
+
 // ---- nacrt: vzacny zvitok, po zobrati sa hned precita a nauci recept (recepty_odomknute.js) ----
 predmet('nacrt', { meno: 'Starý náčrt', ikona: ik('spiral-shell', '#e8d6a8'), kopa: 10, popis: 'Zvitok s nákresom. Naučí ťa vzácny recept.',
   model: [mergeGeometries([new THREE.CylinderGeometry(0.07, 0.07, 0.34, 10).rotateZ(Math.PI / 2).translate(0, 0.075, 0),

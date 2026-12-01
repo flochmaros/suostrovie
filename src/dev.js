@@ -28,6 +28,7 @@ export const dev = {
   silaUderu: 1,          // nasobok poskodenia (okamzite rubanie = 100)
   bezOpotrebenia: false,
   nekonecnyDych: false,
+  nekonecneGule: false,  // delove gule zadarmo (delo_lod.js)
 };
 
 let ctx, panel, info, snimky = 0, casFps = 0, fps = 0;
@@ -108,7 +109,8 @@ const html = () => `
 </div>
 <div class="obsah" data-t="lode" hidden>
   <div class="skup"><b>Úroveň kanoe</b><button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button data-k="4">4</button></div>
-  <div class="skup"><b>Nová loď</b><button data-lod="kanoe">Kanoe</button><button data-lod="pretekove">Pretekárske</button><button data-lod="barza">Barža</button><button data-lod="katamaran">Katamarán</button></div>
+  <div class="skup"><b>Nová loď</b><button data-lod="kanoe">Kanoe</button><button data-lod="pretekove">Pretekárske</button><button data-lod="barza">Barža</button><button data-lod="katamaran">Katamarán</button><button data-lod="piratska">Pirátska loď</button></div>
+  <div class="skup"><b>Delá</b><button data-a="piratBurka">☠ Pirát v búrke (pásmo 4) + terče</button><button data-a="terce">Terče sem</button><button data-a="bezTercov">Zruš terče</button><button data-a="gule">+50 gúľ</button><label><input type="checkbox" data-p="nekonecneGule"> Nekonečné gule</label></div>
   <div class="skup"><b>Vylepšenia</b><button data-vyl="1">Max</button><button data-vyl="0">0</button></div>
 </div>
 <div class="obsah" data-t="svet" hidden>
@@ -238,7 +240,11 @@ export function initDev(c) {
     if (t.dataset.mes) ctx.oznam(`Mesiac: ${ctx.mesiac(+t.dataset.mes)}`);
     if (t.dataset.hod) { ctx.skokNaHodinu(+t.dataset.hod); ctx.oznam(`Skok na ${t.textContent}`); }
     if (t.dataset.poc) { ctx.pocasie(+t.dataset.poc); ctx.oznam(`Počasie: ${t.textContent}`); }
-    if (t.dataset.lod) ctx.spawnLod(t.dataset.lod);
+    if (t.dataset.lod) { ctx.spawnLod(t.dataset.lod); if (t.dataset.lod === 'piratska') dev.nekonecneGule = panel.querySelector('[data-p=nekonecneGule]').checked = true; }
+    if (t.dataset.a === 'piratBurka') { ctx.skusPiratsku(); panel.querySelector('[data-p=nekonecneGule]').checked = true; }
+    if (t.dataset.a === 'terce') ctx.spawnTerce(6);
+    if (t.dataset.a === 'bezTercov') ctx.zrusTerce();
+    if (t.dataset.a === 'gule') { const zv = pridaj('delova_gula', 50); vykresli(); ctx.oznam(zv ? `Batoh je plný (nezmestilo sa ${zv}×)` : '+50 delových gúľ'); }
     if (t.dataset.vyl) { for (const x in kanoe.vyl) kanoe.vylepsi(x, t.dataset.vyl === '1' ? VYL_MAX : 0); ctx.oznam(t.dataset.vyl === '1' ? 'Vylepšenia na maximum' : 'Vylepšenia vynulované'); }
     if (t.dataset.k) { if (kanoe.druh !== 'kanoe') ctx.oznam('Najbližšia loď nie je kanoe'); else { kanoe.nastavUroven(+t.dataset.k); ctx.oznam(`Kanoe: úroveň ${t.dataset.k}`); } }
     if (t.dataset.h) { nastavHustotu(+t.dataset.h); prestavSvet(); ctx.oznam(`Hustota vegetácie ${t.dataset.h}×`); }

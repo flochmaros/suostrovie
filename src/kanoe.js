@@ -12,6 +12,7 @@ import { maEfekt } from './preziti.js';
 import { vyskaTerenu, uzlyPri, pasmoPlynule } from './svet.js';
 import { vyskaVody, stopaLode, porucha, lodeMasky } from './ocean.js';
 import { postavDruh } from './lode_modely.js';
+import { PIRAT } from './lod_piratska.js';
 
 const tlm = THREE.MathUtils.damp;
 const UP = new THREE.Vector3(0, 1, 0);
@@ -45,6 +46,8 @@ export const DRUHY = {
     rozchod: 3.2, boky: [-2.3, -1.4, 1.4, 2.3], rollK: 0.35, sym: true, sedadlo: [0, 0.98, 3.0], kam: 5, hit: 2.3, nazov: 'Veľký katamarán',
     maska: [2.2, -5.75, 4.8, 0.55],   // voda medzi trupmi najvyssie 0.55 m (pod nosnikmi, palubou aj sietou), ocean.js
     paluba: { x: [-2.0, 2.0], z: [-3.3, 3.8], y: 0.89, boxy: [[-1.35, 1.35, 0.35, 2.65], [-1.7, -0.15, -2.7, -1.9], [0.95, 1.5, -2.7, -2.1], [-0.2, 0.2, -1.4, -1.0]] } } },
+  // piratska lod s delami (model lod_piratska.js, strelba delo_lod.js). Getter: lod_piratska.js a kanoe.js sa importuju navzajom.
+  piratska: { nazov: 'Pirátska loď', sklad: 48, get stat() { return PIRAT; } },
 };
 
 // charakter lode na vode (pruzina + tlmic pre vysku, predklon a naklon):
@@ -56,6 +59,8 @@ const FYZ = {
   kanoe:     { wy: 5.5, zy: 0.35, wp: 5.0, zp: 0.3, wr: 5.0, zr: 0.22, bok: 3.5, zatR: 2.8, nakZat: 0.035, klz: 0.004, hojd: 0.12, surf: 0.9, vietorN: 0.012, sprej: 1 },
   pretekove: { wy: 7.0, zy: 0.25, wp: 6.5, zp: 0.22, wr: 6.5, zr: 0.14, bok: 5.5, zatR: 3.6, nakZat: 0.05, klz: 0.007, hojd: 0.18, surf: 1.15, vietorN: 0.016, sprej: 1.3 },
   barza:     { wy: 2.2, zy: 0.7, wp: 1.8, zp: 0.65, wr: 1.7, zr: 0.65, bok: 2.4, zatR: 1.6, nakZat: -0.006, klz: 0.001, hojd: 0, surf: 0.35, vietorN: 0.004, sprej: 0.6 },
+  // zatR = pomaly prestava tocit (zotrvacnost), zatV = ako velmi kormidlo zaberie s rychlostou (ostatne lode 0.11)
+  piratska:  { wy: 1.6, zy: 0.75, wp: 1.25, zp: 0.7, wr: 1.5, zr: 0.32, bok: 2.8, zatR: 0.85, zatV: 0.026, nakZat: -0.012, klz: 0.0012, hojd: 0, surf: 0.22, vietorN: 0.0022, sprej: 2.4 },
   katamaran: { wy: 3.6, zy: 0.55, wp: 3.0, zp: 0.55, wr: 3.2, zr: 0.8, bok: 4.5, zatR: 2.2, nakZat: -0.01, klz: 0.003, hojd: 0, surf: 0.8, vietorN: 0.003, sprej: 1.2 },
 };
 const KELVIN = 19.47 * Math.PI / 180;                // uhol ramien brazdy (rovnaky pre kazdu lod v hlbokej vode)
@@ -70,7 +75,7 @@ function trupy(S) {
 // najvyssie pasmo mora, ktore lod zvladne (pasmo 5 zvladne ur. 4 a katamaran)
 export function maxPasmo(k) {
   if (k.druh === 'kanoe') return [1, 1, 2, 3, 4][k.uroven] ?? 1;
-  return { pretekove: 2, barza: 2, katamaran: 4 }[k.druh] ?? 1;
+  return { pretekove: 2, barza: 2, katamaran: 4, piratska: 4 }[k.druh] ?? 1;
 }
 const dovolenePasmo = k => { const m = maxPasmo(k); return m >= 4 ? 5 : m; };
 const CAS_PREVRATENA = 6;                            // s kym je lod prevratena
@@ -79,15 +84,15 @@ const CAS_PREVRATENA = 6;                            // s kym je lod prevratena
 // k.voda 0..1 = kolko vody je v lodi (1 = potopi sa), k.trup 0..maxTrup = zivoty trupu (0 = rozpadne sa / potopi).
 // Lepsia lod: viac zivotov a mensia "netesnost" (menej vody nateka). Vylepsenie trupu oboje zlepsi.
 export function maxTrup(k) {
-  const z = k.druh === 'kanoe' ? [50, 50, 70, 90, 110][k.uroven] ?? 50 : { pretekove: 60, barza: 140, katamaran: 160 }[k.druh] ?? 60;
+  const z = k.druh === 'kanoe' ? [50, 50, 70, 90, 110][k.uroven] ?? 50 : { pretekove: 60, barza: 140, katamaran: 160, piratska: 420 }[k.druh] ?? 60;
   return Math.round(z * (1 + 0.1 * (k.vyl?.trup ?? 0)));
 }
 function netesnost(k) {
-  const n = k.druh === 'kanoe' ? [1, 1, 0.85, 0.7, 0.6][k.uroven] ?? 1 : { pretekove: 0.9, barza: 0.8, katamaran: 0.5 }[k.druh] ?? 1;
+  const n = k.druh === 'kanoe' ? [1, 1, 0.85, 0.7, 0.6][k.uroven] ?? 1 : { pretekove: 0.9, barza: 0.8, katamaran: 0.5, piratska: 0.3 }[k.druh] ?? 1;
   return n * (1 - 0.08 * (k.vyl?.trup ?? 0));
 }
 // otvorena paluba (barza, katamaran): voda sama pomaly odteka cez skvaly; kanoe treba vylievat
-const ODTOK = { barza: 0.006, katamaran: 0.008 };
+const ODTOK = { barza: 0.006, katamaran: 0.008, piratska: 0.014 };
 export const VODA = {
   divoke: 0.012,       // /s pri 1 pasme nad schopnost lode (x nad^2): 2 pasma = 4x viac -> potopi aj pri vylievani
   sprej: 0.005,        // za naraz pridy do vlny (x sila narazu)
@@ -399,6 +404,7 @@ export function kolizieLodi(lode) {
 // pohyb hraca po palube (lokalne suradnice): vrati opravene [x, z]; P = paluba, boxy = prekazky
 export function drzNaPalube(P, lx, lz) {
   lx = Math.max(P.x[0], Math.min(P.x[1], lx)); lz = Math.max(P.z[0], Math.min(P.z[1], lz));
+  if (P.polsirka) { const w = Math.max(0.1, P.polsirka(lz)); lx = Math.max(-w, Math.min(w, lx)); }   // paluba, ktora sa zuzuje
   const r = 0.28;
   for (const [x0, x1, z0, z1] of P.boxy) {
     if (lx > x0 - r && lx < x1 + r && lz > z0 - r && lz < z1 + r) {
@@ -429,6 +435,7 @@ export function vytvorKanoe(scena, x, z, { pena, zvuky }, druh = 'kanoe') {
     vlastne = b.objekty;
     for (const o of vlastne) model.add(o);
     k.stat = b.S; k.plachta = b.plachta; k.padlo = b.padlo; k.plachtaK = b.K;
+    k.dela = b.dela ?? null; k.animujPlachty = b.animujPlachty ?? null;
     k.SEDADLO.set(...(b.S.sedadlo || [0, 0.27, 0.6]));
     for (const d of model.children) if (!vlastne.includes(d)) d.position.copy(k.SEDADLO);
   }
@@ -482,7 +489,7 @@ export function vytvorKanoe(scena, x, z, { pena, zvuky }, druh = 'kanoe') {
         tah = (klavesy.has('KeyW') ? 1 : 0) - (klavesy.has('KeyS') ? 0.6 : 0);
         zatacanie = (klavesy.has('KeyA') ? 1 : 0) - (klavesy.has('KeyD') ? 1 : 0);
       }
-      k.plachtaV = tlm(k.plachtaV, ovladane && k.plachta && klavesy.has('ShiftLeft') ? 1 : 0, 2.5, dt);
+      k.plachtaV = tlm(k.plachtaV, ovladane && (k.plachta || k.animujPlachty) && klavesy.has('ShiftLeft') ? 1 : 0, k.animujPlachty ? 1.4 : 2.5, dt);
       const rel = Math.atan2(Math.sin(vietor.smer - k.smer), Math.cos(vietor.smer - k.smer));
       k.ucinnost = (1 + Math.cos(rel)) / 2;
 
@@ -504,7 +511,7 @@ export function vytvorKanoe(scena, x, z, { pena, zvuky }, druh = 'kanoe') {
       vr *= Math.exp(-F.bok * dt);
       vf += Math.sign(vf) * Math.abs(vrPred - vr) * 0.15;
 
-      k.uhlRych += zatacanie * (S.zat + 0.11 * Math.abs(vf)) * dt;
+      k.uhlRych += zatacanie * (S.zat + (F.zatV ?? 0.11) * Math.abs(vf)) * dt;
       k.uhlRych *= Math.exp(-F.zatR * dt);
       k.smer += k.uhlRych * dt;
       const nfx = -Math.sin(k.smer), nfz = -Math.cos(k.smer), nrx = Math.cos(k.smer), nrz = -Math.sin(k.smer);
@@ -518,7 +525,7 @@ export function vytvorKanoe(scena, x, z, { pena, zvuky }, druh = 'kanoe') {
       for (const [bx, bz] of BODY) {
         const ox = rx * bx * hw - nfx * bz * hl * 0.95, oz = rz * bx * hw - nfz * bz * hl * 0.95;
         if (ox * k.rych.x + oz * k.rych.y <= 0) continue;
-        if (vyskaTerenu(nx + ox, nz + oz) > voda - 0.3) { narazil = true; break; }
+        if (vyskaTerenu(nx + ox, nz + oz) > voda - (S.ponor ?? 0.3)) { narazil = true; break; }
       }
       if (narazil) {
         if (Math.abs(vf) > 3) zvuky.uder('drevo');
@@ -623,6 +630,7 @@ export function vytvorKanoe(scena, x, z, { pena, zvuky }, druh = 'kanoe') {
 
       // plachta po vetre
       const plachta = k.plachta, padlo = k.padlo, K = k.plachtaK;
+      k.animujPlachty?.(dt, k.plachtaV, rel, k);
       if (plachta) {
         plachta.visible = k.plachtaV > 0.01 || k.uroven >= 2 || k.druh !== 'kanoe';
         plachta.rotation.y = tlm(plachta.rotation.y, THREE.MathUtils.clamp(rel * 0.6, -1.2, 1.2), 3, dt);
