@@ -147,7 +147,7 @@ export function zjedz(def) {
   if (j.efekt) efekty[j.efekt] = Math.max(efekty[j.efekt] || 0, j.trvanie);
   if (surove && Math.random() < 0.2) {
     zran(6, 'surove jedlo');
-    if (udalosti.priVarovani) udalosti.priVarovani(def.rizikove ? 'Spálené jedlo ti nerobí dobre' : 'Surové jedlo ti nerobí dobre');
+    if (udalosti.priVarovani) udalosti.priVarovani(def.id === 'spalene' ? 'Spálené jedlo ti nerobí dobre' : 'Surové jedlo ti nerobí dobre');
   }
   return true;
 }

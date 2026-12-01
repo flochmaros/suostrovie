@@ -1,10 +1,13 @@
 // Zivocichy: kraby, ryby, delfiny, vtaky, motyle, korytnacka. Vsetko len v okoli hraca (spawn/despawn podla vzdialenosti).
-// Modely su procedurálne (low-poly, vertex farby), animacie jednoduche, bez fyziky.
+// Modely su procedurálne (low-poly, vertex farby), animacie jednoduche, bez fyziky. Korytnacka ma model z Blenderu.
+// Zvierata na lov (sliepka, leguan, prasa, zabka) su v zivocichy_lov.js, tu sa len inicializuju a aktualizuju.
 import * as THREE from 'three';
 import { vyskaTerenu, ostrovPri } from './svet.js';
 import { vyskaVody, priliv } from './ocean.js';
 import { rng, hash } from './nahoda.js';
 import './obsah/zivocichy.js';
+import { initZvieratLov, aktualizujZvieratLov } from './zivocichy_lov.js';
+import { modelZvierata } from './modely_zvierat.js';
 import { hororovaZona } from './ostrovy/ticha_zatoka.js';
 import { uNoc } from './ocean.js';
 
@@ -66,15 +69,6 @@ const geoDelfin = spoj([
   farba(kuzel(0.25, 0.35).rotateX(Math.PI / 2).scale(1.9, 0.2, 1).translate(0, 0, -0.95), 0x4c6073),
   farba(kuzel(0.12, 0.35, 4).scale(0.5, 1, 1).translate(0, 0.42, -0.05), 0x4c6073),
 ]);
-const geoKorytnacka = spoj([
-  farba(sf(0.5, 9, 6).scale(1, 0.45, 1.2).translate(0, 0.22, 0), 0x5f6f3a),
-  farba(sf(0.5, 8, 5).scale(0.85, 0.2, 1.0).translate(0, 0.12, 0), 0xcdbf8a),
-  farba(sf(0.12, 6, 5).translate(0, 0.2, 0.72), 0x8f9a5a),
-  farba(sf(0.3, 6, 4).scale(1.4, 0.14, 0.5).translate(-0.6, 0.15, 0.3), 0x8f9a5a),
-  farba(sf(0.3, 6, 4).scale(1.4, 0.14, 0.5).translate(0.6, 0.15, 0.3), 0x8f9a5a),
-  farba(sf(0.2, 6, 4).scale(1.2, 0.14, 0.5).translate(-0.4, 0.15, -0.55), 0x8f9a5a),
-  farba(sf(0.2, 6, 4).scale(1.2, 0.14, 0.5).translate(0.4, 0.15, -0.55), 0x8f9a5a),
-]);
 function geoKridlo(zakl, hrot, L = 0.9, S = 0.3) {   // jedno (prave) krídlo, koren v x = 0, kvôli vrcholovým farbám bez indexu
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([
@@ -114,6 +108,7 @@ export function initZivocichy(scena) {
   skupina = new THREE.Group();
   skupina.name = 'zivocichy';
   scena.add(skupina);
+  initZvieratLov(scena);
   // ryby: jeden InstancedMesh pre vsetky skoly
   ryby = new THREE.InstancedMesh(geoRyba, M({ roughness: 0.4 }), MAX_SKOLA * V_SKOLE);
   ryby.count = 0; ryby.frustumCulled = false;
@@ -382,19 +377,46 @@ function aktKorytnacku(dt, cas, hx, hz) {
     if (h > pr + 0.3 && h < pr + 1.0 && !ticho(x, z)) {
       let best = 0, bh = 1e9;                         // smer k moru = klesajuci teren
       for (let k = 0; k < 16; k++) { const b = k * Math.PI / 8, hh = vyskaTerenu(x + Math.cos(b) * 8, z + Math.sin(b) * 8); if (hh < bh) { bh = hh; best = b; } }
-      const g = new THREE.Mesh(geoKorytnacka, matZ);
-      g.scale.setScalar(rnd(0.7, 1.0)); g.rotation.order = 'YXZ'; skupina.add(g);
-      korytnacka = { g, x, z, hd: best, t: 0 };
+      const model = modelZvierata('korytnacka'), g = new THREE.Group();
+      g.add(model.g); g.scale.setScalar(rnd(0.8, 1.05)); g.rotation.order = 'YXZ'; skupina.add(g);
+      korytnacka = { g, model, x, z, hd: best, t: 0, voda: 0, faza: 0 };
     }
   }
   const k = korytnacka; if (!k) return;
-  const vode = vyskaTerenu(k.x, k.z) < pr - 0.1, v = vode ? 0.9 : 0.35;
+  const vode = vyskaTerenu(k.x, k.z) < pr - 0.1;
+  k.voda += ((vode ? 1 : 0) - k.voda) * Math.min(1, dt * 1.6);          // plynuly prechod chodza <-> plavanie
+  k.faza += dt * (vode ? 2.4 : 2.9);
+  // na susi sa taha po zaberoch (zaber - pauza), vo vode pluje plynulo
+  const v = vode ? 0.9 : 0.08 + 0.6 * Math.max(0, Math.sin(k.faza));
   k.x += Math.cos(k.hd) * v * dt; k.z += Math.sin(k.hd) * v * dt; k.t += dt;
-  const nh = vyskaTerenu(k.x, k.z), wl = vyskaVody(k.x, k.z, cas);
-  k.g.position.set(k.x, vode ? Math.max(nh + 0.1, wl - 0.28) : nh, k.z);
+  const nh = vyskaTerenu(k.x, k.z), wl = vyskaVody(k.x, k.z, cas), m = k.g.scale.x;
+  const fx = Math.cos(k.hd) * 0.5, fz = Math.sin(k.hd) * 0.5;
+  const sklonT = Math.atan2(vyskaTerenu(k.x - fx, k.z - fz) - vyskaTerenu(k.x + fx, k.z + fz), 1);
+  k.g.position.set(k.x, vode ? Math.max(nh + 0.1, wl - 0.38 + Math.sin(k.faza * 0.8) * 0.04) : nh - 0.05 * m, k.z);
   k.g.rotation.y = Math.atan2(Math.cos(k.hd), Math.sin(k.hd));
-  k.g.rotation.z = Math.sin(k.t * (vode ? 3 : 2.2)) * 0.08;
+  k.g.rotation.x = sklonT * (1 - k.voda) + Math.sin(k.faza + 1) * 0.07 * k.voda;
+  k.g.rotation.z = Math.sin(k.faza) * 0.05 * (1 - k.voda);
+  animKorytnacku(k);
   if ((vode && k.t > 8 && nh < pr - 1.2) || dist2(k.x, k.z, hx, hz) > 6400) { skupina.remove(k.g); korytnacka = null; }
+}
+
+function animKorytnacku(k) {
+  const P = m => k.model.uzol(m), w = k.voda, s = k.faza;
+  for (const [m, str] of [['plutva_LP', 1], ['plutva_PP', -1]]) {
+    // plavanie: velke mavanie ako kridla; chodza: obe naraz zaberu o piesok a vratia sa nadvihnute
+    const hore = Math.sin(s) * 0.55 * w + (-0.27 + Math.max(0, -Math.cos(s)) * 0.3) * (1 - w);
+    const dopredu = Math.cos(s) * 0.25 * w + Math.cos(s) * 0.5 * (1 - w);
+    P(m).rotation.z = str * hore;
+    P(m).rotation.y = -str * dopredu;
+    P(m).rotation.x = Math.cos(s) * 0.35 * w;
+  }
+  for (const [m, str] of [['plutva_LZ', 1], ['plutva_PZ', -1]]) {
+    P(m).rotation.y = str * Math.sin(s + (str > 0 ? 0 : Math.PI) * (1 - w)) * (0.3 - 0.12 * w);
+    P(m).rotation.z = str * (-0.12 * (1 - w) + Math.sin(s * 0.7) * 0.1 * w);
+  }
+  P('hlava').rotation.x = -0.12 - Math.sin(s - 0.8) * 0.12 - 0.1 * w;
+  P('hlava').rotation.y = Math.sin(s * 0.31) * 0.2;
+  P('chvost').rotation.y = Math.sin(s) * 0.2;
 }
 
 // ---------- hlavna aktualizacia ----------
@@ -409,6 +431,7 @@ export function aktualizujZivocichy(dt, cas, hracPoz, kanoePoz, vKanoe) {
   aktPapagaje(dt, cas, hx, hz);
   aktMotyle(dt, cas, hx, hz);
   aktKorytnacku(dt, cas, hx, hz);
+  aktualizujZvieratLov(dt, cas, hracPoz, vKanoe);
 }
 
 // Interakcia klavesou E: najblizsi chytitelny zivocich do 1.8 m od (x, z)

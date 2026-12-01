@@ -36,6 +36,16 @@ Pásma (vzdialenosť od štartu, hranice zvlnené ±12 %): **1** Domovské ostro
 | 10 | **Sírne pramene** | 3 | stredný | **síra** | čadičové stĺpy, teplé pramene | blízko Ohnivej hory |
 | 11 | **Tichá zátoka** | 3 | stredný, lagúna + útes | – (žiadna výhradná) | palmy, kokosy, bobule, kvety | cez deň najmilší ostrovček, v noci horor: pri nočnom odlive sa otvorí jaskyňa (`PLAN_HOROR.md`) |
 
+## Zvieratá na lov (výhradné pre svoje ostrovy)
+| Zviera | Kde | Korisť | Správanie |
+|---|---|---|---|
+| divá sliepka (kohút + sliepky) | Záhrada strážcov (8), Šumivý háj (5) | mäso, **pierko** | zobe v kŕdliku, uteká, preletí; po prelete je zadýchaná |
+| leguán | Hlinisko (3), Strážna skala (2) | mäso | slní sa na kameni, šprintuje; po šprinte oddychuje |
+| divé prasa | Džungľa predkov (3) | veľa mäsa, **koža** | ryje; zblízka alebo po zásahu zaútočí (uhni nabok) |
+| jedová žabka | Krokodílí močiar (6) | **jed** (len nožom) | skáče, v noci svieti |
+
+Ulovené zviera sa vráti po 8 minútach. Korytnačka sa neloví.
+
 ## Postup hráča (prečo plávať ďalej)
 1. Štart: sekera, oheň, kanoe I (drevo, listy, vlákno).
 2. **Bambus** je len na Šumivom háji → lodenica, plachta (kanoe II), lepšie pádlo.
