@@ -109,3 +109,25 @@ Ostrov je ~2,5× väčší (6,3 ha, `ext` 300): cez deň cozy pláž a lagúna, 
 - **Zásoby a korisť:** rozbité kanoe stroskotancov s debnami na severovýchodnej pláži, klobúky a topánky v komore.
 - **Počet:** 7 Bledých – 4 obyčajní (`jaskyna1`, `jaskyna2`, `les1`, `les2`), 2 pozorovatelia (`skala`, `strom`), 1 matka (`matka`). Dáta: `tichaZatoka.bledi` (svetové x,z: `domov`, `ukryt`, `trasa`) a `tichaZatoka.lesneUkryty` (22 miest za stromami pri chodníkoch).
 - **Cesta k jaskyni v noci:** svietiace huby popri stopách a vo vchode, kostené totemy s lebkami po stranách vchodu; v lese hubky popri chodníku z jaskyne.
+
+## Pásmo 4 – Západ: Opustené osady (uhol 145° až 215°)
+**Príbeh:** Posádka obchodnej lode **Lastovička** narazila na útesy, keď ju piráti zviedli falošným svetlom (maják nesvietil).
+Prežili a postavili si osadu **Slaný Brod** na koloch nad lagúnou. Chytali ryby na Sieťových plytčinách a mleli v mlyne na
+Veterných planinách. Pomáhal im starý moreplavec – skôr než sa usadil na hráčovom ostrove, táboril v skrytej lagúne
+a na stenu si nakreslil mapu s trasou ku krížiku. Potom prišli piráti: osadu vyplienili, chatrče v zátoke spálili,
+zajatých odviezli na Čierny zub (to sú námorníci, ktorých tam neskôr oslobodíš). Mŕtvych pochovali tí, čo ušli – namiesto
+krížov zapichli veslá.
+
+| Ostrov (súbor) | Poloha (x, z) | ext | Čo tam je | Na objavenie |
+|---|---|---|---|---|
+| **Slaný Brod** (`p4z_osada`) | -4490, 180 | 560 | veľký ostrov: lagúna, móla a 5 chatrčí na koloch, námestie s domom rady, záhony, západné útesy | roklina na čiernu plaž s úkrytom pred pirátmi; strážna vatra a hroby na severnom ramene |
+| **Veterné planiny** (`p4z_planiny`) | -4380, 1680 | 400 | naklonená plošina, vysoké južné útesy so skalnými stĺpmi, ohnuté palmy, ruiny gazdovstva | veterný mlyn; kruh vetra nad útesom; pláž v rokline s rozbitým člnom |
+| **Sieťové plytčiny** (`p4z_mola`) | -4160, -1010 | 340 | 4 ostrovčeky okolo plytkej lagúny, dlhé mólo s rybárskou baštou, siete, rybie pasce | udiareň; vyhliadka s truhlicou na čiernom južnom ostrovčeku |
+| **Úkryt moreplavca** (`p4z_tabor`) | -3800, 2550 | 320 | horský prstenec so skrytou lagúnou, vjazd len úzkym prielivom od východu | starý tábor s mapou na stene; chodník na vyhliadku s ukazovateľom na Čierny zub |
+| **Zátoka vesiel** (`p4z_vesla`) | -3880, -2080 | 310 | kosáčik čierneho piesku, rebrovie vraku Lastovičky, spálené chatrče, čadičové stĺpy | pohrebisko s veslami a zvonom na myse |
+
+Spoločné rekvizity oblasti sú v `src/ostrovy/p4z_rekvizity.js`. Pochôdzne móla a podlahy: pole `podlahy` v súbore ostrova.
+Truhlice sú zatiaľ len ozdoba; pri úkrytoch ležia na zemi útržky máp a pár vecí na zber.
+
+**Návrh vlastnej suroviny oblasti (zatiaľ nie je v hre): stará lodná plachtovina** – zbierala by sa zo sietí, vrakov
+a mlyna; neskôr by bola potrebná na plachty vlastnej veľkej lode (koniec hry).

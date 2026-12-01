@@ -94,6 +94,16 @@ export function klucOstrova(x, z) {
   const o = ostrovNa(x, z);
   return o ? o.bx + ',' + o.bz : Math.floor(x / BUNKA) + ',' + Math.floor(z / BUNKA);
 }
+// pochodzne podlahy rucneho ostrova (mola, chatrce na koloch): def.podlahy = [{ x, z, u, a, b, y }] (lokalne, a/b = polovice rozmerov)
+export function podlahaOstrova(x, z, y) {
+  let v = -Infinity;
+  const o = ostrovNa(x, z);
+  for (const p of o?.podlahy || []) {
+    const dx = x - o.x - p.x, dz = z - o.z - p.z, c = Math.cos(p.u), s = Math.sin(p.u);
+    if (Math.abs(dx * c - dz * s) <= p.a && Math.abs(dx * s + dz * c) <= p.b && y >= p.y - 0.7) v = Math.max(v, p.y);
+  }
+  return v;
+}
 // pomocne funkcie pre subory ostrovov (P)
 const P_ZAKLAD = { ...POMOC };
 

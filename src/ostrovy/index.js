@@ -54,6 +54,12 @@ import cintorin_lodi from './cintorin_lodi.js';
 import perlova_laguna from './perlova_laguna.js';
 import strazna_veza from './strazna_veza.js';
 import paseracka_jaskyna from './paseracka_jaskyna.js';
+// pasmo 4 zapad
+import p4z_osada from './p4z_osada.js';
+import p4z_planiny from './p4z_planiny.js';
+import p4z_tabor from './p4z_tabor.js';
+import p4z_mola from './p4z_mola.js';
+import p4z_vesla from './p4z_vesla.js';
 
 // [id, modul, stred x, stred z] - stred startu je (260, 260); pasmo 1 do ~1050 m, pasmo 2 (mociare) 1200-2400 m, pasmo 3 (sopky) 2400-3800 m, pasmo 4 (utesy) 3800-5400 m od startu (+-12 % sum hranice)
 export const OSTROVY = [
@@ -77,10 +83,18 @@ export const OSTROVY = [
   ['perlova_laguna', perlova_laguna, 4300, -1150],
   ['strazna_veza', strazna_veza, 4560, -470],
   ['paseracka_jaskyna', paseracka_jaskyna, 5300, -1480],
+  // pasmo 4 zapad - Opustene osady (uhol 145..215 od startu)
+  ['p4z_osada', p4z_osada, -4490, 180],
+  ['p4z_planiny', p4z_planiny, -4380, 1680],
+  ['p4z_tabor', p4z_tabor, -3800, 2550],
+  ['p4z_mola', p4z_mola, -4160, -1010],
+  ['p4z_vesla', p4z_vesla, -3880, -2080],
 ].map(([id, def, x, z]) => ({ id, def, x, z }));
 // maximalne ext (m) pre kazdy ostrov - aby sa neprekryvali (subor ostrova musi mat ext <= tomuto)
 export const MAX_EXT = { domov: 240, sumivy_haj: 250, zahrada: 310, hlinisko: 220, strazna_skala: 190, perlovy_atol: 290,
   ohniva_hora: 390, sirne_pramene: 250, krokodili_mociar: 420, dzungla_predkov: 400,
   ticha_zatoka: 300,
   pristav_stroskotancov: 260, cierny_zub: 520, krakenov_kotol: 540, zubate_utesy: 260,
-  cintorin_lodi: 370, perlova_laguna: 300, strazna_veza: 170, paseracka_jaskyna: 175 };
+  cintorin_lodi: 370, perlova_laguna: 300, strazna_veza: 170, paseracka_jaskyna: 175,
+  // pasmo 4 zapad
+  p4z_osada: 560, p4z_planiny: 400, p4z_tabor: 320, p4z_mola: 340, p4z_vesla: 310 };
