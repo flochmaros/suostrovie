@@ -276,6 +276,43 @@ export function modelGolem() {
   return { g, tela: [kam, kam2], trup, nohy, anim };
 }
 
+// ================= SLABE MIESTA BOSSOV =================
+// Maly ziariaci krystal / gula so svatoziarou, prilepeny na diel modelu (hybe sa s animaciou). Cisla: def.slabe v obsah/nepriatelia.js.
+let ziaraTex = null;
+function texZiary() {
+  if (ziaraTex) return ziaraTex;
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'), p = g.createRadialGradient(32, 32, 2, 32, 32, 32);
+  p.addColorStop(0, 'rgba(255,255,255,1)'); p.addColorStop(0.35, 'rgba(255,255,255,.45)'); p.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = p; g.fillRect(0, 0, 64, 64);
+  return ziaraTex = new THREE.CanvasTexture(c);
+}
+// g = cely model (uz zvacseny na velkost bossa); vrati { body: [objekty - ich svetova poloha je stred zasahu], nastav(vidno, sila 0..1, cas) }
+export function pripojSlabeMiesta(g, s) {
+  const mat = new THREE.MeshBasicMaterial({ color: s.farba }), farba = new THREE.Color(s.farba), biela = new THREE.Color(0xffffff);
+  const ziara = new THREE.SpriteMaterial({ map: texZiary(), color: s.farba, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false });
+  const geo = s.tvar === 'krystal' ? new THREE.OctahedronGeometry(0.75, 0).scale(0.7, 1.35, 0.7) : new THREE.SphereGeometry(0.62, 12, 10);
+  const mierka = new THREE.Vector3();
+  g.updateMatrixWorld(true);
+  const body = s.body.map((b, i) => {
+    const diel = g.getObjectByName(b.uzol), rodic = diel || g;           // model z kodu diely nepomenuva -> pevne miesto na tele
+    const p = new THREE.Group(); p.position.fromArray(diel ? b.poz : b.zaloha);
+    p.scale.setScalar(s.r / rodic.getWorldScale(mierka).x);              // r je v metroch, nezavisle od zvacsenia modelu
+    const jadro = new THREE.Mesh(geo, mat); jadro.rotation.set(0.2, i * 1.3, (i - 1) * 0.25);
+    const halo = new THREE.Sprite(ziara);
+    p.add(jadro, halo); rodic.add(p);
+    return p;
+  });
+  function nastav(vidno, sila, cas) {                                    // sila: 0 = pokoj (jemne tli), 1 = napriahnutie (blika)
+    const blik = sila * (0.65 + 0.35 * Math.sin(cas * 16));
+    mat.color.copy(farba).lerp(biela, blik * 0.35).multiplyScalar(1.1 + blik * 2.2);      // nad 1 -> bloom
+    ziara.opacity = 0.22 + blik * 0.75;
+    for (const p of body) { p.visible = vidno; p.children[1].scale.setScalar(2.6 + blik * 3); }
+  }
+  nastav(true, 0, 0);
+  return { body, nastav };
+}
+
 // lavova gula / balvan, ktory boss hodi (strela)
 export function strelaModel(druh) {
   if (druh === 'lava') return mesh(new THREE.IcosahedronGeometry(0.7, 1), M(0x401008, { emissive: 0xff5a10, emissiveIntensity: 3 }));
