@@ -233,6 +233,7 @@ export const zvuky = {
     : (burst(0.12, 'bandpass', 900, 0.35, 2), ton(140, 0.12, 0.25, 90)),
   pad: () => { burst(0.9, 'lowpass', 300, 0.6); ton(70, 0.5, 0.3, 40); },
   zober: () => ton(700, 0.12, 0.07, 1100),
+  vyhod: () => { ton(420, 0.09, 0.05, 260); setTimeout(() => ton(150, 0.07, 0.05, 90), 330); },   // mach rukou + jemny dopad
   majak: () => { [392, 523, 659, 784, 1047].forEach((f, i) => setTimeout(() => ton(f, 0.9, 0.09), i * 260)); burst(1.2, 'lowpass', 500, 0.2); },
   // kraken (suboj z lode, kraken_suboj.js): dunenie, rev, plesknutie chapadla, vir, atrament, odseknutie
   krakenRev: (h = 1) => { burst(2.8, 'lowpass', 300, 0.7 * h); burst(2.0, 'bandpass', 520, 0.2 * h, 1.2); [0, 150, 330, 560].forEach((ms, i) => setTimeout(() => { ton(95 - i * 14, 2.0, 0.34 * h, 34); ton(150 - i * 20, 1.5, 0.12 * h, 52); }, ms)); },

@@ -41,7 +41,8 @@ import { initVarenie, obsluhaOhna, aktualizujVarenie, uvarene, jeHrniec, zavriHr
 import { initFakla, aktualizujFaklu, skusZapalit, zapichni, najblizsiaFakla, zoberFaklu, horiVRuke, horiaceFakle, minHorenie, ulozFakle, nacitajFakle } from './fakla.js';
 import { aktualizujStrach, nastavStrach, pridajStrach, nastavZonu, hororZvuk, skusZvuk, stavStrachu, diagnostika as strachStav } from './strach.js';
 import { initStavba, aktualizujStavby, zacniStavat, zrusStavanie, stavim, najdiDiel, uderDiel, ulozStavby, nacitajStavby, diely as postaveneDiely, stavStanice } from './stavba.js';
-import { sloty, pocet, pridaj, odober, nacitaj, vyber, prepniBatoh, jeOtvoreny, rezimOkna, vykresli as vykresliInventar, initInventar, vybranyPredmet, vybranyIndex, otvorVyrobu } from './inventar.js';
+import { initPolozene, vyhod as polozVec, najdiPolozene, zdvihni as zdvihniPolozene, vratZvysok, aktualizujPolozene, ulozPolozene, nacitajPolozene, zoznamPolozenych } from './polozene.js';
+import { sloty, pocet, pridaj, pridajSlot, vyhod as vyhodZBatohu, odober, nacitaj, vyber, prepniBatoh, jeOtvoreny, rezimOkna, vykresli as vykresliInventar, initInventar, vybranyPredmet, vybranyIndex, otvorVyrobu } from './inventar.js';
 import { nacitajRecepty, ulozRecepty, nastavStanice } from './recepty_odomknute.js';
 import { initDielnu, aktualizujDielnu, prvaRuda, ulozDielnu, nacitajDielnu, opravZnacku, stavDielne, kujeSa, kameraKovania, ladenieKovania } from './dielna.js';
 import { initZbrojnicu, aktualizujZbrojnicu, ulozZbrojnicu, nacitajZbrojnicu, stavZbrojnice, priStoleZbrojara, podStrechouZbrojnice } from './dielna_zbrojnica.js';
@@ -100,6 +101,7 @@ initStavba(scena, { oznam: t => oznam(t), pad: () => zvuky.pad(),   // stavanie:
   specialne: { taborak: (x, z) => polozOhen(x, z) || 'Príliš blízko iného ohňa', lodenica: (x, z) => polozLodenicu(x, z) } });
 let poc = null;                                   // posledny stav pocasia (hodina, svetlo, dazd...)
 const kam = vytvorKameru(kamera);
+initPolozene(scena);                               // vyhodene veci z batohu (src/polozene.js)
 initStrely(scena, { hrac, kamera, kam, oznam: t => oznam(t),     // mierenie a hadzanie (src/strely.js)
   priVystrele: (sila, smer, v) => {                                // spatny ras kolise kanoe; harpuna dostane lano
     if (vKanoe && kanoe) { const s = Math.sin(kanoe.smer), c = Math.cos(kanoe.smer); kanoe.vRoll -= (smer.x * c - smer.z * s) * (0.3 + 0.9 * sila); kanoe.vPitch += (smer.x * -s + smer.z * -c) * 0.25 * sila; }
@@ -157,6 +159,7 @@ try {
     nacitajStaty(u.staty);
     nacitajHmlu(u);
     nacitajStrely(u.strely);
+    nacitajPolozene(u.polozene, u.cas || 0);
     if (Array.isArray(u.postel)) postel = u.postel;
     if ((u.vKanoe || u.naPalube) && kanoe) nastup();
   }
@@ -171,7 +174,7 @@ function uloz() {
   try {
     localStorage.setItem(KLUC, JSON.stringify({ hrac: hrac.poz.toArray(),
       lode: lode.map(l => ({ d: l.druh, x: +l.poz.x.toFixed(1), z: +l.poz.y.toFixed(1), s: +l.smer.toFixed(3), u: l.uroven, v: l.vyl, sk: l.sklad, tr: Math.round(l.trup), vo: +l.voda.toFixed(2) })), aktivna: lode.indexOf(kanoe), lodenice: ulozLodenice(),
-      ts: Date.now(), dielna: ulozDielnu(), zbrojnica: ulozZbrojnicu(), vKanoe, naPalube, objavene: [...objavene], zobrate: [...zobrate], inventar: sloty, cas, rastliny: stavRastlin(), preziti: ulozPreziti(), pocasie: ulozPocasie(), ohne: ulozOhne(), varenie: ulozVarenie(), fakle: ulozFakle(), stavby: ulozStavby(), ulohy: ulozUlohy(), majaky: ulozMajaky(), znacky: ulozZnacky(), hmla: ulozHmlu(), postel, staty: ulozStaty(), recepty: ulozRecepty(), zatoka: ulozPoklad(), strely: ulozStrely() }));
+      ts: Date.now(), dielna: ulozDielnu(), zbrojnica: ulozZbrojnicu(), vKanoe, naPalube, objavene: [...objavene], zobrate: [...zobrate], inventar: sloty, cas, rastliny: stavRastlin(), preziti: ulozPreziti(), pocasie: ulozPocasie(), ohne: ulozOhne(), varenie: ulozVarenie(), fakle: ulozFakle(), stavby: ulozStavby(), ulohy: ulozUlohy(), majaky: ulozMajaky(), znacky: ulozZnacky(), hmla: ulozHmlu(), postel, staty: ulozStaty(), recepty: ulozRecepty(), zatoka: ulozPoklad(), strely: ulozStrely(), polozene: ulozPolozene() }));
     return true;
   } catch (e) { return false; /* ukladanie nedostupne */ }
 }
@@ -478,6 +481,22 @@ function hud(dt, p) {
   $('dych').firstChild.style.width = hrac.dych * 100 + '%';
 }
 
+// vyhodenie veci z batohu (inventar.js posiela udalost 'vyhod'): na zem pred hraca, na hladinu, v lodi do skladu lode
+addEventListener('vyhod', e => {
+  const sl = e.detail.slot, P = PREDMETY[sl.typ];
+  const f = [-Math.sin(hrac.smer), -Math.cos(hrac.smer)];
+  const ruka = new THREE.Vector3(hrac.poz.x + f[0] * 0.4, hrac.poz.y + 1.0, hrac.poz.z + f[1] * 0.4);
+  if (vKanoe || naPalube) {                                  // v lodi: spadne do skladu lode, ak je tam miesto, inak za palubu na vodu
+    const i = kanoe.sklad.findIndex(s => !s);
+    if (i >= 0) { kanoe.sklad[i] = { ...sl }; oznam(`${P.ikona} ${P.meno} spadlo do skladu lode`); zvuky.vyhod(); return; }
+    const bok = kanoe.stat.dlzka * 0.25 + 1.8;
+    polozVec(sl, kanoe.poz.x - f[1] * bok, kanoe.poz.y + f[0] * bok, ruka, cas);
+  } else polozVec(sl, hrac.poz.x + f[0] * 1.3, hrac.poz.z + f[1] * 1.3, ruka, cas);
+  zvuky.vyhod();
+  if (!hrac.plava && !vKanoe && !naPalube) hrac.zdvihni();      // zohnutie pri hode
+  oznam(`Vyhodené: ${sl.pocet > 1 ? sl.pocet + '× ' : ''}${P.ikona} ${P.meno}`);
+});
+
 // pridanie viacerych predmetov do batohu + oznamy
 function zoberVsetko(vynos) {
   for (const [id, n] of vynos) {
@@ -526,6 +545,7 @@ function aktualizuj(dt) {
     else { kanoe.opravTrup(); odober('drevo', 2); odober('vlakno', 1); vykresliInventar(); zvuky.uder('drevo'); oznam(`🔨 Trup opravený: ${Math.round(kanoe.trup / maxTrup(kanoe) * 100)} %`); }
   }
   for (let i = 0; i < 8; i++) if (stlacene('Digit' + (i + 1))) { vyber(i); skusZapalit(!vKanoe && !naPalube && hrac.plava); }
+  if (stlacene('KeyZ') && !jeOtvoreny() && !stavPreziti.mrtvy && !stavim() && !kujeSa() && vybranyPredmet()) vyhodZBatohu(sloty, vybranyIndex(), klavesy.has('ShiftLeft') || klavesy.has('ControlLeft') ? Infinity : 1);   // Z = vyhodit 1 kus z ruky, Shift/Ctrl+Z = cely stoh
   if (stlacene('KeyF') && !stavPreziti.mrtvy) {           // zjest / vypit vybrany predmet
     const d = vybranyPredmet();
     if (d?.id === 'fakla') {                              // zapichnut faklu do zeme pred postavu
@@ -596,7 +616,7 @@ function aktualizuj(dt) {
     for (const l of lode) if (Math.hypot(l.poz.x - hrac.poz.x, l.poz.y - hrac.poz.z) < 25) odtlacOdLode(l, hrac.poz);   // trup lode je pevny
     if (stlacene('Mys0') && zivy && !stavim() && !kujeSa() && !mieriSa() && !harpunaTaha()) hrac.uder();
     const blizko = priLodi();
-    const predmet = !blizko && najblizsiPredmet(hrac.poz.x, hrac.poz.z);
+    const predmet = !blizko && (najblizsiPredmet(hrac.poz.x, hrac.poz.z) || najdiPolozene(hrac.poz.x, hrac.poz.z));   // predmet na zemi / vyhodeny z batohu
     const ohen = !blizko && !predmet && najblizsiOhen(hrac.poz.x, hrac.poz.z);   // taborak ma prednost pred zberom
     const stojaca = !blizko && !predmet && !ohen && najblizsiaFakla(hrac.poz.x, hrac.poz.z);   // zapichnuta fakla
     const funk = !blizko && !predmet && !ohen && !stojaca && najdiFunkcnu(hrac.poz.x, hrac.poz.z, -Math.sin(hrac.smer), -Math.cos(hrac.smer));   // truhlica, pec, hamaka...
@@ -633,7 +653,13 @@ function aktualizuj(dt) {
     else if (lodUk && stlacene('KeyE')) otvorOkno('lodenica');
     else if (predmet && stlacene('KeyE')) {
       const typ = predmet.userData.typ;
-      if (pridaj(typ) === 0) { zober(predmet); hrac.zdvihni(); zvuky.zober(); oznam(`+1 ${PREDMETY[typ].ikona} ${PREDMETY[typ].meno}`); vykresliInventar(); }
+      if (predmet.userData.polozene) {                       // vyhodena vec: zober cely stoh (aj s vydrzou); co sa nezmesti, ostane lezat
+        const sl = zdvihniPolozene(predmet), zvysok = pridajSlot(sl);
+        vratZvysok(sl, zvysok, predmet.position.x, predmet.position.z, cas);
+        if (zvysok === sl.pocet) oznam('Batoh je plný');
+        else { hrac.zdvihni(); zvuky.zober(); oznam(`+${sl.pocet - zvysok} ${PREDMETY[typ].ikona} ${PREDMETY[typ].meno}`); vykresliInventar(); hrac.drz(vybranyPredmet()); }
+      }
+      else if (pridaj(typ) === 0) { zober(predmet); hrac.zdvihni(); zvuky.zober(); oznam(`+1 ${PREDMETY[typ].ikona} ${PREDMETY[typ].meno}`); vykresliInventar(); }
       else oznam('Batoh je plný');
     }
   }
@@ -673,6 +699,7 @@ function aktualizuj(dt) {
   $('nacitanie').textContent = hotovo ? '' : 'Načítavam ostrovy…';
   aktualizujUzly(dt, cas);
   aktualizujStrely(dt, cas);
+  aktualizujPolozene(dt, cas, hrac.poz);
   aktualizujZivocichy(dt, cas, hrac.poz, kanoe.poz, vKanoe);
   { const h = hodinaHry(); aktualizujNepriatelov(dt, cas, hrac, { pesi: !vKanoe && !naPalube, noc: h >= 19.5 || h < 5.5 }); }
   { const h = hodinaHry(); aktualizujBledych(dt, { hrac, kamera, cas, pesi: !vKanoe && !naPalube, noc: h >= 20 || h < 5 || stavStrachu.vynutNoc }); }
@@ -735,7 +762,7 @@ snimok();
 window.hra = {
   g, hrac, kamera, objavene, oznam, get kanoe() { return kanoe; }, lode, kam, scena, zobrate, sloty, stavPreziti,
   hodina: hodinaHry, bledi: () => stavBledych(), rezia: stavRezie, hluk, bledyZoz: zoznamBledych, bledyAI: v => (bledyNast.ai = v ?? !bledyNast.ai), bledySem: () => bledySem(hrac)?.id, vykuk: () => vykukniSem(hrac)?.id ?? 'nie je strom',
-  kraken: stavKraken, strely: stavStrely, vystrel: vystrelProjektil, harpuna: stavHarpuny,
+  kraken: stavKraken, polozene: zoznamPolozenych, strely: stavStrely, vystrel: vystrelProjektil, harpuna: stavHarpuny,
   nepriatelia: zoznamNepriatelov, spawn: druh => spawnPriHracovi(druh, hrac.poz),
   get vKanoe() { return vKanoe; },
   sim(sekundy, drz = [], stlac1 = []) {
