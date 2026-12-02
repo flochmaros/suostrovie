@@ -738,6 +738,7 @@ export function vytvorKanoe(scena, x, z, { pena, zvuky }, druh = 'kanoe') {
 
   if (druh === 'kanoe') k.nastavUroven(1); else zamen(postavDruh(druh));
   k.trup = maxTrup(k);
+  k.poskod = poskod;                                 // zvonka: chapadla a trosky krakena (kraken_suboj.js)
   lodeMasky.push(k);                                 // voda pod palubou (ocean.js) - len lode so stat.maska
   return k;
 }

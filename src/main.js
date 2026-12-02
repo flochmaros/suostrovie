@@ -18,6 +18,7 @@ import { najdiCiel, poskod, aktualizujUzly, najdiZber, stavRastlin, nacitajStavR
 import { poskodenie, opotrebuj } from './nastroje.js';
 import { menoOstrova, jePomenovany, pomenujOstrov, dialogOtvoreny, ulozZnacky, nacitajZnacky } from './znacky.js';
 import { initMajaky, aktualizujMajak, ulozMajaky, nacitajMajaky, majaky, zavriSpravu } from './majak.js';
+import { initKraken, aktualizujKraken, stavKraken } from './kraken_suboj.js';
 import { initNepriatelia, aktualizujNepriatelov, udalosti as nepUdalosti, zoznamNepriatelov, spawnPriHracovi } from './nepriatelia.js';
 import { nastavLodenicu } from './obsah/vylepsenia.js';
 import { initLodenice, polozLodenicu, najblizsiaLodenica, miestoSpustenia, ulozLodenice, nacitajLodenice } from './lodenica.js';
@@ -75,6 +76,7 @@ let kanoe = null;
 const novaLod = (druh, x, z) => { const l = vytvorKanoe(scena, x, z, { pena, zvuky }, druh); lode.push(l); return l; };
 initZivocichy(scena);
 initNepriatelia(scena);
+initKraken(scena, { oznam: t => oznam(t), kam: { zatras: k => kam.zatras(k) }, hrac, cas: () => cas, lod: () => kanoe, naLodi: () => vKanoe || naPalube, naPalube: () => naPalube });   // suboj s krakenom (kraken_suboj.js)
 initBledi(scena, g.renderer, kamera);
 initMajaky(scena, { oznam: t => oznam(t), nastavPostel: p => { postel = p; } });   // majaky, strazca, flase so spravami (src/majak.js)
 nepUdalosti.priZabiti = (id, def) => { pocitaj('porazeni'); hlasUlohy('zabi', id); oznam(`☠ ${def.meno} porazený`); if (def.boss) setTimeout(() => oznam('🏆 Z trofejí strážcu sa dá vyrobiť niečo výnimočné…'), 600); };
@@ -674,6 +676,7 @@ function aktualizuj(dt) {
   aktualizujZivocichy(dt, cas, hrac.poz, kanoe.poz, vKanoe);
   { const h = hodinaHry(); aktualizujNepriatelov(dt, cas, hrac, { pesi: !vKanoe && !naPalube, noc: h >= 19.5 || h < 5.5 }); }
   { const h = hodinaHry(); aktualizujBledych(dt, { hrac, kamera, cas, pesi: !vKanoe && !naPalube, noc: h >= 20 || h < 5 || stavStrachu.vynutNoc }); }
+  aktualizujKraken(dt, cas, { lod: kanoe, vKanoe, naPalube, hrac });
   aktualizujMore(dt, cas, hrac.poz, podVodou, kanoe.poz, vKanoe);
   aktualizujHarpunu(dt, cas, { vKanoe, kanoe });
   aktualizujUtesy(dt, hrac.poz.x, hrac.poz.z);
@@ -732,7 +735,7 @@ snimok();
 window.hra = {
   g, hrac, kamera, objavene, oznam, get kanoe() { return kanoe; }, lode, kam, scena, zobrate, sloty, stavPreziti,
   hodina: hodinaHry, bledi: () => stavBledych(), rezia: stavRezie, hluk, bledyZoz: zoznamBledych, bledyAI: v => (bledyNast.ai = v ?? !bledyNast.ai), bledySem: () => bledySem(hrac)?.id, vykuk: () => vykukniSem(hrac)?.id ?? 'nie je strom',
-  strely: stavStrely, vystrel: vystrelProjektil, harpuna: stavHarpuny,
+  kraken: stavKraken, strely: stavStrely, vystrel: vystrelProjektil, harpuna: stavHarpuny,
   nepriatelia: zoznamNepriatelov, spawn: druh => spawnPriHracovi(druh, hrac.poz),
   get vKanoe() { return vKanoe; },
   sim(sekundy, drz = [], stlac1 = []) {

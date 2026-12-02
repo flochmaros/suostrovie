@@ -1,0 +1,19 @@
+/* Suboj s krakenom (src/kraken_suboj.js): pruh zdravia s fazami, atrament, obrazovka prehry */
+#kraken-bar{position:fixed;left:50%;top:22px;transform:translateX(-50%);width:min(560px,64vw);z-index:7;text-align:center;color:#f3e7c8;font:700 17px Georgia,serif;text-shadow:0 2px 4px #000;pointer-events:none}
+#kraken-bar[hidden]{display:none}
+#kraken-bar .n{display:flex;justify-content:space-between;align-items:baseline}
+#kraken-bar .n .f{font-size:13px;opacity:.85;letter-spacing:.04em}
+#kraken-bar .l{position:relative;height:15px;margin-top:3px;border-radius:8px;background:rgba(20,8,24,.8);box-shadow:0 0 0 2px #000a;overflow:hidden}
+#kraken-bar .l i{display:block;height:100%;background:linear-gradient(#c070e0,#6a2a9a);transition:width .15s}
+#kraken-bar.h .l i{background:linear-gradient(#e070b0,#a02a70)}
+#kraken-bar.z .l i{background:linear-gradient(#ff7050,#c01810)}
+#kraken-bar.fin .l i{background:linear-gradient(#fff080,#ff8020);animation:krFin .5s infinite alternate}
+#kraken-bar .l u{position:absolute;top:0;bottom:0;width:2px;background:#f3e7c8aa}
+#kraken-bar .v{font-size:12px;opacity:.8;min-height:15px}
+@keyframes krFin{to{filter:brightness(1.5)}}
+#kraken-atrament{position:fixed;inset:0;z-index:5;display:none;opacity:0;pointer-events:none;
+  background:radial-gradient(ellipse 28% 24% at 50% 55%,rgba(8,2,16,0) 0%,rgba(8,2,16,.55) 60%,rgba(8,2,16,.97) 100%),
+  radial-gradient(circle at 15% 20%,rgba(8,2,16,.9) 0 14%,transparent 15%),radial-gradient(circle at 85% 28%,rgba(8,2,16,.9) 0 12%,transparent 13%),
+  radial-gradient(circle at 70% 85%,rgba(8,2,16,.9) 0 16%,transparent 17%),radial-gradient(circle at 25% 80%,rgba(8,2,16,.9) 0 11%,transparent 12%)}
+#kraken-atrament.prehra{background:#050a12;display:flex;align-items:center;justify-content:center}
+#kraken-atrament.prehra::after{content:'Loď sa potopila… vlny ťa nesú na breh';color:#cfe8f0;font:700 26px Georgia,serif}
