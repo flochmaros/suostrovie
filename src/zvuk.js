@@ -234,6 +234,16 @@ export const zvuky = {
   pad: () => { burst(0.9, 'lowpass', 300, 0.6); ton(70, 0.5, 0.3, 40); },
   zober: () => ton(700, 0.12, 0.07, 1100),
   majak: () => { [392, 523, 659, 784, 1047].forEach((f, i) => setTimeout(() => ton(f, 0.9, 0.09), i * 260)); burst(1.2, 'lowpass', 500, 0.2); },
+  // kraken (suboj z lode, kraken_suboj.js): dunenie, rev, plesknutie chapadla, vir, atrament, odseknutie
+  krakenRev: (h = 1) => { burst(2.8, 'lowpass', 300, 0.7 * h); burst(2.0, 'bandpass', 520, 0.2 * h, 1.2); [0, 150, 330, 560].forEach((ms, i) => setTimeout(() => { ton(95 - i * 14, 2.0, 0.34 * h, 34); ton(150 - i * 20, 1.5, 0.12 * h, 52); }, ms)); },
+  krakenDunenie: (h = 1) => { burst(1.4, 'lowpass', 180, 0.4 * h); ton(46, 1.3, 0.3 * h, 30); },
+  chapadloPlesk: (h = 1) => { burst(0.45, 'lowpass', 900, 0.65 * h); burst(0.25, 'bandpass', 2400, 0.25 * h, 0.8); ton(120, 0.35, 0.4 * h, 45); },
+  chapadloVynor: (h = 1) => { burst(0.7, 'bandpass', 700, 0.22 * h, 0.6); burst(0.5, 'lowpass', 400, 0.3 * h); },
+  chapadloSek: () => { burst(0.18, 'highpass', 1800, 0.35, 1.2); ton(260, 0.3, 0.18, 70); burst(0.5, 'bandpass', 500, 0.3, 0.9); },
+  krakenAtrament: () => { burst(0.9, 'bandpass', 900, 0.4, 0.7); burst(1.2, 'lowpass', 260, 0.4); ton(180, 0.8, 0.12, 60); },
+  krakenVir: (h = 1) => { burst(2.2, 'bandpass', 380, 0.25 * h, 0.5); ton(70, 1.8, 0.2 * h, 38); },
+  krakenVynor: (h = 1) => { burst(1.2, 'lowpass', 260, 0.9 * h); ton(65, 1.0, 0.55 * h, 28); burst(0.8, 'bandpass', 1800, 0.18 * h, 0.7); },
+  krakenSmrt: () => { burst(4, 'lowpass', 260, 0.75); [0, 400, 900, 1600].forEach((ms, i) => setTimeout(() => ton(130 - i * 25, 2.4, 0.3, 24), ms)); },
   // lavovy obor: hlboky dych v spanku a rev pri prebudeni
   oborDych: (h = 1) => { burst(1.7, 'lowpass', 240, 0.22 * h); ton(62, 1.5, 0.12 * h, 38); setTimeout(() => burst(1.1, 'lowpass', 420, 0.1 * h), 1900); },
   oborRev: () => { burst(2.4, 'lowpass', 380, 0.8); burst(1.8, 'bandpass', 700, 0.22, 1.2); [0, 120, 280].forEach((ms, i) => setTimeout(() => { ton(120 - i * 18, 1.8, 0.3, 42); ton(188 - i * 23, 1.4, 0.12, 66); }, ms)); for (let i = 0; i < 14; i++) setTimeout(() => burst(0.12, 'bandpass', 260 + Math.random() * 500, 0.25, 3), 100 + i * 120); },

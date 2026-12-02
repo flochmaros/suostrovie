@@ -121,7 +121,7 @@ function osKmena(u, y, out) {
 }
 function zasahNepriatela(p, r) {
   for (const e of zoznamNepriatelov()) {
-    if (e.mrtvy) continue;
+    if (e.mrtvy || e.nepristupny) continue;
     const y0 = e.g.position.y, h = Math.max((e.def.vyska ?? 1.6) * (e.sc || 1) * 0.8, 0.8);
     if (p.y > y0 - r && p.y < y0 + h + r && Math.hypot(p.x - e.x, p.z - e.z) < (e.def.polomer || 0.4) + 0.2 + r) return { druh: 'nepriatel', e, y: y0 };
   }

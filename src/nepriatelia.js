@@ -18,6 +18,7 @@ import { modelKrab as modelKrabDetail } from './modely_nepriatelov.js';
 import { mobGLB, NOHY4 } from './moby_glb.js';
 import { modelLavovyObr, modelKrokodil, modelKraken, modelGolem, chapadloZoZeme, strelaModel, pripojSlabeMiesta } from './modely_bossov.js';
 
+export const hooky = { udri: null };                                // kraken_suboj.js: udri(x, z, fx, fz, dmg, o) -> pole zasiahnutych chapadiel (alebo null)
 export const udalosti = { priZabiti: null, priFaze: null };       // priZabiti(id, def); priFaze(e, def) = boss zbesnel (50 % zivotov)
 const MAX_SPOLU = 8, DESPAWN = 80, MIN_VZD = 15, MAX_VZD = 42, VODA = 0.25;
 const POPLACH_CAS = 12, POPLACH_OKRUH = 14;            // po strele: kolko sekund hraca nepusti; do akej vzdialenosti sa pridaju ostatni
@@ -130,7 +131,15 @@ function zabi(e) {
     const n = min + Math.floor(Math.random() * (max - min + 1));
     for (let i = 0; i < n; i++) polozPredmet(id, e.x + rnd(-0.7, 0.7), e.z + rnd(-0.7, 0.7));
   }
+  e.priSmrti?.(e);
   udalosti.priZabiti?.(e.id, e.def);
+}
+// priame uberanie zdravia bossa (kraken_suboj.js: odseknute chapadlo); respektuje hpFloor
+export function ublizBossovi(e, dmg) {
+  if (e.mrtvy) return;
+  e.hp -= dmg; if (e.hpFloor !== undefined) e.hp = Math.max(e.hp, e.hpFloor);
+  e.blik = 0.25; e.barT = 5; vykresliBar(e);
+  if (e.hp <= 0) zabi(e);
 }
 
 // ---------- strelba: poplach a slabe miesta ----------
@@ -176,9 +185,11 @@ function efektSlabehoMiesta(e, p) {                  // vybuch iskier a zvonivy 
 // Vrati pole zasiahnutych nepriatelov (prazdne = netrafil).
 export function udriNepriatela(x, z, fx, fz, dmg, o = {}) {
   const dosah = o.dosah ?? 2.3, kuzel = o.kuzel ?? 0.45, knock = o.knock ?? 1;
+  const hk = hooky.udri?.(x, z, fx, fz, dmg, o);                   // chapadla krakena na lodi maju prednost
+  if (hk?.length) return hk;
   const kandidati = [];
   for (const e of nepr) {
-    if (e.mrtvy) continue;
+    if (e.mrtvy || e.nepristupny) continue;
     const dx = e.x - x, dz = e.z - z, l = Math.hypot(dx, dz) || 0.001, d = l - 0.3 - (e.def.polomer || 0);
     if (d > dosah || (d > 0.5 && (dx * fx + dz * fz) / l < kuzel)) continue;
     kandidati.push({ e, d });
@@ -209,12 +220,12 @@ function zobudNepriatela(e) { e.spi = 0; e.stav = 'honi'; e.t = 0.4; e.poplach =
 function zasiahni(e, x, z, dmg, knock, stun = 0) {
   if (e.spi > 0) zobudNepriatela(e);                 // uder zobudi spiaceho
   const dx = e.x - x, dz = e.z - z, l = Math.hypot(dx, dz) || 1;
-  e.hp -= dmg; e.blik = 0.25; e.barT = 5; vykresliBar(e); e.bar.s.visible = true;
+  e.hp -= dmg; if (e.hpFloor !== undefined) e.hp = Math.max(e.hp, e.hpFloor); e.blik = 0.25; e.barT = 5; vykresliBar(e); e.bar.s.visible = true;
   const tz = e.def.boss ? 0.1 : 1; e.kx = dx / l * 6 * tz * knock; e.kz = dz / l * 6 * tz * knock;
   if (e.def.boss) { if (e.stav === 'tula') e.stav = 'honi'; }                        // boss sa nenecha prerusit
   else if (e.stav === 'napriah' || e.stav === 'utok') { e.stav = 'oddych'; e.t = 0.7; }     // zasah prerusi napriahnutie
   else if (e.stav !== 'utek') e.stav = 'honi';
-  if (e.def.fazaHp && !e.faza2 && e.hp > 0 && e.hp <= e.def.zdravie * e.def.fazaHp) { e.faza2 = true; zvuky.napriah(); pustCastice(e.x, e.g.position.y + 1.5, e.z, 0xff5030, 40, 6); udalosti.priFaze?.(e, e.def); }
+  if (e.def.fazaHp && !e.faza2 && !e.riadim && e.hp > 0 && e.hp <= e.def.zdravie * e.def.fazaHp) { e.faza2 = true; zvuky.napriah(); pustCastice(e.x, e.g.position.y + 1.5, e.z, 0xff5030, 40, 6); udalosti.priFaze?.(e, e.def); }
   pustCastice(e.x, e.g.position.y + 0.5 * e.sc, e.z, farbaCastic(e), e.def.boss ? 16 : 10, e.def.boss ? 5 : 3);
   if (stun && e.hp > 0) { e.omraceny = e.def.boss ? Math.min(stun, 0.5) : stun; if (!e.def.boss && (e.stav === 'napriah' || e.stav === 'utok')) { e.stav = 'oddych'; e.t = 0.3; } }   // omracenie
   if (e.hp <= 0) zabi(e);
@@ -341,6 +352,11 @@ export function aktualizujNepriatelov(dt, cas, hrac, { pesi = true, noc = false 
     const e = nepr[i], def = e.def;
     const dx = hx - e.x, dz = hz - e.z, d = Math.hypot(dx, dz) || 0.001;
     const du = def.predok ? Math.hypot(hx - e.x - Math.sin(e.hd) * def.predok, hz - e.z - Math.cos(e.hd) * def.predok) : d;   // vzdialenost od tlamy/pasti (dlhi bossovia)
+    if (e.mrtvy && def.voda) {                       // kraken: pomaly klesa na dno
+      e.smrt += dt; e.yOvr = (e.yOvr ?? -0.8) - dt * (0.4 + e.smrt * 0.5); e.g.position.set(e.x, e.yOvr, e.z); e.g.rotation.x = Math.min(e.smrt * 0.08, 0.5);
+      if (e.smrt > 9) { skupina.remove(e.g); nepr.splice(i, 1); }
+      continue;
+    }
     if (e.mrtvy) {                                   // padne na bok a zmizne
       e.smrt += dt; const k = Math.min(e.smrt / 0.5, 1);
       e.g.rotation.z = k * 1.5; e.g.scale.setScalar(e.sc * (1 - Math.max(0, e.smrt - (def.boss ? 3 : 1.0))));
@@ -374,6 +390,8 @@ export function aktualizujNepriatelov(dt, cas, hrac, { pesi = true, noc = false 
     } else if (e.omraceny > 0) {                    // omraceny: nehybe sa ani neutoci, nad hlavou mu krouzia hviezdicky
       e.omraceny -= dt; e.t += dt; if (!def.boss && (e.stav === 'napriah' || e.stav === 'utok')) e.stav = 'oddych';
       if ((e.hviezdT = (e.hviezdT || 0) - dt) <= 0) { e.hviezdT = 0.12; const a = cas * 9; pustCastice(e.x + Math.cos(a) * 0.5 * e.sc, e.g.position.y + (def.vyska || 1) + 0.4, e.z + Math.sin(a) * 0.5 * e.sc, 0xffe050, 1, 0.3); }
+    } else if (e.riadim) {                          // riadi kraken_suboj.js (stav, poloha aj utoky)
+      e.rychl = 0;
     } else switch (e.stav) {
       case 'tula':
         if (vidi) { e.stav = 'honi'; break; }
@@ -445,7 +463,7 @@ function angLerp(a, b, k) { const d = ((b - a + Math.PI) % (Math.PI * 2) + Math.
 
 // animacia: chodza (nohy), telegraf (zdvihnutie a ziara), blik pri zasahu
 function animuj(e, dt, cas) {
-  const def = e.def, y = def.voda ? -0.5 : vyskaTerenu(e.x, e.z);
+  const def = e.def, y = e.yOvr ?? (def.voda ? -0.5 : vyskaTerenu(e.x, e.z));
   e.ph += dt * (2 + e.rychl * 2.4);
   const pohyb = Math.min(e.rychl / 2, 1);
   const wk = e.stav === 'napriah' ? 1 - Math.max(e.t, 0) / e.napT : 0;           // 0..1 pocas napriahnutia

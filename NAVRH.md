@@ -66,9 +66,17 @@ Pásmo 4 už nebude náhodné, bude **ručne navrhnuté** ako pásma 1–3 (`RUC
 | 8 | **Pašerácka jaskyňa** | malý/stredný | tajný vchod do pevnosti zozadu (tichá cesta) |
 Medzi nimi ostrovčeky a útesy, ako v pásmach 1–3.
 
-### Kraken súboj (z lode)
-- Kraken je v kotle, nie pri brehu. **Fáza 1:** chápadlá vyliezajú z vody a útočia na loď, hráč ich seká z paluby. **Fáza 2:** vynorí sa hlava, hráč strieľa z diel.
-- Potopenie lode → hráča vyplaví na breh kotla a dokončí boj pešo (ako doteraz).
+### Kraken súboj (z lode) ✅ S3 (2. 12. 2026)
+Kód `src/kraken_suboj.js`, čísla `src/obsah/kraken_suboj.js` (a `kraken` v `obsah/nepriatelia.js`: 500 HP), aréna `src/ostrovy/krakenov_kotol.js`. Kraken **spí v strede laguny** (0, 0; lagúna ~190 m, úzky vjazd na západe, trosky starých lodí = prekážky, víry na hladine = varovanie). Súboj sa spustí, keď loď vpláva do 170 m od stredu (pri 260 m varovanie; loď bez diel kraken rozdrví – trup ×3,5).
+- **Fáza 1 – chápadlá (100–60 %).** Kraken je pod vodou (nezranitelný). 4–6 chápadiel okolo lode; každé po vynorení: *úder zhora* (červený kruh na palube, drží sa lode – uhni), *zmietnutie* (pás cez palubu – posuň sa dopredu/dozadu), *obtočenie* (fialový kruh; drví trup 4/s a spomaľuje loď, kým ho neodsekneš: hráč na palube pri kruhu seká, alebo salva z diel). Každé odseknuté chápadlo ubere krakenovi 10 %.
+- **Fáza 2 – hlava (60–25 %).** Hlava sa vynorí a kruží okolo stredu. Útoky v cykle: *trosky* (balistické gule cez `delo.js`, oranžové kruhy dopadu na hladine), *atrament* (tma na obrazovke 6,5 s), *vír* (ťahá loď k stredu, plachta a kormidlo proti; ~45 m od stredu už loď neuplávaš pri plnom víre), *chápadlá*. **Oko svieti pred každým útokom = slabé miesto** (×2,5 + omráčenie, preruší útok).
+- **Fáza 3 – zúrivosť (25–10 %).** Kraken sa ponára, pláva pod vodou (kruh na hladine = kde sa vynorí; pod lodou jej uberie trup a odhodí ju), vír je stále, chápadlá naraz s hlavou.
+- **Finále (pod 10 %).** Tlama otvorená 16 s, všetky zásahy ×3 – jedna salva ho zabije. Ak sa nestihne, kraken sa ponorí, vylieči sa o 4 % a vráti.
+- **Smrť:** pomaly klesá, lagúna sa upokojí, na hladine vyplávajú trofeje (srdce strážcu 4, atrament, chápadlo, perly) → maják 4 sa dá opraviť a zapáliť.
+- **Prehra:** potopí/prevráti sa loď → čierna obrazovka, hráča vyplaví na južnú pláž kotla, kraken si nechá zdravie a pritiahne sa k pláži (dobojovanie pešo pôvodnými útokmi dupot/vrh). S opravenou loďou (G) sa súboj z lode obnoví podľa zdravia (fáza sa pamätá). Opustenie lagúny súboj preruší, kraken zaspí s rovnakým zdravím.
+- Ovládanie: kormidlo (E) alebo chôdza po palube s mečom/delami (salvy z kormidla); chápadlá a hlava majú terče pre delá (`delo.js`), mečom sa seká cez hook `hooky.udri` v `nepriatelia.js`.
+- Ladenie: `hra.kraken()` (stav) + `.skok(1|2|3|'final')`, `.pridajChapadla(n)`, `.odsek()`, `.spustVir(s)`, `.spustAtrament()`, `.potop()`, `.zabi()`, `.obnov()` (znova nastaví súboj po víťazstve).
+- Čo ešte chýba (nápady): harpúna a šípy na chápadlá, výraznejší model chápadla a hlavy (S5), hlučná réžia hudby, korisť plávajúca k lodi.
 
 ### Poradie práce (sessions)
 Zásada: **najprv mechanika so sivými kockami, až potom krása** (Blender). Každý krok musí byť hrateľný, kým začne ďalší.
