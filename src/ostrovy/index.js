@@ -55,6 +55,13 @@ import perlova_laguna from './perlova_laguna.js';
 import strazna_veza from './strazna_veza.js';
 import paseracka_jaskyna from './paseracka_jaskyna.js';
 
+// pasmo 4 sever (Vtacie utesy)
+import p4s_kamenny_les from './p4s_kamenny_les.js';
+import p4s_vtacia_brana from './p4s_vtacia_brana.js';
+import p4s_hniezdna_stena from './p4s_hniezdna_stena.js';
+import p4s_biela_skala from './p4s_biela_skala.js';
+import p4s_veterna_plan from './p4s_veterna_plan.js';
+
 // [id, modul, stred x, stred z] - stred startu je (260, 260); pasmo 1 do ~1050 m, pasmo 2 (mociare) 1200-2400 m, pasmo 3 (sopky) 2400-3800 m, pasmo 4 (utesy) 3800-5400 m od startu (+-12 % sum hranice)
 export const OSTROVY = [
   ['domov', domov, 260, 260],
@@ -77,10 +84,18 @@ export const OSTROVY = [
   ['perlova_laguna', perlova_laguna, 4300, -1150],
   ['strazna_veza', strazna_veza, 4560, -470],
   ['paseracka_jaskyna', paseracka_jaskyna, 5300, -1480],
+  // pasmo 4 sever - Vtacie utesy (uhol od startu -145 az -35 stupnov)
+  ['p4s_kamenny_les', p4s_kamenny_les, -2960, -3190],
+  ['p4s_vtacia_brana', p4s_vtacia_brana, -1250, -3480],
+  ['p4s_hniezdna_stena', p4s_hniezdna_stena, 190, -3960],
+  ['p4s_biela_skala', p4s_biela_skala, 1720, -3750],
+  ['p4s_veterna_plan', p4s_veterna_plan, 3400, -3350],
 ].map(([id, def, x, z]) => ({ id, def, x, z }));
 // maximalne ext (m) pre kazdy ostrov - aby sa neprekryvali (subor ostrova musi mat ext <= tomuto)
 export const MAX_EXT = { domov: 240, sumivy_haj: 250, zahrada: 310, hlinisko: 220, strazna_skala: 190, perlovy_atol: 290,
   ohniva_hora: 390, sirne_pramene: 250, krokodili_mociar: 420, dzungla_predkov: 400,
   ticha_zatoka: 300,
   pristav_stroskotancov: 300, cierny_zub: 520, krakenov_kotol: 540, zubate_utesy: 260,
-  cintorin_lodi: 370, perlova_laguna: 330, strazna_veza: 170, paseracka_jaskyna: 175 };
+  cintorin_lodi: 370, perlova_laguna: 330, strazna_veza: 170, paseracka_jaskyna: 175,
+  // pasmo 4 sever
+  p4s_kamenny_les: 380, p4s_vtacia_brana: 340, p4s_hniezdna_stena: 640, p4s_biela_skala: 320, p4s_veterna_plan: 400 };
