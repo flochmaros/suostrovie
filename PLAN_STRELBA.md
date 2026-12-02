@@ -65,5 +65,5 @@ Sessions v jednej vlne nesmú meniť tie isté súbory. Ďalšia vlna začne až
 ## Hotové?
 - [x] Vlna 1: A, B (zlúčené 1. 12.)
 - [x] Vlna 2: C, E (zlúčené 1. 12.)
-- [ ] Vlna 3: D, F
+- [ ] Vlna 3: D, F (F hotové 2. 12. – vetva kanoe-harpuna)
 - [ ] Vlna 4: G

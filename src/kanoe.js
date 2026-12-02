@@ -452,7 +452,7 @@ export function vytvorKanoe(scena, x, z, { pena, zvuky }, druh = 'kanoe') {
     // divoke more: riziko 0..1, hlaska (text pre HUD, main ju vyzdvihne), prevrat (true = hrac ma vypadnut)
     hlaska: null, prevrat: false, prevratCas: 0, prevrUhol: 0, hlaskaCas: 0,
     // voda v lodi 0..1, zivoty trupu, posadka = hrac je na lodi (main.js) -> moze vylievat
-    voda: 0, trup: 0, posadka: false,
+    voda: 0, trup: 0, posadka: false, mieri: false,   // mieri = hrac mieri zbranou (main.js): padlo stoji
     opravTrup() {                                    // vrati true, ak bolo co opravit
       const MT = maxTrup(k);
       if (k.trup >= MT) return false;
@@ -486,7 +486,7 @@ export function vytvorKanoe(scena, x, z, { pena, zvuky }, druh = 'kanoe') {
       k.prevrat = false; k.hlaska = null;            // udalosti plati jeden snimok (main ich cita pred aktualizuj)
       const fx = -Math.sin(k.smer), fz = -Math.cos(k.smer), rx = Math.cos(k.smer), rz = -Math.sin(k.smer);
       let tah = 0, zatacanie = 0;
-      if (ovladane) {
+      if (ovladane && !k.mieri) {                    // pocas mierenia (strely.js) padlo stoji
         tah = (klavesy.has('KeyW') ? 1 : 0) - (klavesy.has('KeyS') ? 0.6 : 0);
         zatacanie = (klavesy.has('KeyA') ? 1 : 0) - (klavesy.has('KeyD') ? 1 : 0);
       }
@@ -696,8 +696,8 @@ export function vytvorKanoe(scena, x, z, { pena, zvuky }, druh = 'kanoe') {
       }
 
       // padlo: striedanie stran, pri prechode do vody splach + zvuk
-      if (padlo) padlo.visible = ovladane;
-      if (padlo && ovladane) {
+      if (padlo) padlo.visible = ovladane && !k.mieri;
+      if (padlo && ovladane && !k.mieri) {
         const aktivne = tah !== 0 || zatacanie !== 0;
         const stara = Math.sin(k.faza * 0.5) > 0;
         k.faza += dt * (aktivne ? 5 : 0);

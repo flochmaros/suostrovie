@@ -187,7 +187,7 @@ export function vytvorHraca(scena) {
       // ---- mierenie a hod (strely.js) ----
       const zbranPoza = !!h.drzany?.ziva && strelba.poza(t, h.mierenie, stav === 'stoj');
       if (zbranPoza) { nab = -1; rychlo = true; }
-      if (stav === 'plavanie' || stav === 'potapanie' || stav === 'sedi') hodT = -1;
+      if (stav === 'plavanie' || stav === 'potapanie') hodT = -1;
       if (h.mierenie && !h.mierenie.zbran) {             // napriahnuta prava ruka, lava ukazuje na ciel
         const k = h.mierenie.nab, naklon = THREE.MathUtils.clamp(h.mierenie.smer.y, -0.6, 0.8);
         nab = -1;
@@ -215,6 +215,12 @@ export function vytvorHraca(scena) {
         t.chx = -0.7 * k; t.rL = t.rP = 1.2 * k; t.lL = t.lP = 0.3;
         if (zdvih > 0.6) zdvih = -1;
       }
+      // v lodi telo lode nasleduje plavbu: trup sa musi otocit k cielu sam (smerLode = smer lode, nastavuje main.js)
+      if (h.vLodi && (h.mierenie || hodT >= 0) && h.mierenie?.smer) {
+        const sm = h.mierenie.smer, rel = Math.atan2(Math.sin(Math.atan2(-sm.x, -sm.z) - (h.smerLode ?? 0)), Math.cos(Math.atan2(-sm.x, -sm.z) - (h.smerLode ?? 0)));
+        t.chy = (t.chy ?? 0) + THREE.MathUtils.clamp(rel, -1.9, 1.9);
+        t.hy = (t.hy ?? 0) + THREE.MathUtils.clamp(rel - THREE.MathUtils.clamp(rel, -1.9, 1.9), -0.6, 0.6);
+      }
       strelba.priprav();
       const L = rychlo ? 40 : 16;
       const N = rychlo ? 26 : 16;                                       // nohy a lava ruka pri utoku rychlejsie
@@ -233,7 +239,7 @@ export function vytvorHraca(scena) {
       // kraul: ruky sa tocia dokola (bez tlmenia, inak by preskakovali)
       if (stav === 'plavanie' && v > 0.6) { J.rL.rotation.x = faza % 6.283; J.rP.rotation.x = (faza + Math.PI) % 6.283; J.rL.rotation.z = -0.25; J.rP.rotation.z = 0.25; }
       // ostep pri miereni: hrot ukazuje presne tam, kam hodis (nezavisle od uhlov ruky); inak bezne drzanie
-      strelba.uprav(dt, h.drzany?.ziva ? vRuke : null, h.drzany, h.mierenie, stav !== 'plavanie' && stav !== 'potapanie' && stav !== 'sedi');
+      strelba.uprav(dt, h.drzany?.ziva ? vRuke : null, h.drzany, h.mierenie, stav !== 'plavanie' && stav !== 'potapanie');
       const dr = h.drzany?.drzanie;
       if (vRuke && h.mierenie?.tyc && hodT < 0) {
         J.drziak.updateWorldMatrix(true, false);

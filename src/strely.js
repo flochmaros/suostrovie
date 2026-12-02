@@ -18,6 +18,7 @@ import { stav as bojStav, cislo } from './boj.js';
 import { sloty, vybranyIndex, vybranyPredmet, pridaj, obnov, pocet, odober } from './inventar.js';
 import { vytvorCastice } from './castice.js';
 import { zvuky } from './zvuk.js';
+import { trafMore, najblizsieZviera } from './lov_more.js';       // ryby, zraloky a sudy na mori (kanoe, harpuna)
 
 // zvierata na lov (zivocichy_lov.js) su samostatny balik: ked modul chyba, hra ide dalej bez nich
 let zasiahniZviera = null, zoznamZvierat = () => [];
@@ -30,7 +31,7 @@ const veci = [];                                           // projektily: stav '
 let S = null;                                              // { scena, hrac, kamera, kam, oznam }
 const zvolene = {};                                        // druh zbrane -> hracom vybrane strelivo
 let plamene, svetlo, panel, panelText = '', plamenT = 0;
-let castice, bodky, kruh, kriz, mier = null, cakajuci = null, oddych = 0, posledny = null;
+let castice, bodky, kruh, kriz, mier = null, cakajuci = null, oddych = 0, posledny = null, sedi = false;
 
 const R = (a = 1) => (Math.random() - 0.5) * 2 * a;
 const t1 = new V3(), t2 = new V3(), t3 = new V3(), qt = new THREE.Quaternion(), mt = new THREE.Matrix4(), stlpec = new V3();
@@ -248,8 +249,21 @@ function skontroluj(v, predosly, smer, dlzka) {
       S.kam.zatras(0.02);
       zvuky.zasah();
       trafilZivy(v, { co: 'zviera', dmg: Math.round(v.dmg * 10) / 10 });
+      const c = def.lano && najblizsieZviera(p);              // harpuna sa do zvierata zapichne a drzi ho lano (harpuna.js)
+      if (c) { v.cielMora = c; zapichni(v, null); return; }
       odrazOdCiela(v);
       return;
+    }
+    if (p.y < vyskaVody(p.x, p.z, S.cas) + 0.5) {            // more: ryba, zralok (a pri harpune sud, drevo, koristi)
+      const m = trafMore(p, def.polomer + 0.1, v.dmg, S.cas, !!def.lano);
+      if (m) {
+        const hl = vyskaVody(p.x, p.z, S.cas);
+        for (let i = 0; i < 18; i++) castice.vypust(p.x + R(0.15), hl + 0.05, p.z + R(0.15), R(1.6), 2 + Math.random() * 3, R(1.6), i % 3 ? 0xffffff : 0xbfeef4, 0.5 + Math.random() * 0.4, 12);
+        zvuky.splach(0.55); zvuky.zasah();
+        trafilZivy(v, { co: 'more', druh: m.druh, ryba: !!m.ryba, dmg: Math.round(v.dmg * 10) / 10 });
+        if (def.lano) { v.cielMora = m; zapichni(v, null); } else odrazOdCiela(v);
+        return;
+      }
     }
   }
   if (v.vek > 0.04) {
@@ -436,7 +450,7 @@ function ukazPanel(z) {
 // zaciatok ruky, odkial vec vyleti
 function bodRuky(smerYaw, out) {
   const h = S.hrac.poz, fx = -Math.sin(smerYaw), fz = -Math.cos(smerYaw);
-  return out.set(h.x - fz * 0.34 + fx * 0.35, h.y + 1.72, h.z + fx * 0.34 + fz * 0.35);
+  return out.set(h.x - fz * 0.34 + fx * 0.35, h.y + (sedi ? 1.25 : 1.72), h.z + fx * 0.34 + fz * 0.35);   // v kanoe sedis nizsie
 }
 // smer hodu: najdi, na co ukazuje stred obrazovky, a mier z ruky tam (+ maly nadhod, nech je obluk prirodzeny)
 function smerMierenia(out, ruka, strelivo = null) {
@@ -460,8 +474,10 @@ function zatrasSmer(smer, ox, oy) {                          // ox = do strany (
 }
 
 // volat PRED pohybom hraca; povolene = hrac je na nohach, nic nestavia, nekuje, nema otvorene okno
-export function vstupStrely(dt, povolene) {
-  const h = S.hrac, def = povolene && !h.plava ? hadzatelne() : null, z = povolene && !h.plava ? strelnaVRuke() : null;
+// sediDoLode = hrac je v kanoe (ruka je nizsie)
+export function vstupStrely(dt, povolene, sediDoLode = false) {
+  sedi = sediDoLode;
+  const h = S.hrac, plava = h.plava && !sediDoLode, def = povolene && !plava ? hadzatelne() : null, z = povolene && !plava ? strelnaVRuke() : null;   // v kanoe sa plavanie z predosleho stavu nepocita
   oddych = Math.max(0, oddych - dt);
   ukazPanel(z);
   if (z) { vstupZbrane(dt, z); h.mierenie = stavPostavy(); return; }
@@ -549,7 +565,8 @@ export function aktualizujStrely(dt, cas) {
       const a = Math.random() * Math.PI * 2, o = Math.sqrt(Math.random()) * cakajuci.chyba;
       zatrasSmer(smer, cakajuci.ox + Math.cos(a) * o, cakajuci.oy + Math.sin(a) * o);
     }
-    vystrelProjektil({ typ: cakajuci.typ, poz: ruka, smer, sila: cakajuci.sila, slot: cakajuci.slot });
+    const pv = vystrelProjektil({ typ: cakajuci.typ, poz: ruka, smer, sila: cakajuci.sila, slot: cakajuci.slot });
+    S.priVystrele?.(cakajuci.sila, smer, pv);                // main.js: kolisanie lode, lano harpuny
     cakajuci = null;
   }
   kriz.style.display = mier ? 'block' : 'none';

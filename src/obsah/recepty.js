@@ -69,3 +69,5 @@ recept({ id: 'amulet_hlbin', stanica: 'ponk', skupina: 'Výstroj', vysledok: ['a
 recept({ id: 'kompas_hmly', stanica: 'ponk', skupina: 'Výstroj', vysledok: ['kompas_hmly', 1], podmienka: malTrofej('kamenne_jadro'), suroviny: [['kamenne_jadro', 1], ['kamen', 3], ['zivica', 1]] });
 
 // zelezo nema recepty na podlozke: tavi, odlieva a kuje sa len v Dielni predkov na Ohnivej hore (src/dielna.js, obsah/dielna.js)
+// lanova harpuna (src/harpuna.js, obsah/harpuna_obsah.js): zelezo sa spracuje na stole zbrojara
+recept({ id: 'lanova_harpuna', stanica: 'zbrojnica', skupina: N, vysledok: ['lanova_harpuna', 1], suroviny: [['zelezna_hruda', 2], ['palica', 1], ['lano', 2], ['vlakno', 2]] });

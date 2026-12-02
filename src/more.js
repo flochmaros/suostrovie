@@ -576,12 +576,34 @@ export function vypustNaklad(x, z, polozky) {
     ch.plav.push({ id: 'naklad' + cisloNakladu++, typ: 'barel', obsah: [obsah], x0, z0, ph: Math.random() * 6.28, R: 1.5, w: 0.04, ry: Math.random() * 6.28, x: x0, z: z0, y: 0, hotovo: false });
   });
 }
+// ---------- lov (harpuna a projektily, src/lov_more.js) ----------
+export const zoznamTvorov = () => { const o = []; for (const t of tvory.values()) if (t) o.push(t); return o; };
+export function plavajucePredmety() { const o = []; for (const ch of chunky.values()) for (const p of ch.plav) if (!p.hotovo) o.push(p); return o; }
+export function ulovPlavajuci(p) { if (p.hotovo) return []; p.hotovo = true; if (p.obsah) return p.obsah; zobrate.add(p.id); return AKCIE[p.typ](); }
+export function uvolniPlavajuci(p) {              // po pustenii lana sud pokracuje v krazeni od aktualnej polohy
+  const a = p.w * _cas + p.ph;
+  p.vlec = null; p.x0 = p.x - Math.cos(a) * p.R; p.z0 = p.z - Math.sin(a) * p.R;
+}
+// plavajuca koristi (zostrelena ryba...): { mesh, x, z, obsah: [[id, n]], text }; zmizne po 4 minutach alebo po zobrani
+export const koristi = [];
+export function pridajKorist(k) { k.t0 = _cas; k.ry = k.ry ?? Math.random() * 6.28; k.y = 0; scena.add(k.mesh); koristi.push(k); return k; }
+function aktualizujKoristi(cas) {
+  for (let i = koristi.length - 1; i >= 0; i--) {
+    const k = koristi[i];
+    if (k.hotovo || cas - k.t0 > 240) { scena.remove(k.mesh); k.hotovo = true; koristi.splice(i, 1); continue; }
+    const h0 = vyskaVody(k.x, k.z, cas), hx = vyskaVody(k.x + 0.7, k.z, cas), hz = vyskaVody(k.x, k.z + 0.7, cas);
+    k.y = h0;
+    k.mesh.position.set(k.x, h0 + 0.02 + Math.sin(cas * 2 + k.t0) * 0.02, k.z);
+    k.mesh.rotation.set(-Math.atan((hz - h0) / 0.7), k.ry, Math.PI + Math.atan((hx - h0) / 0.7), 'YXZ');   // ryba brusko hore
+  }
+}
 function aktualizujPlavajuce(cas) {
+  aktualizujKoristi(cas);
   let nb = 0, nd = 0;
   for (const ch of chunky.values()) for (const p of ch.plav) {
     if (p.hotovo) continue;
     const a = p.w * cas + p.ph;
-    p.x = p.x0 + Math.cos(a) * p.R; p.z = p.z0 + Math.sin(a) * p.R;
+    if (!p.vlec) { p.x = p.x0 + Math.cos(a) * p.R; p.z = p.z0 + Math.sin(a) * p.R; }   // vlec = drzi ho lano harpuny (lov_more.js)
     const h0 = vyskaVody(p.x, p.z, cas), hx = vyskaVody(p.x + 0.7, p.z, cas), hz = vyskaVody(p.x, p.z + 0.7, cas);
     p.y = h0;
     dummy.position.set(p.x, h0 - 0.02, p.z);
@@ -657,6 +679,13 @@ function vytvorTvora(def) {
 }
 const zalom = a => Math.atan2(Math.sin(a), Math.cos(a));
 function aktualizujTvora(t, dt, cas) {
+  if (t.zobraty) return;
+  if (t.mrtvy) {                                          // uloveny zralok pláva brusko hore (lov_more.js)
+    t.y += (vyskaVody(t.x, t.z, cas) - 0.3 - t.y) * Math.min(1, dt * 1.5);
+    t.mesh.position.set(t.x, t.y, t.z);
+    t.mesh.rotation.set(0, t.yaw, Math.PI * 0.97 + Math.sin(cas * 1.3) * 0.05, 'YXZ');
+    return;
+  }
   const ang = t.ph + t.w * cas;
   let tx = t.cx + Math.cos(ang) * t.R, tz = t.cz + Math.sin(ang) * t.R, vmax = t.rychlost * 1.4;
   let yT;
@@ -787,6 +816,11 @@ export function najdiMorskyZber(x, y, z) {
       if (d < dosah && d < dn && (_vKanoe || Math.abs(y - p.y) < 2.5)) { dn = d; naj = { druh: p.typ, ch, p }; }
     }
   }
+  for (const k of koristi) {
+    if (k.hotovo) continue;
+    const d = Math.hypot(k.x - px, k.z - pz);
+    if (d < dosah && d < dn && (_vKanoe || Math.abs(y - k.y) < 2.5)) { dn = d; naj = { druh: 'korist', k }; }
+  }
   if (!_vKanoe) {
     const cx = Math.floor(x / CH), cz = Math.floor(z / CH);
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
@@ -801,8 +835,9 @@ export function najdiMorskyZber(x, y, z) {
   }
   if (!naj) return null;
   return {
-    text: TEXTY[naj.druh],
+    text: naj.k ? naj.k.text : TEXTY[naj.druh],
     akcia: () => {
+      if (naj.k) { if (naj.k.hotovo) return []; naj.k.hotovo = true; return naj.k.obsah; }
       if (naj.p) {
         if (naj.p.hotovo) return [];
         naj.p.hotovo = true;
