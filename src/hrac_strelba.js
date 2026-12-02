@@ -43,8 +43,8 @@ export function vytvorStrelbuPostavy(model, J) {
     // upravi cielovu pozu tela (trup bokom, hlava k cielu, rozkrocenie); vrati true ak sa striela
     poza(t, m, stoji) {
       if (!(m?.zbran || popusti >= 0)) return false;
-      const luk = druh === 'luk', y = THREE.MathUtils.clamp(smer.y, -0.6, 0.75);
-      Object.assign(t, { chy: luk ? -0.95 : -0.55, chx: y * 0.22, hy: luk ? 0.8 : 0.48, hx: y * 0.45 });
+      const luk = druh === 'luk', fuk = druh === 'fukacka', y = THREE.MathUtils.clamp(smer.y, -0.6, 0.75);
+      Object.assign(t, { chy: luk ? -0.95 : fuk ? -0.3 : -0.55, chx: y * 0.22, hy: luk ? 0.8 : fuk ? 0.22 : 0.48, hx: y * 0.45 });   // fukacka: skoro celom k cielu, hlava rovno
       if (stoji) Object.assign(t, { sL: 0.28, kL: -0.18, sP: -0.24, kP: -0.12, ty: 0.93 });
       return true;
     },
@@ -69,10 +69,10 @@ export function vytvorStrelbuPostavy(model, J) {
       model.updateWorldMatrix(true, true);
       prava.crossVectors(smer, HORE).normalize();
       hore.crossVectors(prava, smer);
-      const luk = druh === 'luk', tras = (m?.tras ?? 0) * 0.008;
+      const luk = druh === 'luk', fuk = druh === 'fukacka', tras = (m?.tras ?? 0) * 0.008;
       // kotva = bod pri brade, kam sa dotahuje tetiva / lozko praku
       J.hlava.getWorldPosition(kotva).addScaledVector(HORE, 0.075).addScaledVector(prava, 0.1).addScaledVector(smer, 0.09);
-      uchop.copy(kotva).addScaledVector(smer, luk ? 0.47 : 0.37).addScaledVector(hore, luk ? -0.012 : -0.2);
+      uchop.copy(kotva).addScaledVector(smer, luk ? 0.47 : fuk ? 0.33 : 0.37).addScaledVector(hore, luk ? -0.012 : fuk ? -0.03 : -0.2);   // fukacka: ustie trubice pri brade
       uchop.addScaledVector(hore, Math.sin(cas * 41) * tras).addScaledVector(prava, Math.sin(cas * 33) * tras);
       J.rL.getWorldPosition(rameno);
       if (uchop.distanceTo(rameno) > 0.6) uchop.sub(rameno).setLength(0.6).add(rameno);

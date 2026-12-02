@@ -235,18 +235,14 @@ function skontroluj(v, predosly, smer, dlzka) {
       (n.druh === 'bledy' ? udriBledych : udriNepriatela)(n.e.x - fx * 0.25, n.e.z - fz * 0.25, fx, fz, v.dmg, o);
       cislo(n.e.x, p.y + 0.3, n.e.z, Math.round(dmg * (o.slabe || 1) * 10) / 10, v.sila > 0.85 || !!o.slabe);
       ciastocky(p, 14, [0xffe9a0, 0xffffff, 0xff6a50], 3.5, 3.5);
-      bojStav.hitstop = Math.max(bojStav.hitstop, 0.04 + 0.06 * v.sila);
-      S.kam.zatras(0.015 + 0.03 * v.sila);
-      zvuky.zasah();
+      if (!v.efekty?.ticho) { bojStav.hitstop = Math.max(bojStav.hitstop, 0.04 + 0.06 * v.sila); S.kam.zatras(0.015 + 0.03 * v.sila); zvuky.zasah(); }
       trafilZivy(v, { co: 'nepriatel', meno: n.e.def.meno ?? n.e.id ?? 'Bledý', dmg });
       odrazOdCiela(v);
       return;
     }
     if (zasiahniZviera?.(p.x, p.y, p.z, def.polomer + 0.1, v.dmg, v.efekty)) {
       ciastocky(p, 12, [0xffe9a0, 0xffffff], 2.5, 3);
-      bojStav.hitstop = Math.max(bojStav.hitstop, 0.05);
-      S.kam.zatras(0.02);
-      zvuky.zasah();
+      if (!v.efekty?.ticho) { bojStav.hitstop = Math.max(bojStav.hitstop, 0.05); S.kam.zatras(0.02); zvuky.zasah(); }
       trafilZivy(v, { co: 'zviera', dmg: Math.round(v.dmg * 10) / 10 });
       odrazOdCiela(v);
       return;
@@ -363,7 +359,9 @@ export const mieriSa = () => !!mier;
 const strelnaVRuke = () => { const d = vybranyPredmet(); return d?.strelna ? d : null; };
 const maStrelivo = Z => Z.municia.filter(id => pocet(id) > 0);               // v poradi od najlepsieho
 const vybraneStrelivo = Z => { const m = maStrelivo(Z); return m.includes(zvolene[Z.druh]) ? zvolene[Z.druh] : m[0] ?? null; };
-const SIP_MODEL = { sip_kamenny: 'kamenny', sip_obsidianovy: 'obsidian', sip_ohnivy: 'ohnivy', kamen: 'kamen' };
+const SIP_MODEL = { sip_kamenny: 'kamenny', sip_obsidianovy: 'obsidian', sip_ohnivy: 'ohnivy', kamen: 'kamen', sipka: 'obycajna', sipka_jed: 'jedova', sipka_spanok: 'uspavacia' };
+const CHYBA_STRELIVA = { luk: 'Nemáš šípy – vyrob si ich z palice, kameňa a pierka', fukacka: 'Nemáš šípky – vyrob si ich z bambusu a pierka', prak: 'Nemáš kamene' };
+const ZVUK_ZBRANE = { luk: 'tetiva', fukacka: 'fukacka', prak: 'guma' };
 const rozptyl = (Z, nab, tras) => THREE.MathUtils.lerp(Z.rozptyl[0], Z.rozptyl[1], nab) + tras * 0.012;
 
 // text do spodnej napovedy (prazdny = v ruke nie je nic na hadzanie ani strielanie)
@@ -395,8 +393,8 @@ function vstupZbrane(dt, z) {
   mier.def = STRELNE[Z.projektil[typ ?? Z.municia.at(-1)]];
   if (mier.nab < 0) {
     if (stlacene('Mys0') && !oddych) {
-      if (!typ) S.oznam(Z.druh === 'luk' ? 'Nemáš šípy – vyrob si ich z palice, kameňa a pierka' : 'Nemáš kamene');
-      else { mier.nab = 0; mier.drzi = 0; zvuky.tetivaNatah(); }
+      if (!typ) S.oznam(CHYBA_STRELIVA[Z.druh]);
+      else { mier.nab = 0; mier.drzi = 0; (Z.druh === 'fukacka' ? zvuky.nadych : zvuky.tetivaNatah)(); }
     }
   } else if (!typ) mier.nab = -1;
   else if (klavesy.has('Mys0')) {
@@ -409,7 +407,7 @@ function vstupZbrane(dt, z) {
       cakajuci = { cas: 0, typ: Z.projektil[typ], sila: mier.nab, slot: { typ, pocet: 1 }, zbran: Z, chyba: rozptyl(Z, mier.nab, mier.tras), ox: mier.ox, oy: mier.oy };
       oddych = Z.oddych;
       h.vystrelZbranou();
-      zvuky[Z.druh === 'luk' ? 'tetiva' : 'guma'](mier.nab);
+      zvuky[ZVUK_ZBRANE[Z.druh]](mier.nab);
       S.kam.zatras(0.006 + 0.008 * mier.nab);
       odober(typ, 1);
       obnov();
@@ -425,7 +423,7 @@ function ukazPanel(z) {
     html = mam.length
       ? mam.map(id => `<span class="${id === typ ? 'vybrane' : ''}" title="${PREDMETY[id].meno}"><i>${PREDMETY[id].ikona}</i><b>${pocet(id)}</b></span>`).join('')
         + `<small>${PREDMETY[typ].meno}${mam.length > 1 ? ' · <kbd>Q</kbd>' : ''}</small>`
-      : `<small class="prazdne">${Z.druh === 'luk' ? 'Nemáš šípy' : 'Nemáš kamene'}</small>`;
+      : `<small class="prazdne">${Z.druh === 'prak' ? 'Nemáš kamene' : 'Nemáš šípky'}</small>`;
   }
   if (html === panelText) return;
   panelText = html;

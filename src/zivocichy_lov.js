@@ -6,7 +6,9 @@ import * as THREE from 'three';
 import { vyskaTerenu, ostrovNa, polozPredmet, uzlyPri, MENOVANE_OSTROVY } from './svet.js';
 import { priliv, uNoc } from './ocean.js';
 import { rng, hash } from './nahoda.js';
-import { zran, stav as stavPreziti } from './preziti.js';
+import { zran, stav as stavPreziti, efekty as efektyHraca, udalosti as udalostiPreziti } from './preziti.js';
+import { vybranyPredmet } from './inventar.js';
+import { STAVY, vytvorZzz, animujZzz } from './stavy.js';
 import { vytvorCastice } from './castice.js';
 import { zvuky } from './zvuk.js';
 import { modelZvierata, nastavSvetielkovanie } from './modely_zvierat.js';
@@ -14,11 +16,11 @@ import './obsah/zivocichy.js';
 
 // hit: zasahova kapsula (r = polomer, pol = polovica dlzky pozdlz tela, y = vyska stredu nad zemou), loot: [id, min, max]
 export const ZVIERATA = {
-  sliepka: { meno: 'Divá sliepka', hp: 6, mierka: 1.15, hit: { r: 0.26, pol: 0.1, y: 0.3 }, bar: 0.8, loot: [['maso', 1, 1], ['pierko', 2, 4]],
+  sliepka: { meno: 'Divá sliepka', hp: 6, mierka: 1.15, hit: { r: 0.26, pol: 0.1, y: 0.3 }, bar: 0.8, loot: [['maso', 1, 1], ['pierko', 2, 4]], bonus: [['vajce', 1, 2], ['pierko', 1, 2]],
     ostrovy: { zahrada: 8, sumivy_haj: 5 }, kridel: 4, vyska: [0.9, 22] },
-  leguan: { meno: 'Leguán', hp: 8, mierka: 1.1, hit: { r: 0.17, pol: 0.38, y: 0.13 }, bar: 0.55, loot: [['maso', 1, 1]],
+  leguan: { meno: 'Leguán', hp: 8, mierka: 1.1, hit: { r: 0.17, pol: 0.38, y: 0.13 }, bar: 0.55, loot: [['maso', 1, 1]], bonus: [['maso', 1, 1]],
     ostrovy: { hlinisko: 3, strazna_skala: 2 }, kridel: 1, vyska: [0.6, 14] },
-  prasa: { meno: 'Divé prasa', hp: 48, mierka: 1.05, hit: { r: 0.4, pol: 0.38, y: 0.55 }, bar: 1.35, loot: [['maso', 3, 4], ['koza', 1, 2]],
+  prasa: { meno: 'Divé prasa', hp: 48, mierka: 1.05, hit: { r: 0.4, pol: 0.38, y: 0.55 }, bar: 1.35, loot: [['maso', 3, 4], ['koza', 1, 2]], bonus: [['maso', 1, 2], ['koza', 1, 1]],
     ostrovy: { dzungla_predkov: 3 }, kridel: 1, vyska: [1.2, 30], dmg: 13, knock: 12 },
   zaba: { meno: 'Jedová žabka', hp: 1, mierka: 1.15, hit: { r: 0.18, pol: 0.05, y: 0.08 }, bar: 0.4, loot: [['jed', 1, 1]],
     ostrovy: { krokodili_mociar: 6 }, kridel: 1, vyska: [0.25, 3] },
@@ -137,9 +139,11 @@ export function spawnZviera(druh, x, z, o = {}) {
   g.rotation.order = 'YXZ';
   const e = { druh, def: d, g, telo, model, P, mierka, x, z, hd: o.hd ?? rnd(0, 6.28), hp: d.hp, stav: druh === 'zaba' ? 'sedi' : druh === 'leguan' ? 'slni' : 'stoj', t: rnd(0.5, 3), ph: rnd(0, 6),
     domov: o.domov ?? [x, z], kluc: o.kluc ?? null, kridelId: o.kridelId ?? null, ostrov: o.ostrov ?? null, v: 0, y: 0, blik: 0, barT: 0, mrtve: false, smrt: 0,
-    kridla: 0, hlavaX: 0, krkX: 0, ciel: null, let: null, skok: null, unava: 0, hnev: false, kamen: o.kamen ?? null, tmax: 0 };
+    kridla: 0, hlavaX: 0, krkX: 0, ciel: null, let: null, skok: null, unava: 0, hnev: false, kamen: o.kamen ?? null, tmax: 0,
+    spi: 0, lez: 0, jed: 0, jedT: 0, zel: false };
   if (druh === 'zaba') { nastavSvetielkovanie(model); e.ziara = ziaraZaby(); g.add(e.ziara); }
   pruh(e);
+  e.zzz = vytvorZzz(d.bar * mierka + 0.3); g.add(e.zzz);
   g.position.set(x, vyskaZeme(e), z); g.rotation.y = e.hd;
   skupina.add(g);
   zvierata.push(e);
@@ -163,7 +167,7 @@ export function odstranZviera(e) {
   const i = zvierata.indexOf(e);
   if (i < 0) return;
   zvierata.splice(i, 1); skupina.remove(e.g);
-  e.model.mat.forEach(m => m.dispose()); e.bar.tex.dispose(); e.bar.s.material.dispose(); e.ziara?.material.dispose();
+  e.model.mat.forEach(m => m.dispose()); e.bar.tex.dispose(); e.bar.s.material.dispose(); e.ziara?.material.dispose(); e.zzz.material.dispose();
   if (e.kamen) skupina.remove(e.kamen);
 }
 
@@ -234,6 +238,7 @@ const pierka = (e, n) => { const far = [0x7a5436, 0xc89a60, 0x3a2a1c, 0xd88a2a];
 
 // ---------- zasahy ----------
 function zran_(e, odX, odZ, dmg, efekty = {}) {
+  if (e.spi > 0) zobud(e);                                     // uder (aj sip) zobudi spiaceho
   e.hp -= dmg; e.blik = 0.2; e.barT = 6; vykresliPruh(e); e.bar.s.visible = e.hp > 0;
   const y = e.g.position.y + e.def.hit.y;
   if (e.druh === 'sliepka') pierka(e, 7);
@@ -243,7 +248,10 @@ function zran_(e, odX, odZ, dmg, efekty = {}) {
     e.hnev = true;
     if (e.hp < e.def.hp * 0.2) { e.stav = 'utek'; e.t = 6; }
     else if (e.stav !== 'utok' && e.stav !== 'hrozi') { e.stav = 'hrozi'; e.t = 0.7; zvuky.napriah(); }
-  } else if (e.druh === 'sliepka') { vzlietni(e, odX, odZ); poplachKridla(e, odX, odZ); }
+  } else if (e.druh === 'sliepka') {
+    if (efekty.ticho) { e.stav = 'utek'; e.t = rnd(1.5, 2.5); e.hd = smerNa(e, odX, odZ) + Math.PI + rnd(-0.6, 0.6); e.ciel = null; }   // tichy zasah: ani plesk kridiel, ani poplach susedov
+    else { vzlietni(e, odX, odZ); poplachKridla(e, odX, odZ); }
+  }
   else if (e.druh === 'leguan') { e.stav = 'utek'; e.t = 2.2; e.hd = smerNa(e, odX, odZ) + Math.PI + rnd(-0.5, 0.5); }
 }
 
@@ -261,17 +269,67 @@ function zabi(e, odX, odZ, efekty) {
 }
 export const udalosti = { priUloveni: null };     // priUloveni(druh, def) - pre ulohy a statistiky
 
+// ---------- stavy: spanok a jed (src/stavy.js) ----------
+function uspi(e, s) {
+  e.spi = s; e.stav = 'spi'; e.let = null; e.skok = null; e.y = 0; e.hnev = false; e.ciel = null; e.v = 0; e.odhod = null;
+  e.bok ??= Math.random() < 0.5 ? 1 : -1;
+}
+function zobud(e) { e.spi = 0; e.stav = 'stoj'; e.t = 0.6; e.hnev = false; }
+function tonuj(e) {                                             // zelenkavy nadych otraveneho (a navrat po otrave)
+  const zel = e.jed > 0 && !e.mrtve;
+  if (!zel && !e.zel) return;
+  e.zel = zel;
+  const k = zel ? 0.5 + 0.2 * Math.sin(casNow * 6 + e.ph) : 0;
+  for (const m of e.model.mat) if (m.name !== 'koza' || e.druh !== 'zaba') { if (zel && !(e.blik > 0)) m.emissive.setRGB(0.03 * k, 0.4 * k, 0.07 * k); else if (!zel) m.emissive.setRGB(0, 0, 0); }
+}
+// Spiace zviera / zabka na dosah ruky: vrati { text, akcia } ako najdiUlovok (E). Spiace dava plnu korist + bonus (bez straty),
+// zabku chyti holou rukou za cenu miernej otravy, nozom bezpecne.
+export function najdiChytenie(x, z) {
+  let best = null, bd = 1e9;
+  for (const e of zvierata) {
+    if (e.mrtve) continue;
+    const d = Math.hypot(e.x - x, e.z - z);
+    if (d > (e.druh === 'zaba' ? 1.3 : 1.9) + e.def.hit.r || d >= bd) continue;
+    if (e.druh === 'zaba' ? e.skok : !(e.spi > 0)) continue;
+    best = e; bd = d;
+  }
+  if (!best) return null;
+  const e = best;
+  if (e.druh === 'zaba') {
+    const noz = vybranyPredmet()?.nastroj?.typ === 'noz';
+    return { text: noz ? 'Chytiť žabku (nožom, bezpečne)' : 'Chytiť žabku holou rukou (jedovatá!)', x: e.x, z: e.z, zviera: true, akcia: () => {
+      const vynos = zachyt(e, e.def.loot);
+      if (!noz) { efektyHraca.jed = Math.max(efektyHraca.jed || 0, STAVY.jed.hrac.trvanie); udalostiPreziti.priVarovani?.('Žabka ťa otrávila – nabudúce ju chyť nožom'); }
+      return vynos;
+    } };
+  }
+  return { text: `Chytiť spiace zviera: ${e.def.meno}`, x: e.x, z: e.z, zviera: true, akcia: () => zachyt(e, e.def.loot, e.def.bonus) };
+}
+function zachyt(e, loot, bonus = []) {                          // zviera zmizne zive, korist bez straty (maximum + bonus)
+  const spolu = new Map();
+  for (const [id, , max] of loot) spolu.set(id, (spolu.get(id) || 0) + max);
+  for (const [id, min, max] of bonus) spolu.set(id, (spolu.get(id) || 0) + min + Math.floor(Math.random() * (max - min + 1)));
+  if (e.kluc) mrtveDo.set(e.kluc, casNow + NAVRAT);
+  udalosti.priUloveni?.(e.druh, e.def);
+  odstranZviera(e);
+  return [...spolu];
+}
+
 // Zasah projektilom (alebo hocicim): gula (x, y, z, polomer) proti kapsule zvierata. Vrati true, ak nieco trafil.
-// efekty: { jed, spanok } (pouzije balik s fukackou), { zbran } = styl zbrane pri udere zblizka
+// efekty: { jed, spanok, ticho } (fukacka, src/stavy.js), { horenie }, { zbran } = styl zbrane pri udere zblizka
 export function zasiahniZviera(x, y, z, polomer, dmg, efekty = {}) {
   for (const e of zvierata) {
     if (e.mrtve) continue;
     const h = e.def.hit, m = e.mierka, fx = Math.sin(e.hd), fz = Math.cos(e.hd);
     const dx = x - e.x, dz = z - e.z, t = clamp(dx * fx + dz * fz, -h.pol * m, h.pol * m);
     if (Math.hypot(dx - fx * t, y - (e.g.position.y + h.y * m), dz - fz * t) > h.r * m + polomer) continue;
-    e.efekty = { ...e.efekty, ...efekty };                      // ulozene pre jed / spanok (neskor)
+    e.efekty = { ...e.efekty, ...efekty };
     if (efekty.horenie) e.horenie = efekty.horenie;             // ohnivy sip: chvilu hori
     zran_(e, x - fx * 0.01, z - fz * 0.01, dmg, efekty);
+    if (!e.mrtve && e.druh !== 'zaba') {
+      if (efekty.jed > 0) { e.jed = Math.max(e.jed, efekty.jed); e.jedT = STAVY.jed.perioda; }
+      if (efekty.spanok > 0) uspi(e, efekty.spanok);
+    }
     return true;
   }
   return false;
@@ -643,15 +701,38 @@ export function aktualizujZvieratLov(dt, cas, hracPoz, vKanoe) {
         if (e.hp <= 0) { zabi(e, e.x, e.z, {}); continue; }
       }
     }
+    if (e.jed > 0) {                                            // otrava: zelene bublinky, zranenie po tikoch
+      e.jed -= dt;
+      if (Math.random() < dt * 9) pustCastice(e.x, e.g.position.y + e.def.hit.y + 0.15, e.z, STAVY.jed.farba, 1, 0.9, 0.9, -1.6);
+      if ((e.jedT -= dt) <= 0) {
+        e.jedT = STAVY.jed.perioda; e.hp -= STAVY.jed.dmg; e.barT = 5; vykresliPruh(e); e.bar.s.visible = e.hp > 0;
+        pustCastice(e.x, e.g.position.y + e.def.hit.y, e.z, STAVY.jed.farba, 5, 1.4, 0.7, -1);
+        if (e.hp <= 0) { zabi(e, e.x, e.z, {}); continue; }
+      }
+    }
+    if (e.spi > 0 || e.lez > 0.01) {                            // spi: lezi na boku, Zzz, nehybe sa; po case sa sam zobudi
+      if (e.spi > 0 && (e.spi -= dt) <= 0) zobud(e);
+      e.lez = tlm(e.lez, e.spi > 0 ? 1 : 0, e.spi > 0 ? 7 : 9, dt);
+      const k = e.lez, dych = e.spi > 0 ? Math.sin(casNow * 2.1 + e.ph) * 0.012 : 0;
+      e.telo.rotation.z = e.bok * k * 1.45;
+      e.telo.position.y = (e.druh === 'prasa' ? 0.28 : e.druh === 'sliepka' ? 0.12 : 0.03) * k + dych;
+      e.g.position.set(e.x, vyskaZeme(e) + e.y, e.z);
+      animujZzz(e.zzz, casNow, e.spi > 0, dt);
+      tonuj(e);
+      if (e.spi > 0 || e.lez > 0.01) continue;
+      e.lez = 0; e.telo.rotation.z = 0; e.telo.position.y = 0;
+    }
+    if (e.zzz.visible) animujZzz(e.zzz, casNow, false, dt);
     if (d > 95) continue;                                       // daleko: nehybe sa
-    if (e.druh === 'prasa') aiPrasa(e, dt, d, hracPoz, zivy && !vKanoe);
-    else AI[e.druh](e, dt, vKanoe || !zivy ? 99 : d, hx, hz);
+    const dtz = e.jed > 0 ? dt * STAVY.jed.spomalenie : dt;      // otraveny je pomalsi
+    if (e.druh === 'prasa') aiPrasa(e, dtz, d, hracPoz, zivy && !vKanoe);
+    else AI[e.druh](e, dtz, vKanoe || !zivy ? 99 : d, hx, hz);
     if (e.druh === 'prasa' && !vKanoe && zivy) {                // telo prasata neprechadza cez postavu
       const dx = e.x - hx, dz = e.z - hz, l = Math.hypot(dx, dz), f = dx * Math.sin(e.hd) + dz * Math.cos(e.hd);
       const min = f < 0 ? 1.05 : 0.7;                           // pred nim je hlava dalej od stredu
       if (l < min && l > 0.001) { e.x = hx + dx / l * min; e.z = hz + dz / l * min; }
     }
-    ANIM[e.druh](e, dt);
+    ANIM[e.druh](e, dtz);
     // vyska a naklon podla terenu
     const zem = vyskaZeme(e);
     e.g.position.set(e.x, zem + e.y, e.z);
@@ -666,6 +747,7 @@ export function aktualizujZvieratLov(dt, cas, hracPoz, vKanoe) {
       e.blik -= dt;
       for (const m of e.model.mat) if (m.name !== 'koza' || e.druh !== 'zaba') m.emissive.setRGB(Math.max(0, e.blik) * 1.8, Math.max(0, e.blik) * 0.4, Math.max(0, e.blik) * 0.3);
     }
+    tonuj(e);
     if (e.barT > 0) { e.barT -= dt; if (e.barT <= 0 && e.hp >= e.def.hp) e.bar.s.visible = false; }
     e.bar.s.visible = e.hp < e.def.hp && d < 25;
   }

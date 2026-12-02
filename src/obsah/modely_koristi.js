@@ -65,3 +65,9 @@ export function modelJed() {
   const kvapka = farbi(new THREE.SphereGeometry(0.027, 12, 9).scale(1, 0.75, 1).translate(0, 0.128, 0), v => mix(0x1a8a8a, 0x7af0d8, (v.y - 0.11) * 25));
   return hotovo([list, snurka, kvapka], 0.1);
 }
+
+// vajce: smotanova s hnedymi pehami (bonus z chytenej spiacej sliepky)
+export function modelVajce() {
+  const g = farbi(new THREE.SphereGeometry(1, 16, 12).scale(0.033, 0.045, 0.033).translate(0, 0.045, 0), v => mix(0xf0e4c8, 0xd8c49a, Math.sin(v.x * 190 + v.z * 120) * 0.3 + 0.3 + (0.045 - v.y) * 2));
+  return hotovo([g], 0.04);
+}

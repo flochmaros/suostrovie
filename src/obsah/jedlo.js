@@ -62,6 +62,7 @@ export const EFEKTY = {
   veslo:  { meno: 'Silné paže', popis: 'rýchlejšie veslovanie', znak: '🛶' },
   dych:   { meno: 'Hlboký dych', popis: 'dlhší dych pod vodou', znak: '🫧' },
   regen:  { meno: 'Hojenie', popis: 'rýchlejšia regenerácia zdravia', znak: '💚' },
+  jed:    { meno: 'Otrava', popis: 'jed zo žabky: pomalšie a ubúda zdravie', znak: '☠️' },
   odvaha: { meno: 'Pokojná myseľ', popis: 'menší strach v noci', znak: '🕯️' },
 };
 

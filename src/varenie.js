@@ -16,7 +16,7 @@ import { zvuky } from './zvuk.js';
 recept({ id: 'kokosova_voda', skupina: 'Tábor', vysledok: ['kokosova_voda', 1], suroviny: [['kokos', 1]] });
 
 const NAZVY = ['surové', 'upečené', 'DOKONALÉ', 'spálené'];
-const UCINOK_IKONY = { veslo: ik('wood-canoe', '#e0a050'), dych: ik('water-drop', '#5ac8e8'), regen: ik('hearts', '#7ad860'), odvaha: ik('fire', '#c8a0f0') };
+const UCINOK_IKONY = { veslo: ik('wood-canoe', '#e0a050'), dych: ik('water-drop', '#5ac8e8'), regen: ik('hearts', '#7ad860'), odvaha: ik('fire', '#c8a0f0'), jed: ik('flasticka', '#5ad0c0') };
 const $ = id => document.getElementById(id);
 const nazov = id => PREDMETY[id]?.meno ?? id;
 const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;

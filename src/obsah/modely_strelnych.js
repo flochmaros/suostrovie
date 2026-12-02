@@ -170,4 +170,50 @@ function zivyPrak() {
   return g;
 }
 
-export const zivaZbran = druh => (druh === 'luk' ? zivyLuk() : zivyPrak());
+// ---------- fukacka: bambusova trubica s uzlami a drevenym nadychom, sipky su kratke (0.17 m) ----------
+const DLZ_F = 0.96, PRED_F = 0.34;                          // dlzka trubice, kolko z nej trci k tvari (+z od uchopu)
+const prstenZ = (z, r, hex) => lano(r, 0.0045, hex, 16).translate(0, 0, z);   // kruzok okolo osi trubice (z)
+const trubicaF = () => {
+  const osy = [[0, 0, PRED_F], [0, 0, PRED_F - DLZ_F * 0.5], [0, 0, PRED_F - DLZ_F]];
+  const diely = [rurka(osy, u => 0.0165 - 0.003 * u, 0xb7a160, 8, 14)];
+  for (const z of [0.12, -0.2, -0.52]) diely.push(prstenZ(z, 0.0185, 0x8a6a3a));          // uzly bambusu
+  diely.push(prstenZ(PRED_F - 0.02, 0.019, 0x4a2e1c), prstenZ(PRED_F - 0.045, 0.0185, 0xcdb88c));   // nadych + omotavka
+  diely.push(prstenZ(0.0, 0.0175, 0x5a3a24), prstenZ(0.03, 0.0175, 0x5a3a24));        // uchop
+  return dokonci(...diely);
+};
+export function modelFukacka() {                            // staticky: lezi na zemi, dlzka pozdlz x
+  const g = trubicaF().translate(0, 0, -(PRED_F - DLZ_F / 2)).rotateY(Math.PI / 2);
+  return [ao(naZem(g), 0.03, 0.3), MAT];
+}
+const FARBY_SIPKY = { obycajna: [0xc9b266, 0xd8bd8c], jedova: [0x3aa88a, 0x9ad8a8], uspavacia: [0x6a7ad8, 0xe8d8ff] };
+const DLZ_S = 0.17;
+function sipkaGeo(druh) {                                  // os x, hrot na -x, pocatok v strede
+  const [hr, pie] = FARBY_SIPKY[druh] ?? FARBY_SIPKY.obycajna;
+  const diely = [rurka([[0, 0, 0], [DLZ_S * 0.5, 0, 0], [DLZ_S, 0, 0]], () => 0.0035, 0xb09263, 5, 6)];
+  diely.push(tvar(new THREE.ConeGeometry(0.0075, 0.03, 6).rotateZ(Math.PI / 2).translate(-0.012, 0, 0), (v, c) => c.set(hr)));    // namocena spicka
+  diely.push(tvar(new THREE.SphereGeometry(1, 8, 6).scale(0.026, 0.0105, 0.0105).translate(DLZ_S - 0.02, 0, 0), (v, c) => c.set(pie).lerp(C(0xffffff), fbm(v.x * 200, v.y * 200, v.z * 200, 2) * 0.4)));   // vatovy chvost
+  return dokonci(...diely).translate(-DLZ_S / 2, 0.01, 0);
+}
+export const modelSipka = druh => [sipkaGeo(druh), MAT_TENKY];
+
+function zivaFukacka() {
+  const g = new THREE.Group();
+  const t = new THREE.Mesh(trubicaF(), MAT);
+  t.castShadow = true; g.add(t);
+  const sipka = new THREE.Group(); g.add(sipka);              // zalozena sipka: len spicka vykukuje z ustia
+  let sipDruh = null;
+  const stred = new THREE.Vector3(0, 0, 0.1);                 // kam siahne prava ruka (druha podpera trubice)
+  g.userData.natiahni = (k, druh) => {
+    stred.set(0.004 * k, -0.004 * k, 0.1 + 0.03 * k);          // pri nadychu sa trubica jemne privrie k ustam
+    if (druh !== sipDruh) {
+      sipDruh = druh; sipka.clear();
+      if (druh) { const m = new THREE.Mesh(sipkaGeo(druh).rotateY(-Math.PI / 2).translate(0, 0, 0.07), MAT_TENKY); sipka.add(m); }
+    }
+    sipka.position.set(0, 0, PRED_F - DLZ_F);
+  };
+  g.userData.tah = () => stred;
+  g.userData.natiahni(0, null);
+  return g;
+}
+
+export const zivaZbran = druh => (druh === 'luk' ? zivyLuk() : druh === 'fukacka' ? zivaFukacka() : zivyPrak());
