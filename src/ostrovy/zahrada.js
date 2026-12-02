@@ -2,17 +2,25 @@
 // terasovite juzne svahy so zarastenou ovocnou zahradou strazcov (mango, banany, ananas - len tu), plaz na JV.
 import { noise, fbm, ridge, smooth, clamp, hmin, hmax, dist, distUsecka, elipsa, profil, rng } from './pomoc.js';
 import { uCas, uNoc } from '../ocean.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+// Model vodopadu z Blenderu (modely/vodopad/vodopad.glb, skript nastroje/blender/vodopad.py); ked chyba alebo ?bezglb, ostanu plochy z kodu.
+let VODOPAD = null;
+if (!(typeof location !== 'undefined' && new URLSearchParams(location.search).has('bezglb'))) {
+  try { VODOPAD = (await new GLTFLoader().loadAsync(new URL('../../modely/vodopad/vodopad.glb', import.meta.url).href)).scene; }
+  catch (e) { console.warn('Vodopad: model z Blenderu sa nenacital, ostavaju plochy z kodu:', e.message); }
+}
 
 // Tecuca voda: uv.y = vzdialenost v metroch po smere toku (rastie dolu / po prude), uv.x = 0..1 napriec.
 // Pruhy sa posuvaju s casom hry (uCas z ocean.js), v noci stmavnu.
-function tokMaterial(T, { farba, svetla, rychlost, hustota, alfa }) {
+function tokMaterial(T, { farba, svetla, rychlost, hustota, alfa, zanik = 0 }) {
   const m = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, side: T.DoubleSide, depthWrite: false });
   m.onBeforeCompile = sh => {
     sh.uniforms.uCas = uCas; sh.uniforms.uNoc = uNoc;
     sh.uniforms.uFarba = { value: new T.Color(farba) }; sh.uniforms.uSvetla = { value: new T.Color(svetla) };
-    sh.uniforms.uRych = { value: rychlost }; sh.uniforms.uHust = { value: hustota }; sh.uniforms.uAlfa = { value: alfa };
+    sh.uniforms.uRych = { value: rychlost }; sh.uniforms.uHust = { value: hustota }; sh.uniforms.uAlfa = { value: alfa }; sh.uniforms.uZanik = { value: zanik };
     sh.vertexShader = 'varying vec2 vTuv;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvTuv = uv;');
-    sh.fragmentShader = `varying vec2 vTuv; uniform float uCas, uNoc, uRych, uHust, uAlfa; uniform vec3 uFarba, uSvetla;
+    sh.fragmentShader = `varying vec2 vTuv; uniform float uCas, uNoc, uRych, uHust, uAlfa, uZanik; uniform vec3 uFarba, uSvetla;
       float th(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float ts(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         return mix(mix(th(i), th(i + vec2(1, 0)), f.x), mix(th(i + vec2(0, 1)), th(i + 1.0), f.x), f.y); }
@@ -24,7 +32,8 @@ function tokMaterial(T, { farba, svetla, rychlost, hustota, alfa }) {
       float okraj = smoothstep(0.35, 0.5, abs(vTuv.x - 0.5));
       vec3 c = mix(uFarba, uSvetla, smoothstep(0.45, 0.8, n));
       diffuseColor.rgb = c * (1.0 - 0.7 * uNoc);
-      diffuseColor.a = uAlfa * (0.7 + 0.3 * n) * (1.0 - okraj * 0.6);`);
+      diffuseColor.a = uAlfa * (0.7 + 0.3 * n) * (1.0 - okraj * 0.6);
+      if (uZanik > 0.0) diffuseColor.a *= (1.0 - smoothstep(0.3 * uZanik, uZanik, vTuv.y)) * smoothstep(0.0, 0.5, vTuv.y);`);
   };
   return m;
 }
@@ -239,7 +248,7 @@ export default {
     // --- jazierko: hladina + kamene okolo ---
     const voda = P.mat(0x3fa7c9, { transparent: true, opacity: 0.8, roughness: 0.12, metalness: 0.1, emissive: 0x1a6a8a, emissiveIntensity: 0.3 });
     const hl = new T.Mesh(new T.CircleGeometry(10.5, 28).rotateX(-Math.PI / 2), voda);
-    hl.position.set(JAZ[0], HP + 0.15, JAZ[1]); hl.castShadow = false; obj.push(hl);
+    hl.position.set(JAZ[0], HP + 0.15, JAZ[1]); hl.castShadow = false; if (!VODOPAD) obj.push(hl);
     const kamene = [];
     for (let i = 0; i < 12; i++) {
       const a = r() * TAU; if (Math.abs(a - Math.PI / 2) < 0.5) continue;      // juh = odtok
@@ -257,6 +266,28 @@ export default {
     }
     zVrch ??= UTES_Z;
     const hVrch = P.vyska(2, zVrch) + 0.2, hPata = HP + 0.15;
+    const padTok = tokMaterial(T, { farba: 0x8fd4f0, svetla: 0xffffff, rychlost: 5.5, hustota: 0.9, alfa: 0.85 });
+    const penaTok = tokMaterial(T, { farba: 0xe8f8ff, svetla: 0xffffff, rychlost: 7, hustota: 1.4, alfa: 0.75 });
+    if (VODOPAD) {
+      // Model: 3 skupiny (pozri hlavicku vodopad.py). Zaves sa natiahne na vysku utesu, dno a jazierko ostanu v mierke 1:1.
+      const kamen = P.mat(0xffffff, { flatShading: true, vertexColors: true });
+      const hmlaTok = tokMaterial(T, { farba: 0xeaf6ff, svetla: 0xffffff, rychlost: 1.1, hustota: 1.0, alfa: 0.4, zanik: 3.4 });
+      const jazTok = tokMaterial(T, { farba: 0x3fa7c9, svetla: 0xbfeeff, rychlost: 0.5, hustota: 0.5, alfa: 0.85 });
+      const mat = { pad: padTok, pena_pad: penaTok, pena_dno: penaTok, hmla_dno: hmlaTok, jazierko: jazTok };
+      const g = VODOPAD.clone(true), uz = n => g.getObjectByName(n);
+      const zav = new T.Group(), dno = new T.Group(), jaz = new T.Group();
+      zav.position.set(2, hVrch, zVrch + 0.5);
+      zav.scale.set(1.6, (hVrch - hPata) / 10, (zPata + 1.7 - zVrch - 0.5) / 3);
+      dno.position.set(2, HP + 0.15, zPata + 1.6);
+      jaz.position.set(JAZ[0], HP + 0.15, JAZ[1]);
+      for (const [n, skup] of [['pad', zav], ['pena_pad', zav], ['skaly_zaves', zav], ['pena_dno', dno], ['hmla_dno', dno], ['skaly_dno', dno], ['jazierko', jaz]]) {
+        const m = uz(n); if (!m) continue;
+        m.material = mat[n] || kamen; m.castShadow = false; m.receiveShadow = !mat[n];
+        if (!mat[n]) m.castShadow = true;
+        skup.add(m);
+      }
+      obj.push(zav, dno, jaz);
+    } else {
     const padM = P.mat(0xd8f2ff, { transparent: true, opacity: 0.72, emissive: 0x9ad8ff, emissiveIntensity: 0.45, side: T.DoubleSide, roughness: 0.2 });
     const penaM = P.mat(0xffffff, { transparent: true, opacity: 0.6, emissive: 0xffffff, emissiveIntensity: 0.35, side: T.DoubleSide });
     const pas = (x, w, m, dz) => {
@@ -267,14 +298,13 @@ export default {
       p.position.set(x, (hVrch + hPata) / 2, (z1 + z2) / 2); p.rotation.x = Math.atan2(z1 - z2, hVrch - hPata);
       p.castShadow = false; obj.push(p);
     };
-    const padTok = tokMaterial(T, { farba: 0x8fd4f0, svetla: 0xffffff, rychlost: 5.5, hustota: 0.9, alfa: 0.85 });
-    const penaTok = tokMaterial(T, { farba: 0xe8f8ff, svetla: 0xffffff, rychlost: 7, hustota: 1.4, alfa: 0.75 });
     pas(2, 3.0, padTok, 0.5); pas(1.0, 0.9, penaTok, 0.8); pas(3.2, 0.7, penaTok, 0.7);
     const kruh = new T.Mesh(new T.RingGeometry(0.8, 3.2, 20).rotateX(-Math.PI / 2), penaM);
     kruh.position.set(2, HP + 0.2, zPata + 1.8); kruh.castShadow = false; obj.push(kruh);
     const pena = [];
     for (let i = 0; i < 7; i++) pena.push([2 + (r() - 0.5) * 3, HP + 0.3 + r() * 0.5, zPata + 1.5 + r() * 1.5, r() * 6, 0.5 + r() * 0.5, 0.4 + r() * 0.4, 0.5 + r() * 0.5]);
     const pi = instancie(new T.IcosahedronGeometry(1, 0), penaM, pena, [0xffffff]); pi.castShadow = false;
+    }
 
     // --- tecuca voda: potocik nad vodopadom a potok z jazierka do zatoky (pas nad dnom koryta) ---
     const potokTok = tokMaterial(T, { farba: 0x3fa7c9, svetla: 0xbfeeff, rychlost: 1.6, hustota: 0.7, alfa: 0.8 });
