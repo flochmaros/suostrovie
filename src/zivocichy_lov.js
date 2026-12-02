@@ -154,7 +154,7 @@ export function spawnZvieraPriHracovi(druh, poz) {
   uzol += 1.3;
   for (let d = 4.5; d >= 2.5; d -= 0.5) for (let k = 0; k < 10; k++) {
     const x = poz.x + Math.cos(uzol + k * 0.65) * d, z = poz.z + Math.sin(uzol + k * 0.65) * d;
-    if (vyskaTerenu(x, z) > priliv(casNow) + 0.15) {
+    if (vyskaTerenu(x, z) > priliv(casNow) + REZERVA(druh) + 0.05) {
       const kohut = druh === 'sliepka' && !zvierata.some(e => e.druh === 'sliepka' && e.dev && e.model.kohut);
       const e = spawnZviera(druh, x, z, { kohut: kohut && Math.random() < 0.5, kamen: druh === 'leguan' ? kamenNaSlnenie(x, z) : null });
       e.dev = true;
@@ -172,10 +172,10 @@ export function odstranZviera(e) {
 }
 
 // posunie miesto dalej od ruin a velkych prekazok (kolizie su zname az po nahrati ostrova)
-function volneMiesto(x, z) {
+function volneMiesto(x, z, druh = 'sliepka') {
   for (let i = 0; i < 40; i++) {
     const a = i * 2.4, r = i ? 2 + i * 0.4 : 0, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
-    if (vyskaTerenu(px, pz) > 0.2 && !uzlyPri(px, pz).some(u => u.rKolizia > 0.6 && Math.hypot(u.x - px, u.z - pz) < u.rKolizia + 3)) return [px, pz];
+    if (vyskaTerenu(px, pz) > priliv(casNow) + REZERVA(druh) && !uzlyPri(px, pz).some(u => u.rKolizia > 0.6 && Math.hypot(u.x - px, u.z - pz) < u.rKolizia + 3)) return [px, pz];
   }
   return [x, z];
 }
@@ -189,7 +189,9 @@ function spawnMiesto(o, druh, i, x, z, dm) {
   for (let k = 0; k < n; k++) {
     const kluc = `${o.id}:${druh}:${i}:${k}`;
     if ((mrtveDo.get(kluc) ?? 0) > casNow || (mrtveDo.has(kluc) && dm < 35) || zvierata.some(e => e.kluc === kluc)) continue;   // nevrati sa hracovi pred ocami
-    const a = k * 2.4, r = k ? 1 + k * 0.35 : 0, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
+    const a = k * 2.4, r = k ? 1 + k * 0.35 : 0;
+    let px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
+    if (vyskaTerenu(px, pz) < priliv(casNow) + REZERVA(druh)) { px = x + rnd(-0.3, 0.3); pz = z + rnd(-0.3, 0.3); }   // clen skupiny nesmie zacat vo vode
     spawnZviera(druh, px, pz, { kluc, domov: [x, z], kohut: k === 0, kridelId: `${o.id}:${i}`, ostrov: o.id, kamen: k === 0 ? kamen : null });
   }
 }
@@ -266,7 +268,10 @@ function zabi(e, odX, odZ, efekty) {
     for (let i = 0; i < n; i++) polozPredmet(id, e.x + rnd(-0.55, 0.55), e.z + rnd(-0.55, 0.55));
   }
   udalosti.priUloveni?.(e.druh, e.def);
+  hlasLov('uloven', e.druh);
 }
+// udalost pre Dennik uloh (main.js ju posle do hlasUlohy): addEventListener('lov', e => ...e.detail = { typ, id })
+const hlasLov = (typ, id) => dispatchEvent(new CustomEvent('lov', { detail: { typ, id } }));
 export const udalosti = { priUloveni: null };     // priUloveni(druh, def) - pre ulohy a statistiky
 
 // ---------- stavy: spanok a jed (src/stavy.js) ----------
@@ -299,6 +304,7 @@ export function najdiChytenie(x, z) {
     const noz = vybranyPredmet()?.nastroj?.typ === 'noz';
     return { text: noz ? 'Chytiť žabku (nožom, bezpečne)' : 'Chytiť žabku holou rukou (jedovatá!)', x: e.x, z: e.z, zviera: true, akcia: () => {
       const vynos = zachyt(e, e.def.loot);
+      if (noz) hlasLov('zaba_noz');
       if (!noz) { efektyHraca.jed = Math.max(efektyHraca.jed || 0, STAVY.jed.hrac.trvanie); udalostiPreziti.priVarovani?.('Žabka ťa otrávila – nabudúce ju chyť nožom'); }
       return vynos;
     } };
@@ -311,6 +317,7 @@ function zachyt(e, loot, bonus = []) {                          // zviera zmizne
   for (const [id, min, max] of bonus) spolu.set(id, (spolu.get(id) || 0) + min + Math.floor(Math.random() * (max - min + 1)));
   if (e.kluc) mrtveDo.set(e.kluc, casNow + NAVRAT);
   udalosti.priUloveni?.(e.druh, e.def);
+  hlasLov('uloven', e.druh);
   odstranZviera(e);
   return [...spolu];
 }
@@ -328,7 +335,7 @@ export function zasiahniZviera(x, y, z, polomer, dmg, efekty = {}) {
     zran_(e, x - fx * 0.01, z - fz * 0.01, dmg, efekty);
     if (!e.mrtve && e.druh !== 'zaba') {
       if (efekty.jed > 0) { e.jed = Math.max(e.jed, efekty.jed); e.jedT = STAVY.jed.perioda; }
-      if (efekty.spanok > 0) uspi(e, efekty.spanok);
+      if (efekty.spanok > 0) { uspi(e, efekty.spanok); hlasLov('uspi', e.druh); }
     }
     return true;
   }
@@ -356,11 +363,13 @@ export function udriZvierata(x, z, fx, fz, dmg, o = {}) {
 }
 
 // ---------- pohyb ----------
+// Rezerva nad hladinou: zviera nechodi do plytkej vody pri brehu (tam by sip skoncil ako zasah vody, nie zvierata). Zabka (mociar) smie nizsie.
+const REZERVA = druh => druh === 'zaba' ? 0.2 : 0.5;
 // posun po zemi; do vody a do kmenov nejde. Vrati false, ked sa neda.
-function posun(e, uhol, krok, minH = 0.2) {
+function posun(e, uhol, krok, minH = REZERVA(e.druh)) {
   const nx = e.x + Math.sin(uhol) * krok, nz = e.z + Math.cos(uhol) * krok;
   const h = vyskaTerenu(nx, nz);
-  if (h < priliv(casNow) + minH - 0.1 || Math.abs(h - vyskaTerenu(e.x, e.z)) > krok * 1.6 + 0.05) return false;
+  if (h < priliv(casNow) + minH || Math.abs(h - vyskaTerenu(e.x, e.z)) > krok * 1.6 + 0.05) return false;
   const ox = e.x, oz = e.z;
   e.x = nx; e.z = nz;
   const r = e.def.hit.r * 0.7;
@@ -399,7 +408,7 @@ const plachost = (stoji, chodi, bezi) => hracRych.v > 4.4 ? bezi : hracRych.v > 
 function vzlietni(e, odX, odZ) {
   const a = smerNa(e, odX, odZ) + Math.PI + rnd(-0.6, 0.6);
   let L = rnd(4.5, 7);
-  while (L > 1 && vyskaTerenu(e.x + Math.sin(a) * L, e.z + Math.cos(a) * L) < priliv(casNow) + 0.3) L -= 1;
+  while (L > 1 && vyskaTerenu(e.x + Math.sin(a) * L, e.z + Math.cos(a) * L) < priliv(casNow) + REZERVA(e.druh)) L -= 1;
   e.let = { t: 0, T: 0.8 + L * 0.09, H: rnd(1.1, 1.9), x0: e.x, z0: e.z, dx: Math.sin(a) * L, dz: Math.cos(a) * L };
   e.hd = a; e.stav = 'let'; pierka(e, 5); zvuky.padlo?.();
 }
@@ -692,6 +701,11 @@ export function aktualizujZvieratLov(dt, cas, hracPoz, vKanoe) {
       e.g.position.set(e.x, vyskaZeme(e) + e.y, e.z);
       if (e.smrt > 3.2) odstranZviera(e);
       continue;
+    }
+    if (e.druh !== 'zaba' && !e.let && !e.skok && vyskaTerenu(e.x, e.z) < priliv(casNow) + REZERVA(e.druh) - 0.3) {   // priliv zaliava breh: vystupi vyssie
+      let best = 0, bh = -9;
+      for (let k = 0; k < 8; k++) { const h = vyskaTerenu(e.x + Math.sin(k * 0.785) * 1.5, e.z + Math.cos(k * 0.785) * 1.5); if (h > bh) { bh = h; best = k * 0.785; } }
+      e.x += Math.sin(best) * 1.4 * dt; e.z += Math.cos(best) * 1.4 * dt; e.hd = best;
     }
     if (e.horenie > 0) {                                        // zapalene ohnivym sipom: plamienky a postupne zranenie
       e.horenie -= dt;
