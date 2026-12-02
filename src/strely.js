@@ -18,6 +18,7 @@ import { stav as bojStav, cislo } from './boj.js';
 import { sloty, vybranyIndex, vybranyPredmet, pridaj, obnov, pocet, odober } from './inventar.js';
 import { vytvorCastice } from './castice.js';
 import { zvuky } from './zvuk.js';
+import { initZapichnute, zapichniDoCiela, aktualizujZapichnute, stavZapichnutych } from './zapichnute.js';
 
 // zvierata na lov (zivocichy_lov.js) su samostatny balik: ked modul chyba, hra ide dalej bez nich
 let zasiahniZviera = null, zoznamZvierat = () => [];
@@ -52,6 +53,7 @@ export function initStrely(scena, sluzby) {
   plamene = vytvorCastice(scena, { pocet: 220, velkost: 0.1 });
   svetlo = new THREE.PointLight(0xff8a30, 0, 11, 1.8);      // jedno spolocne svetlo ohniveho sipu (stale v scene)
   scena.add(svetlo);
+  initZapichnute(scena, pustiZTela);
 }
 
 // ---------- model ----------
@@ -79,7 +81,7 @@ function pridajVec(v) {
   return v;
 }
 function zmaz(v) {
-  S.scena.remove(v.g);
+  v.g.removeFromParent();                                  // aj zo zvierata, v ktorom bol zapichnuty
   const i = veci.indexOf(v);
   if (i >= 0) veci.splice(i, 1);
   v.stav = 'prec';
@@ -217,6 +219,17 @@ function trafilZivy(v, text) {
   posledny = { ...text, typ: v.typ, sila: +v.sila.toFixed(2), poz: v.poz.toArray().map(n => +n.toFixed(1)) };
   v.zasiahol = true;
 }
+// zapichnutie do zivej veci (typy s `doTela`), inak odraz; kandidati = ciele s modelom `g` v okoli zasahu
+function zasiahnute(v, kandidati) {
+  if (v.def.doTela && zapichniDoCiela(v, kandidati)) return;
+  odrazOdCiela(v);
+}
+function pustiZTela(v) {                                   // ciel zomrel / zmizol / ma uz 8 sipov: sip padne a mozno sa zlomi
+  v.stav = 'leti'; v.vek = 0.05; v.naZemi = false; v.zlomSkusene = true; v.zasiahol = true;
+  v.rych.set(R(0.7), 0.5, R(0.7)); v.toc.set(R(1), R(1), R(1)).normalize(); v.tocR = 5;
+  v.g.visible = true;
+  skusZlomit(v, 0.8);
+}
 function odrazOdCiela(v) {                                 // po zasahu zivej veci: strati rychlost a spadne vedla
   if (!v.zlomSkusene && skusZlomit(v, 0.7)) return;
   v.zlomSkusene = true;
@@ -239,7 +252,7 @@ function skontroluj(v, predosly, smer, dlzka) {
       S.kam.zatras(0.015 + 0.03 * v.sila);
       zvuky.zasah();
       trafilZivy(v, { co: 'nepriatel', meno: n.e.def.meno ?? n.e.id ?? 'Bledý', dmg });
-      odrazOdCiela(v);
+      zasiahnute(v, [n.e]);
       return;
     }
     if (zasiahniZviera?.(p.x, p.y, p.z, def.polomer + 0.1, v.dmg, v.efekty)) {
@@ -248,7 +261,7 @@ function skontroluj(v, predosly, smer, dlzka) {
       S.kam.zatras(0.02);
       zvuky.zasah();
       trafilZivy(v, { co: 'zviera', dmg: Math.round(v.dmg * 10) / 10 });
-      odrazOdCiela(v);
+      zasiahnute(v, zoznamZvierat());
       return;
     }
   }
@@ -354,7 +367,7 @@ function leti(v, dt) {
       else v.g.rotateOnWorldAxis(v.toc, dt * 4);
     } else v.g.rotateOnWorldAxis(v.toc, dt * (v.naZemi ? v.rych.length() * 4 : v.tocR));
   }
-  v.g.position.copy(v.poz);
+  if (v.stav !== 'telo') v.g.position.copy(v.poz);          // zapichnuty v cieli ma polohu vzhladom na jeho kus modelu
 }
 
 // ---------- mierenie a hod ----------
@@ -578,6 +591,7 @@ export function aktualizujStrely(dt, cas) {
     const v = veci[i];
     if (!v) continue;
     if (v.stav === 'leti') leti(v, dt);
+    else if (v.stav === 'telo') continue;                   // zapichnuty v zivom cieli: hybe sa s nim (zapichnute.js)
     else {
       v.g.visible = Math.abs(v.poz.x - h.poz.x) < 150 && Math.abs(v.poz.z - h.poz.z) < 150;
       if (v.chveje > 0) {                                    // zapichnuty ostep sa chvilu chveje
@@ -597,6 +611,7 @@ export function aktualizujStrely(dt, cas) {
       }
     }
   }
+  aktualizujZapichnute(dt);
   horenie(dt, cas);
   castice.aktualizuj(dt);
   plamene.aktualizuj(dt);
@@ -641,7 +656,7 @@ function horenie(dt, cas) {
 export function najdiLeziace(x, y, z) {
   let naj = null, najD = 2.1;
   for (const v of veci) {
-    if (v.stav === 'leti' || !v.slot) continue;
+    if (v.stav === 'leti' || v.stav === 'telo' || !v.slot) continue;
     // pri ostepe sa da chytit hrot aj koniec rukovate
     let d = Infinity;
     for (const k of v.def.tvar === 'tyc' ? [0, 0.5, 1] : [0]) {
@@ -671,7 +686,7 @@ export function zoberLeziace({ vec }) {
 
 // ---------- ulozenie (aby sa hodeny ostep po nacitani nestratil) ----------
 const zaokruhli = a => a.map(n => +n.toFixed(3));
-export const ulozStrely = () => veci.filter(v => v.slot).map(v => ({ t: v.typ, s: v.slot, p: zaokruhli(v.poz.toArray()), q: zaokruhli(v.g.quaternion.toArray()), z: v.stav === 'pichnute' ? 1 : 0 }))
+export const ulozStrely = () => veci.filter(v => v.slot && v.stav !== 'telo').map(v => ({ t: v.typ, s: v.slot, p: zaokruhli(v.poz.toArray()), q: zaokruhli(v.g.quaternion.toArray()), z: v.stav === 'pichnute' ? 1 : 0 }))
   .concat(cakajuci ? [{ t: cakajuci.typ, s: cakajuci.slot, p: zaokruhli(S.hrac.poz.toArray()), q: [0, 0, 0, 1], z: 0 }] : []);
 export function nacitajStrely(zoznam) {
   for (const d of zoznam ?? []) {
@@ -688,5 +703,6 @@ export const stavStrely = () => ({
   leti: veci.filter(v => v.stav === 'leti').length,
   lezia: veci.filter(v => v.stav !== 'leti').map(v => ({ typ: v.typ, stav: v.stav, poz: v.poz.toArray().map(n => +n.toFixed(1)), trv: v.slot?.trv })),
   poslednyZasah: posledny,
+  vTele: stavZapichnutych(),
   zvierataNapojene: !!zasiahniZviera,
 });

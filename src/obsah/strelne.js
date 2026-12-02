@@ -7,6 +7,7 @@
 //  efekty:    posiela sa nepriatelom a zvieratam ({ stun: s, horenie: s, ... })
 //  mierka:    velkost modelu v lete a v ruke
 //  zapichne:  zapichne sa do zeme a dreva               zlomi: sanca, ze sa pri dopade rozbije (0..1)
+//  doTela:    zapichne sa do zivej veci (zviera, nepriatel, boss) presne v mieste zasahu (zapichnute.js); inak sa odrazi
 //  odraz:     kolko rychlosti ostane po odraze          opotrebenie: kolko vydrze ubuda za hod (nastroje)
 //  nabijanie: sekundy do plnej sily                     draha: ukazat bodkovanu predpoved pri miereni
 //  zapichUhol: ako prudko (m/s kolmo na teren) musi dopadnut, aby sa zapichla    ohen: kolko sekund horia plamene
@@ -19,19 +20,19 @@ import './nastroje.js';
 import { ik } from '../ikony.js';
 import { modelPrak, modelLuk, modelSip, zivaZbran } from './modely_strelnych.js';
 
-const zaklad = { tvar: 'gula', rychlost: [9, 24], gravitacia: 13, odpor: 0.08, hmotnost: 1, dmg: 1, efekty: {}, zapichne: false, zapichUhol: 3.5, ohen: 0, zlomi: 0, odraz: 0.35, polomer: 0.09, opotrebenie: 0, nabijanie: 0.8, draha: true, mierka: 1 };
+const zaklad = { tvar: 'gula', rychlost: [9, 24], gravitacia: 13, odpor: 0.08, hmotnost: 1, dmg: 1, efekty: {}, zapichne: false, doTela: false, zapichUhol: 3.5, ohen: 0, zlomi: 0, odraz: 0.35, polomer: 0.09, opotrebenie: 0, nabijanie: 0.8, draha: true, mierka: 1 };
 
 export const STRELNE = {};
 export function projektil(id, def) { STRELNE[id] = { id, ...zaklad, ...def }; }
 
 projektil('kamen', { predmet: 'kamen', rychlost: [9, 25], hmotnost: 1, dmg: 2.5, efekty: { stun: 0.35 }, zlomi: 0.12, odraz: 0.35, polomer: 0.09, mierka: 0.7 });
 projektil('kokos', { predmet: 'kokos', rychlost: [8, 19], hmotnost: 1.6, dmg: 2, efekty: { stun: 0.8 }, zlomi: 0.12, odraz: 0.25, polomer: 0.15, nabijanie: 0.9, mierka: 0.8 });
-projektil('bambusova_ostep', { predmet: 'bambusova_ostep', tvar: 'tyc', rychlost: [13, 30], gravitacia: 12, odpor: 0.05, hmotnost: 1.2, dmg: 5, zapichne: true, zlomi: 0.14, polomer: 0.06, opotrebenie: 2, nabijanie: 0.9 });
-projektil('kamenna_ostep', { predmet: 'kamenna_ostep', tvar: 'tyc', rychlost: [12, 28], gravitacia: 13, odpor: 0.05, hmotnost: 1.6, dmg: 7.5, zapichne: true, zlomi: 0.09, polomer: 0.06, opotrebenie: 2, nabijanie: 1 });
+projektil('bambusova_ostep', { predmet: 'bambusova_ostep', tvar: 'tyc', rychlost: [13, 30], gravitacia: 12, odpor: 0.05, hmotnost: 1.2, dmg: 5, zapichne: true, doTela: true, zlomi: 0.14, polomer: 0.06, opotrebenie: 2, nabijanie: 0.9 });
+projektil('kamenna_ostep', { predmet: 'kamenna_ostep', tvar: 'tyc', rychlost: [12, 28], gravitacia: 13, odpor: 0.05, hmotnost: 1.6, dmg: 7.5, zapichne: true, doTela: true, zlomi: 0.09, polomer: 0.06, opotrebenie: 2, nabijanie: 1 });
 
 // ---------- strelivo: kamen z praku a sipy z luku (leta rychlejsie a rovnejsie nez hodena vec) ----------
 projektil('prak_kamen', { predmet: 'kamen', rychlost: [18, 44], gravitacia: 11, odpor: 0.06, hmotnost: 0.7, dmg: 6, efekty: { stun: 0.3 }, zlomi: 0.3, odraz: 0.3, polomer: 0.06, mierka: 0.42, draha: false });
-const sip = { tvar: 'tyc', rychlost: [20, 58], gravitacia: 9.5, odpor: 0.04, hmotnost: 0.6, zapichne: true, zapichUhol: 1.2, polomer: 0.045, draha: false };
+const sip = { tvar: 'tyc', doTela: true, rychlost: [20, 58], gravitacia: 9.5, odpor: 0.04, hmotnost: 0.6, zapichne: true, zapichUhol: 1.2, polomer: 0.045, draha: false };
 projektil('sip_kamenny', { ...sip, predmet: 'sip_kamenny', dmg: 9, zlomi: 0.2 });
 projektil('sip_obsidianovy', { ...sip, predmet: 'sip_obsidianovy', dmg: 14, zlomi: 0.3 });
 projektil('sip_ohnivy', { ...sip, predmet: 'sip_ohnivy', dmg: 9, zlomi: 0.5, efekty: { horenie: 4 }, ohen: 15 });
