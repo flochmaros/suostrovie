@@ -25,3 +25,14 @@
 #municia b { position: absolute; right: 2px; bottom: -3px; font-size: 15px; text-shadow: 0 0 3px #000, 0 0 3px #000; }
 #municia small { max-width: 130px; font-size: 13px; line-height: 1.2; }
 #municia small.prazdne { color: #ffb4a0; }
+
+/* harpuna: obluk napatia lana (vonkajsi = napatie, vnutorny = unava lana) */
+#lanoUkaz { position: absolute; left: 50%; top: 50%; width: 120px; margin: 44px 0 0 -60px; display: none; pointer-events: none; text-align: center; filter: drop-shadow(0 0 3px #000a); }
+#lanoUkaz svg { width: 100%; display: block; overflow: visible; }
+#lanoUkaz path { fill: none; stroke-linecap: round; }
+#lanoUkaz .pozadie { stroke: rgba(8, 46, 54, .65); stroke-width: 9; }
+#lanoUkaz .napatie { stroke-width: 6; stroke: #ffe9a8; stroke-dasharray: 0 100; }
+#lanoUkaz .unava { stroke: #fff; stroke-width: 3; stroke-dasharray: 0 100; opacity: .9; }
+#lanoUkaz span { display: block; margin-top: -4px; font-size: 14px; font-weight: 700; color: #f2fbf8; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+#lanoUkaz.blik { animation: lanoBlik .16s steps(2) infinite; }
+@keyframes lanoBlik { 50% { transform: translate(1.5px, -1.5px) scale(1.06); } }

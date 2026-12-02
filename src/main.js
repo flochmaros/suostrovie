@@ -107,7 +107,7 @@ initStrely(scena, { hrac, kamera, kam, oznam: t => oznam(t),     // mierenie a h
     if (vKanoe && kanoe) { const s = Math.sin(kanoe.smer), c = Math.cos(kanoe.smer); kanoe.vRoll -= (smer.x * c - smer.z * s) * (0.3 + 0.9 * sila); kanoe.vPitch += (smer.x * -s + smer.z * -c) * 0.25 * sila; }
     if (v?.def.lano) pripojLano(v);
   } });
-initHarpunu(scena, { hrac, oznam: t => oznam(t), zober: v => zoberVsetko(v) });   // harpuna na lane (src/harpuna.js)
+initHarpunu(scena, { hrac, kam, oznam: t => oznam(t), zober: v => zoberVsetko(v) });   // harpuna na lane (src/harpuna.js)
 initDelo(scena, { zvuky, kam, kamera });             // dela a delove gule (delo.js), strelba z lode (delo_lod.js)
 initDeloLod(scena, { oznam: t => oznam(t), zvuky, kam, kamera });
 nastavTlak((x, z) => stopaLode(1, x, z, 0, 0, 0, 2.4, 2.4, 0.05, 0.5, 0.8, 4));

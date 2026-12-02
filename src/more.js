@@ -704,7 +704,7 @@ function aktualizujTvora(t, dt, cas) {
       }
     } else if (t.mod === 'ustup') {
       const dx = t.x - _hrac.x, dz = t.z - _hrac.z, l = Math.hypot(dx, dz) || 1;
-      tx = t.x + dx / l * 30; tz = t.z + dz / l * 30; vmax = t.rychlost * 1.6;
+      tx = t.x + dx / l * 30; tz = t.z + dz / l * 30; vmax = t.rychlost * 1.6 * (t.lanoSila ?? 1);   // lanoSila: zralok na harpune (harpuna.js) plavie len v trhnutiach
       t.tm -= dt;
       if (t.tm <= 0) t.mod = 'patrola';
     }

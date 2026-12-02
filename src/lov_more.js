@@ -76,17 +76,18 @@ export function posun(c, dx, dz, cas) {
 // kazdy snimok, kym ho lano drzi: zralok nepatroluje, ale uteka; sud sa nekruzi
 export function drzSa(c) {
   const r = c.ref;
-  if (c.druh === 'zralok' && !r.mrtvy) { r.mod = 'ustup'; r.tm = Math.max(r.tm ?? 0, 2); }
+  if (c.druh === 'zralok' && !r.mrtvy) { r.mod = 'ustup'; r.tm = Math.max(r.tm ?? 0, 2); r.lanoSila ??= 1; }   // lanoSila: 0..1 nasobok rychlosti plavby (riadi harpuna.js)
   else if (c.druh === 'plav' && !r.vlec) r.vlec = { x: r.x, z: r.z };
 }
 // priradene do kanoe / k hracovi: vrati polozky [[id, n]] (alebo null, ked sa ciel neda zobrat)
 export function ulov(c) {
   const r = c.ref;
-  if (c.druh === 'zralok') { if (!r.mrtvy) return null; r.zobraty = true; r.mesh.visible = false; return [['maso', 3], ['ryba', 2]]; }
+  if (c.druh === 'zralok') { if (!r.mrtvy) return null; r.zobraty = true; r.mesh.visible = false; return [['zralocie_maso', 3], ['zraloci_zub', 2 + Math.floor(Math.random() * 3)], ['ryba', 1]]; }
   if (c.druh === 'plav') { uvolniPlavajuci(r); return ulovPlavajuci(r); }
   if (c.druh === 'korist') { r.hotovo = true; return r.obsah; }
   return null;
 }
 export function uvolni(c) {
   if (c.druh === 'plav' && !c.ref.hotovo) uvolniPlavajuci(c.ref);
+  if (c.druh === 'zralok') delete c.ref.lanoSila;
 }
