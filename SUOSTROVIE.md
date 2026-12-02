@@ -154,3 +154,24 @@ Spoločné rekvizity (vraky, skalné stĺpy, oblúk, truhla, mólo, ohnuté palm
 | Cintorín lodí | 4440, 1260 | 370 | plytčina, biele (S) a čierne (J) kosy, ostrovček Vrakovisko s táborom lupičov vrakov, vyše 15 vrakov, **železo z vrakov** (len tu) | prelomená galeóna s truhlou, vyhliadka na sťažni, obrie rebrá dávneho vraku |
 | Perlová laguna | 4300, -1150 | 330 | atol, skalná Koruna na severe, zelené veže, perlové záhrady (ustrice, korale), modrá jama, oblúk nad južným priechodom | obria lastúra so svietiacou perlou v jame, oltár lovcov perál na Korune, chatrč na koloch, truhla (SZ) |
 | Zubaté útesy | 4940, 0 | 260 | pás skalných zubov a ihiel, kľukatý priechod pod oblúkom, vraky, 150 útesov pod hladinou | zrúcanina starého strážneho svetla (S), pašerácka skrýša s čiernou plážou a truhlou (J) |
+## Pásmo 4 – Západ: Opustené osady (uhol 145° až 215°)
+**Príbeh:** Posádka obchodnej lode **Lastovička** narazila na útesy, keď ju piráti zviedli falošným svetlom (maják nesvietil).
+Prežili a postavili si osadu **Slaný Brod** na koloch nad lagúnou. Chytali ryby na Sieťových plytčinách a mleli v mlyne na
+Veterných planinách. Pomáhal im starý moreplavec – skôr než sa usadil na hráčovom ostrove, táboril v skrytej lagúne
+a na stenu si nakreslil mapu s trasou ku krížiku. Potom prišli piráti: osadu vyplienili, chatrče v zátoke spálili,
+zajatých odviezli na Čierny zub (to sú námorníci, ktorých tam neskôr oslobodíš). Mŕtvych pochovali tí, čo ušli – namiesto
+krížov zapichli veslá.
+
+| Ostrov (súbor) | Poloha (x, z) | ext | Čo tam je | Na objavenie |
+|---|---|---|---|---|
+| **Slaný Brod** (`p4z_osada`) | -4490, 180 | 560 | veľký ostrov: lagúna, móla a 5 chatrčí na koloch, námestie s domom rady, záhony, západné útesy | roklina na čiernu plaž s úkrytom pred pirátmi; strážna vatra a hroby na severnom ramene |
+| **Veterné planiny** (`p4z_planiny`) | -4380, 1680 | 400 | naklonená plošina, vysoké južné útesy so skalnými stĺpmi, ohnuté palmy, ruiny gazdovstva | veterný mlyn; kruh vetra nad útesom; pláž v rokline s rozbitým člnom |
+| **Sieťové plytčiny** (`p4z_mola`) | -4160, -1010 | 340 | 4 ostrovčeky okolo plytkej lagúny, dlhé mólo s rybárskou baštou, siete, rybie pasce | udiareň; vyhliadka s truhlicou na čiernom južnom ostrovčeku |
+| **Úkryt moreplavca** (`p4z_tabor`) | -3800, 2550 | 320 | horský prstenec so skrytou lagúnou, vjazd len úzkym prielivom od východu | starý tábor s mapou na stene; chodník na vyhliadku s ukazovateľom na Čierny zub |
+| **Zátoka vesiel** (`p4z_vesla`) | -3880, -2080 | 310 | kosáčik čierneho piesku, rebrovie vraku Lastovičky, spálené chatrče, čadičové stĺpy | pohrebisko s veslami a zvonom na myse |
+
+Spoločné rekvizity oblasti sú v `src/ostrovy/p4z_rekvizity.js`. Pochôdzne móla a podlahy: pole `podlahy` v súbore ostrova.
+Truhlice sú zatiaľ len ozdoba; pri úkrytoch ležia na zemi útržky máp a pár vecí na zber.
+
+**Návrh vlastnej suroviny oblasti (zatiaľ nie je v hre): stará lodná plachtovina** – zbierala by sa zo sietí, vrakov
+a mlyna; neskôr by bola potrebná na plachty vlastnej veľkej lode (koniec hry).

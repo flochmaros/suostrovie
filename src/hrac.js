@@ -293,7 +293,7 @@ export function vytvorHraca(scena) {
       if (dlzka > 0) { mx /= dlzka; mz /= dlzka; }
 
       const voda = vyskaVody(h.poz.x, h.poz.z, t);
-      h.plava = Math.max(vyskaTerenu(h.poz.x, h.poz.z), vyskaStrechy(h.poz.x, h.poz.z, h.poz.y), vyskaMosta(h.poz.x, h.poz.z, h.poz.y)) < voda - 1.3;
+      h.plava = Math.max(vyskaTerenu(h.poz.x, h.poz.z), vyskaPodlahy(h.poz.x, h.poz.z, h.poz.y), vyskaStrechy(h.poz.x, h.poz.z, h.poz.y), vyskaMosta(h.poz.x, h.poz.z, h.poz.y)) < voda - 1.3;
       if (h.plava && !bolVoVode && h.vy < -2) h.priSplachu?.(Math.min(-h.vy / 8, 1));
       bolVoVode = h.plava;
       const sprint = klavesy.has('ShiftLeft') && !h.mierenie;

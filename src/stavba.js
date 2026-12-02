@@ -4,7 +4,7 @@
 // molo sa stavia na vodu. Kolizie (hrac.js), rozobratie uderom, ukladanie, svetla pochodni.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { vyskaTerenu } from './svet.js';
+import { vyskaTerenu, podlahaOstrova } from './svet.js';
 import { vyskaVody } from './ocean.js';
 import { RECEPTY, recept } from './obsah/recepty.js';
 import { STAVBY } from './obsah/stavby.js';
@@ -289,7 +289,7 @@ export function odtlacOdStien(poz) {
 // vyska podlahy / mola / strechy pod bodom (alebo -Infinity); plati len ked bod nie je hlboko pod nou
 // strecha: sikma plocha, vyska podla polohy na sklone (lokalne z: -1.2 = hreben, +1.2 = okap)
 export function vyskaPodlahy(x, z, y, strechy = true) {
-  let v = -Infinity;
+  let v = podlahaOstrova(x, z, y);                          // mola a chatrce rucnych ostrovov (def.podlahy)
   for (const d of diely) {
     const dx = x - d.x, dz = z - d.z, c = Math.cos(d.u), s = Math.sin(d.u);
     const lx = dx * c - dz * s, lz = dx * s + dz * c;       // poloha v suradniciach dielu (otoceneho o u)

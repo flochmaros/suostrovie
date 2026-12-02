@@ -67,6 +67,12 @@ import p4s_vtacia_brana from './p4s_vtacia_brana.js';
 import p4s_hniezdna_stena from './p4s_hniezdna_stena.js';
 import p4s_biela_skala from './p4s_biela_skala.js';
 import p4s_veterna_plan from './p4s_veterna_plan.js';
+// pasmo 4 zapad
+import p4z_osada from './p4z_osada.js';
+import p4z_planiny from './p4z_planiny.js';
+import p4z_tabor from './p4z_tabor.js';
+import p4z_mola from './p4z_mola.js';
+import p4z_vesla from './p4z_vesla.js';
 
 // [id, modul, stred x, stred z] - stred startu je (260, 260); pasmo 1 do ~1050 m, pasmo 2 (mociare) 1200-2400 m, pasmo 3 (sopky) 2400-3800 m, pasmo 4 (utesy) 3800-5400 m od startu (+-12 % sum hranice)
 export const OSTROVY = [
@@ -101,7 +107,13 @@ export const OSTROVY = [
   ['p4j_kolonady', p4j_kolonady, 2150, 4500],
   ['p4j_nahara', p4j_nahara, 420, 4700],
   ['p4j_strazcovia', p4j_strazcovia, -1180, 4220],
-  ['p4j_svatyna', p4j_svatyna, -2600, 3430] };
+  ['p4j_svatyna', p4j_svatyna, -2600, 3430],
+  // pasmo 4 zapad - Opustene osady (uhol 145..215 od startu)
+  ['p4z_osada', p4z_osada, -4490, 180],
+  ['p4z_planiny', p4z_planiny, -4380, 1680],
+  ['p4z_tabor', p4z_tabor, -3800, 2550],
+  ['p4z_mola', p4z_mola, -4160, -1010],
+  ['p4z_vesla', p4z_vesla, -3880, -2080],
 ].map(([id, def, x, z]) => ({ id, def, x, z }));
 // maximalne ext (m) pre kazdy ostrov - aby sa neprekryvali (subor ostrova musi mat ext <= tomuto)
 export const MAX_EXT = { domov: 240, sumivy_haj: 250, zahrada: 310, hlinisko: 220, strazna_skala: 190, perlovy_atol: 290,
@@ -112,4 +124,6 @@ export const MAX_EXT = { domov: 240, sumivy_haj: 250, zahrada: 310, hlinisko: 22
   // pasmo 4 sever
   p4s_kamenny_les: 380, p4s_vtacia_brana: 340, p4s_hniezdna_stena: 640, p4s_biela_skala: 320, p4s_veterna_plan: 400,
   // pasmo 4 juh
-  p4j_schody: 340, p4j_kolonady: 335, p4j_nahara: 620, p4j_strazcovia: 360, p4j_svatyna: 330 };
+  p4j_schody: 340, p4j_kolonady: 335, p4j_nahara: 620, p4j_strazcovia: 360, p4j_svatyna: 330,
+  // pasmo 4 zapad
+  p4z_osada: 560, p4z_planiny: 400, p4z_tabor: 320, p4z_mola: 340, p4z_vesla: 310 };
