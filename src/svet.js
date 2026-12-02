@@ -168,6 +168,7 @@ export function ostrovVBunke(bx, bz) {
       meno: meno(r),
     };
     if (pasmo(o.x, o.z) <= RUCNE_PASMA) o = null;         // nahodny ostrov nesmie vyliezt do kruhu pasma 4
+    else if (MENOVANE.some(n => Math.abs(o.x - n.x) < n.ext + ext + 40 && Math.abs(o.z - n.z) < n.ext + ext + 40)) o = null;   // ani do stvorca rucneho ostrova (Cierny zub, Krakenov kotol presahuju do pasma 5)
   }
   ostrovy.set(kluc, o);
   return o;
