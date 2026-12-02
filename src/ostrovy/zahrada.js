@@ -1,6 +1,33 @@
 // Zahrada strazcov (pasmo 1): velky ostrov s horou na severe, utes s vodopadom do jazierka, potok na juh do malej zatoky,
 // terasovite juzne svahy so zarastenou ovocnou zahradou strazcov (mango, banany, ananas - len tu), plaz na JV.
 import { noise, fbm, ridge, smooth, clamp, hmin, hmax, dist, distUsecka, elipsa, profil, rng } from './pomoc.js';
+import { uCas, uNoc } from '../ocean.js';
+
+// Tecuca voda: uv.y = vzdialenost v metroch po smere toku (rastie dolu / po prude), uv.x = 0..1 napriec.
+// Pruhy sa posuvaju s casom hry (uCas z ocean.js), v noci stmavnu.
+function tokMaterial(T, { farba, svetla, rychlost, hustota, alfa }) {
+  const m = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, side: T.DoubleSide, depthWrite: false });
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uCas = uCas; sh.uniforms.uNoc = uNoc;
+    sh.uniforms.uFarba = { value: new T.Color(farba) }; sh.uniforms.uSvetla = { value: new T.Color(svetla) };
+    sh.uniforms.uRych = { value: rychlost }; sh.uniforms.uHust = { value: hustota }; sh.uniforms.uAlfa = { value: alfa };
+    sh.vertexShader = 'varying vec2 vTuv;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvTuv = uv;');
+    sh.fragmentShader = `varying vec2 vTuv; uniform float uCas, uNoc, uRych, uHust, uAlfa; uniform vec3 uFarba, uSvetla;
+      float th(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float ts(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(th(i), th(i + vec2(1, 0)), f.x), mix(th(i + vec2(0, 1)), th(i + 1.0), f.x), f.y); }
+    ` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      float tk = uCas * uRych;
+      float a = ts(vec2(vTuv.x * 7.0, (vTuv.y - tk) * uHust));
+      float b = ts(vec2(vTuv.x * 15.0 + 3.0, (vTuv.y - tk * 1.7) * uHust * 2.1));
+      float n = a * 0.6 + b * 0.4;
+      float okraj = smoothstep(0.35, 0.5, abs(vTuv.x - 0.5));
+      vec3 c = mix(uFarba, uSvetla, smoothstep(0.45, 0.8, n));
+      diffuseColor.rgb = c * (1.0 - 0.7 * uNoc);
+      diffuseColor.a = uAlfa * (0.7 + 0.3 * n) * (1.0 - okraj * 0.6);`);
+  };
+  return m;
+}
 
 const SEED = 7150, TAU = Math.PI * 2;
 const HP = 13;                         // hladina jazierka pod vodopadom (m)
@@ -234,11 +261,15 @@ export default {
     const penaM = P.mat(0xffffff, { transparent: true, opacity: 0.6, emissive: 0xffffff, emissiveIntensity: 0.35, side: T.DoubleSide });
     const pas = (x, w, m, dz) => {
       const z1 = zVrch + dz, z2 = zPata + 1.2 + dz, L = Math.hypot(hVrch - hPata, z2 - z1);
-      const p = new T.Mesh(new T.PlaneGeometry(w, L, 1, 6), m);
+      const pg = new T.PlaneGeometry(w, L, 1, 6), uv = pg.attributes.uv;
+      for (let i = 0; i < uv.count; i++) uv.setY(i, (1 - uv.getY(i)) * L);   // y = vzdialenost od vrchu (voda pada dolu)
+      const p = new T.Mesh(pg, m);
       p.position.set(x, (hVrch + hPata) / 2, (z1 + z2) / 2); p.rotation.x = Math.atan2(z1 - z2, hVrch - hPata);
       p.castShadow = false; obj.push(p);
     };
-    pas(2, 3.0, padM, 0.5); pas(1.0, 0.9, penaM, 0.8); pas(3.2, 0.7, penaM, 0.7);
+    const padTok = tokMaterial(T, { farba: 0x8fd4f0, svetla: 0xffffff, rychlost: 5.5, hustota: 0.9, alfa: 0.85 });
+    const penaTok = tokMaterial(T, { farba: 0xe8f8ff, svetla: 0xffffff, rychlost: 7, hustota: 1.4, alfa: 0.75 });
+    pas(2, 3.0, padTok, 0.5); pas(1.0, 0.9, penaTok, 0.8); pas(3.2, 0.7, penaTok, 0.7);
     const kruh = new T.Mesh(new T.RingGeometry(0.8, 3.2, 20).rotateX(-Math.PI / 2), penaM);
     kruh.position.set(2, HP + 0.2, zPata + 1.8); kruh.castShadow = false; obj.push(kruh);
     const pena = [];
@@ -246,17 +277,20 @@ export default {
     const pi = instancie(new T.IcosahedronGeometry(1, 0), penaM, pena, [0xffffff]); pi.castShadow = false;
 
     // --- tecuca voda: potocik nad vodopadom a potok z jazierka do zatoky (pas nad dnom koryta) ---
+    const potokTok = tokMaterial(T, { farba: 0x3fa7c9, svetla: 0xbfeeff, rychlost: 1.6, hustota: 0.7, alfa: 0.8 });
     const stuha = (body, sirka, dy) => {
-      const poz = [], ind = []; let yPred = 1e9;
+      const poz = [], ind = [], uvs = []; let yPred = 1e9, dlzka = 0;
       body.forEach(([x, z], i) => {
         const [ax, az] = body[Math.max(0, i - 1)], [bx, bz] = body[Math.min(body.length - 1, i + 1)];
         const l = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / l * sirka / 2, nz = (bx - ax) / l * sirka / 2;
         const y = yPred = Math.min(yPred, P.vyska(x, z) + dy);
         poz.push(x + nx, y, z + nz, x - nx, y, z - nz);
+        if (i) dlzka += Math.hypot(x - body[i - 1][0], z - body[i - 1][1]);
+        uvs.push(0, dlzka, 1, dlzka);
         if (i) ind.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2 - 1, i * 2 + 1, i * 2);
       });
-      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(poz, 3)); g.setIndex(ind); g.computeVertexNormals();
-      const m = new T.Mesh(g, voda); m.castShadow = false; obj.push(m);
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(poz, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2)); g.setIndex(ind); g.computeVertexNormals();
+      const m = new T.Mesh(g, potokTok); m.castShadow = false; obj.push(m);
     };
     stuha(prevzorkuj([[-3, -64], [2, zVrch]], 1.5), 1.6, 0.3);
     const tok = prevzorkuj(POT, 2).filter(([x, z]) => dist(x, z, JAZ[0], JAZ[1]) > 6.5);
