@@ -53,6 +53,14 @@ const html = () => `
   #dev input[type=range] { vertical-align: middle; width: 110px; }
   #dev input[type=number], #dev input[type=text] { padding: 3px 6px; border: 1px solid #456; border-radius: 6px; background: #101824; color: #fff; font: inherit; }
   #dev .rada { font-size: 11px; color: #b8c6d8; }
+  #dev .zoznam { flex-basis: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 4px; width: min(860px, 90vw); max-height: 260px; overflow-y: auto; padding: 4px; border-radius: 8px; background: #0b1119; }
+  #dev .zoznam .pr { display: flex; align-items: center; gap: 6px; padding: 3px 6px; text-align: left; overflow: hidden; }
+  #dev .zoznam .pr[hidden] { display: none; }
+  #dev .zoznam .ikona { flex: none; width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; font-size: 20px; }
+  #dev .zoznam .ikona svg, #dev .zoznam .ikona img { width: 100%; height: 100%; }
+  #dev .zoznam .nm { font-size: 11px; line-height: 1.15; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  #dev .zoznam .pr.pridane { background: #2c6b4a; }
+  #dev button[data-n].akt { background: #ffd27a; color: #1a1a1a; border-color: #ffd27a; }
   #dev .konzola { flex-direction: column; align-items: stretch; width: min(720px, 92vw); }
   #dev #dev-vystup { font: 12px/1.35 ui-monospace, monospace; color: #cfe; white-space: pre-wrap; max-height: 190px; overflow-y: auto; background: #0b1119; border-radius: 6px; padding: 6px 8px; user-select: text; }
   #dev #dev-prikaz { width: 100%; box-sizing: border-box; font: 13px ui-monospace, monospace; }
@@ -82,8 +90,10 @@ const html = () => `
   <div class="skup"><b>Súradnice</b>x <input type="number" id="dev-tx" style="width:70px"> z <input type="number" id="dev-tz" style="width:70px"><button data-a="suradnice">Choď</button></div>
 </div>
 <div class="obsah" data-t="predmety" hidden>
-  <div class="skup"><b>Predmet</b><select id="dev-pred">${Object.entries(PREDMETY).map(([k, v]) => `<option value="${k}">${v.meno || k}</option>`).join('')}</select>
-    <input type="number" id="dev-pocet" value="20" min="1" max="999" style="width:56px"><button data-a="daj">Daj</button></div>
+  <div class="skup"><b>Hľadaj</b><input type="text" id="dev-hladaj" placeholder="meno alebo id…" autocomplete="off" spellcheck="false" style="width:170px">
+    <b>Počet</b><input type="number" id="dev-pocet" value="20" min="1" max="999" style="width:56px">
+    ${[1, 10, 50, 100].map(n => `<button data-n="${n}">${n}</button>`).join('')}<small class="rada" id="dev-pred-info"></small></div>
+  <div id="dev-zoznam" class="zoznam">${Object.entries(PREDMETY).map(([k, v]) => `<button class="pr" data-pred="${k}" data-hl="${(k + ' ' + (v.meno || '')).toLowerCase()}" title="${(v.meno || k).replace(/"/g, '')} (${k})"><span class="ikona">${v.ikona ?? '?'}</span><span class="nm">${v.meno || k}</span></button>`).join('')}</div>
   <div class="skup"><button data-a="nastroje">Všetky nástroje</button><button data-a="armor">Všetok armor</button><button data-a="recepty">Odomkni všetky recepty</button><button data-a="vyprazdni">Vyprázdni batoh</button></div>
 </div>
 <div class="obsah" data-t="strach" hidden>
@@ -200,6 +210,12 @@ export function initDev(c) {
     }
   });
   const sync = (id, v) => { for (const i of ['dev-god', 'dev-god2']) panel.querySelector('#' + i).checked = v; };
+  // hladanie predmetov: filtruje zoznam, klavesy neuniknu do hry
+  const hladaj = panel.querySelector('#dev-hladaj'), zoznamPr = panel.querySelectorAll('#dev-zoznam .pr'), infoPr = panel.querySelector('#dev-pred-info');
+  const filtruj = () => { const q = hladaj.value.trim().toLowerCase(); let n = 0; zoznamPr.forEach(b => { const ok = !q || b.dataset.hl.includes(q); b.hidden = !ok; if (ok) n++; }); infoPr.textContent = `${n} / ${zoznamPr.length} · klik = pridať, Shift+klik = 1 ks`; };
+  hladaj.addEventListener('input', filtruj); filtruj();
+  hladaj.addEventListener('keydown', e => { if (e.code === 'F2') return; e.stopPropagation(); if (e.key === 'Escape') hladaj.blur(); if (e.key === 'Enter') panel.querySelector('#dev-zoznam .pr:not([hidden])')?.click(); });
+  panel.querySelector('#dev-pocet').addEventListener('keydown', e => { if (e.code !== 'F2') e.stopPropagation(); });
   const pole = panel.querySelector('#dev-prikaz'), historia = []; let hi = 0;
   pole.addEventListener('keydown', e => {
     if (e.code === 'F2') return;
@@ -274,9 +290,11 @@ export function initDev(c) {
     }
     if (a === 'majak' && majaky[0]) { const m = majaky[0], [x, z] = m.budenie; if (ctx.jeVKanoe()) ctx.vystup([x, z]); hrac.poz.set(x, vyskaTerenu(x, z) + 1, z); ctx.oznam('Teleport: ' + m.def.meno); }
     if (a === 'start') { const s = ctx.start; if (ctx.jeVKanoe()) ctx.vystup([s.x, s.z]); hrac.poz.set(s.x, vyskaTerenu(s.x, s.z) + 1, s.z); }
-    if (a === 'daj') {
-      const id = panel.querySelector('#dev-pred').value, n = Math.max(1, +panel.querySelector('#dev-pocet').value || 1);
+    if (t.dataset.n) { panel.querySelector('#dev-pocet').value = t.dataset.n; panel.querySelectorAll('button[data-n]').forEach(b => b.classList.toggle('akt', b === t)); }
+    if (t.dataset.pred) {   // klik na predmet v zozname = pridaj do batoha (Shift = 1 kus)
+      const id = t.dataset.pred, n = e.shiftKey ? 1 : Math.max(1, +panel.querySelector('#dev-pocet').value || 1);
       const zv = pridaj(id, n); vykresli(); ctx.oznam(zv ? `Batoh je plný (nezmestilo sa ${zv}×)` : `+${n}× ${PREDMETY[id].meno || id}`);
+      t.classList.add('pridane'); setTimeout(() => t.classList.remove('pridane'), 300);
     }
     if (a === 'nastroje') {
       let zv = 0; for (const id of Object.keys(PREDMETY)) if (PREDMETY[id].nastroj && !pocet(id)) zv += pridaj(id, 1);
