@@ -166,7 +166,7 @@ export function aktualizujHarpunu(dt, cas, { vKanoe, kanoe }) {
   if (blizko && (navija || pevny || !ciel || !Lov.jeZivy(ciel))) {
     if (ciel) {
       const polozky = Lov.ulov(ciel);
-      if (polozky) { S.zober(polozky); striekanie(B, 16, [0xffffff, 0xbfeef4]); }
+      if (polozky) { if (ciel.druh === 'plav') dispatchEvent(new CustomEvent('lov', { detail: { typ: 'harpuna_plav' } })); S.zober(polozky); striekanie(B, 16, [0xffffff, 0xbfeef4]); }
       else if (ciel.druh === 'zralok') { nakresliLano(0, true, cas); return; }    // ziveho zralocika k lodi nedotiahnes
       else if (ciel.druh === 'zviera') { Lov.uvolni(ciel); odpadni(v); lano = null; rope.visible = false; return; }
     }

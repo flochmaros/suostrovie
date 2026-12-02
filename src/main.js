@@ -387,6 +387,7 @@ let napovedaZbrane = false;
 initInventar(() => { hrac.drz(vybranyPredmet()); if (!napovedaZbrane && hrac.zbran !== 'pest') { napovedaZbrane = true; oznam('⚔ Ľavé tlačidlo = sek, klikaj rýchlo = kombo, podrž = silný úder'); } });
 initUlohy({ poz: () => (vKanoe || naPalube ? { x: kanoe.poz.x, z: kanoe.poz.y } : hrac.poz), lodUroven: () => Math.max(0, ...lode.filter(l => l.druh === 'kanoe').map(l => l.uroven || 1)), oznam, zvuk: () => zvuky.zober(),
   zavrel: cezEsc => { if (cezEsc) $('start').style.display = 'flex'; else zamkni(); } });   // po Esc prehliadac mys nezamkne hned -> pauza
+addEventListener('lov', e => hlasUlohy(e.detail.typ, e.detail.id));   // strelba a lov (strely.js, zivocichy_lov.js, nepriatelia.js, harpuna.js)
 addEventListener('vyrobene', e => { const r = e.detail; if (r.vysledok) hlasUlohy('vyrob', r.vysledok[0]); if (r.id) hlasUlohy('vyrob', r.id); });
 addEventListener('stavaj', e => { if (stavPreziti.mrtvy || vKanoe) return; prepniBatoh(false); zamkni(); zacniStavat(e.detail); });   // klik na stavbu v menu B
 vykresliInventar();

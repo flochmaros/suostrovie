@@ -202,7 +202,7 @@ export function udriNepriatela(x, z, fx, fz, dmg, o = {}) {
     if (slabe) o.slabe = e.def.slabe.nasobok;
     if (zDialky && !o.ticho) poplachOkolo(e);        // pred zasahom, aby zasah mohol stav este zmenit (utek); tichy zasah (fukacka) nikoho neposlapi
     zasiahni(e, x, z, slabe ? dmg * o.slabe : dmg, knock, o.stun || 0);
-    if (slabe) efektSlabehoMiesta(e, slabe);
+    if (slabe) { efektSlabehoMiesta(e, slabe); dispatchEvent(new CustomEvent('lov', { detail: { typ: 'slabe_miesto' } })); }
     if (!e.mrtvy) staviZFukacky(e, o);
     if (o.horenie && !e.mrtvy && !e.def.ohnivzdorny) e.horenie = o.horenie;
   }

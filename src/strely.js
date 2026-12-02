@@ -283,6 +283,7 @@ function skontroluj(v, predosly, smer, dlzka) {
       const stred = new V3();
       plodVoSvete(u.u, stred);
       let spolu = 0;
+      if (vynos.some(([id]) => id === 'kokos')) dispatchEvent(new CustomEvent('lov', { detail: { typ: 'kokos_hod' } }));
       for (const [id, n] of vynos) for (let i = 0; i < n; i++, spolu++) {
         if (STRELNE[id]) {                                  // kokos spadne ako skutocna vec
           const c = vystrelProjektil({ typ: id, poz: t1.set(stred.x + R(0.35), stred.y - 0.25 - i * 0.12, stred.z + R(0.35)), smer: t2.set(R(1), 0.25, R(1)), sila: 0, strelec: 'strom' });

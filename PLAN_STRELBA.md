@@ -66,4 +66,36 @@ Sessions v jednej vlne nesmú meniť tie isté súbory. Ďalšia vlna začne až
 - [x] Vlna 1: A, B (zlúčené 1. 12.)
 - [x] Vlna 2: C, E (zlúčené 1. 12.)
 - [x] Vlna 3: D, F + zapichnuté šípy (zlúčené 2. 12.) (F hotové 2. 12. – vetva kanoe-harpuna)
-- [ ] Vlna 4: G
+- [x] Vlna 4: G (2. 12., vetva strelba-zapadnutie – úlohy Lovec, listy, vyváženie, voda)
+
+## Vyváženie (balík G, 2. 12.)
+Melee zostáva silnejšie: obsidiánový meč 9, železný 8, Klepetový kyj 12 na úder (~1 úder/s) proti luku ~6 dmg/s (šíp 9 a ~1,75 s medzi výstrelmi).
+
+| Strelivo / zbraň | dmg (plná sila) | Poznámka | Cena (recept) |
+|---|---|---|---|
+| hod kameňa / kokosu | 2,5 / 2 | omráčenie 0,35 / 0,8 s | zadarmo |
+| prak (kameň) | 6 | rýchly, tichý; zlomí sa 30 % | 2 palice, 3 vlákna, list |
+| kamenný šíp | 9 | zlomí sa 20 % | 4 ks = palica + kameň + pierko |
+| obsidiánový šíp | 14 | zlomí sa 30 % | 4 ks = palica + obsidián + pierko |
+| ohnivý šíp | 9 + horenie 4 s | zlomí sa 50 % | 4 ks = 4 kamenné + síra + živica |
+| šípka (fúkačka) | 1,6 | tichá | 6 ks = bambus + pierko |
+| jedová šípka | 1 + jed 12 s × 1,2 = ~15 | | 4 ks = 4 šípky + jed |
+| uspávacia šípka | 0,4 + spánok 20 s | boss len spomalí | 4 ks = 4 šípky + jed + kvet |
+
+| Cieľ | HP | Kamenný šíp | Obsidiánový šíp | Poznámka |
+|---|---|---|---|---|
+| sliepka | 6 | 1 | 1 | prak 1 zásah |
+| leguán | 8 | 1 | 1 | prak 2 |
+| divé prasa | 48 | 6 | 4 | zaútočí (13 dmg), po spánku sa chytí |
+| žabka | 1 | – | – | chytiť nožom |
+| Obrovský krab (boss) | 60 | 7 (slabé miesto ×2: 4) | 5 (slabé miesto: 3) | |
+| Prastarý krokodíl | 170 | 19 (slabé: 10) | 13 (slabé: 7) | oko len pri otvorenej papuli |
+| Pradávny lávový jašter | 230 | 26 (slabé: 13) | 17 (slabé: 9) | |
+| Kraken | 270 | 30 (slabé: 15) | 20 (slabé: 10) | |
+| Kamenný golem | 330 | 37 (slabé: 19) | 24 (slabé: 12) | |
+
+Zmena: násobok slabého miesta bossov ×2,5 → ×2 (`obsah/nepriatelia.js`). Pierka dá 1 sliepka 2–4, takže kamenné šípy nie sú ani zadarmo, ani drahé.
+
+## Prechod postupom (kontrola)
+- Kameň → hod kokosu (úloha Lovec 1) → prak (len palice, vlákno, list) → leguán/sliepka (pierka) → luk (bambus len na Šumivom háji) → šípy (pierko) → obsidiánové šípy (P3) → fúkačka (bambus) + šípky (pierko) → jed zo žabky (Krokodílí močiar, nožom) → uspávacia šípka (jed + kvet) → harpúna (železo z dielne predkov, zbrojnica).
+- Všetky úlohy overené udalosťami v konzole; recepty sa odomykajú predmetom (bambus, pierko, jed), nič nechýba.

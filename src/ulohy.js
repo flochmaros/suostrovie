@@ -18,7 +18,7 @@ let t = 0;
 
 const vsetky = KAPITOLY.flatMap(k => k.ulohy);
 const kapHotova = k => k.ulohy.every(u => hotove.has(u.id));
-const kapOdomknuta = i => i === 0 || kapHotova(KAPITOLY[i - 1]);
+const kapOdomknuta = i => i === 0 || KAPITOLY[i].volna || kapHotova(KAPITOLY[i - 1]);   // `volna` kapitola je dostupna hned (vedla hlavneho pribehu)
 
 // postup ulohy: [aktualne, cielove]
 function postup(u) {
@@ -31,6 +31,7 @@ function postup(u) {
     case 'sprava': return [precitane.size, n];
     case 'majak_blizko': { const m = polohaMajaka(u.ciel), p = ctx.poz(); return [m && Math.hypot(m.x - p.x, m.z - p.z) < 30 ? 1 : 0, 1]; }
     case 'majak': return [jeZapaleny(u.ciel) ? 1 : 0, 1];
+    case 'uloven': case 'uspi': return [udal[u.typ + ':' + u.ciel] || 0, n];
     case 'zabi': return [udal['zabi:' + u.ciel] || 0, n];
     case 'vyrob': return [udal['vyrob:' + u.ciel] || 0, n];
     default: return [udal[u.typ] || 0, n];   // ohen, upec, zjedz
@@ -52,6 +53,7 @@ function odmen(u) {
 function aktualna() {
   for (let i = 0; i < KAPITOLY.length; i++) {
     if (!kapOdomknuta(i)) break;
+    if (KAPITOLY[i].volna) continue;
     const u = KAPITOLY[i].ulohy.find(x => !hotove.has(x.id));
     if (u) return { u, kap: KAPITOLY[i] };
   }
@@ -68,17 +70,23 @@ export function hlas(typ, id) {
 export function skontroluj() {
   let zmena = false;
   for (let i = 0; i < KAPITOLY.length; i++) {
-    if (!kapOdomknuta(i)) break;
+    if (!kapOdomknuta(i)) continue;
     for (const u of KAPITOLY[i].ulohy) {
       if (hotove.has(u.id) || !splnena(u)) continue;
       hotove.add(u.id); zmena = true;
       const o = odmen(u);
       ctx.zvuk();
       ctx.oznam(`${UI.dennik} Úloha splnená: ${casti(u)[0]}${o ? ' · odmena ' + o : ''}`);
-      if (kapHotova(KAPITOLY[i])) ctx.oznam(KAPITOLY[i + 1] ? `${UI.dennik} Nová kapitola: ${KAPITOLY[i + 1].meno}` : `${UI.dennik} Kapitola dokončená`);
+      if (kapHotova(KAPITOLY[i])) ctx.oznam(KAPITOLY[i + 1] && !KAPITOLY[i + 1].volna && !KAPITOLY[i].volna ? `${UI.dennik} Nová kapitola: ${KAPITOLY[i + 1].meno}` : `${UI.dennik} Kapitola dokončená`);
     }
   }
   if (zmena) { vykresliHud(); if (otvorene) vykresliOkno(); }
+}
+
+// prva nesplnena uloha vo volnej kapitole (Lovec) - ukazuje sa v HUD pod hlavnou
+function aktualnaVolna() {
+  for (const k of KAPITOLY) if (k.volna) { const u = k.ulohy.find(x => !hotove.has(x.id)); if (u) return { u, kap: k }; }
+  return null;
 }
 
 // ---------- HUD ----------
@@ -88,9 +96,11 @@ function vykresliHud() {
   const a = aktualna();
   h.style.display = skryty ? 'none' : 'block';
   $('uloha-ukaz').style.display = skryty ? 'block' : 'none';
-  if (!a) { h.innerHTML = `<b>${UI.dennik} Denník</b><div>Všetky úlohy splnené – ďalšie pribudnú.</div>`; return; }
+  const v = aktualnaVolna();
+  const vedla = v ? `<div style="opacity:.8;margin-top:4px"><small>${v.kap.meno}:</small> ${v.u.text}${(v.u.pocet || 1) > 1 ? ` <span class="uloha-p">${Math.min(postup(v.u)[0], v.u.pocet)}/${v.u.pocet}</span>` : ''}</div>` : '';
+  if (!a) { h.innerHTML = `<b>${UI.dennik} Denník</b><div>Všetky úlohy splnené – ďalšie pribudnú.</div>${vedla}`; return; }
   const [x, n] = postup(a.u);
-  h.innerHTML = `<b>${UI.dennik} ${a.kap.meno}</b><div>${a.u.text}${n > 1 ? ` <span class="uloha-p">${Math.min(x, n)}/${n}</span>` : ''}</div><small>J – denník · klik skryje</small>`;
+  h.innerHTML = `<b>${UI.dennik} ${a.kap.meno}</b><div>${a.u.text}${n > 1 ? ` <span class="uloha-p">${Math.min(x, n)}/${n}</span>` : ''}</div>${vedla}<small>J – denník · klik skryje</small>`;
 }
 
 // ---------- okno: otvorena kniha (styly src/ui/dennik.css) ----------

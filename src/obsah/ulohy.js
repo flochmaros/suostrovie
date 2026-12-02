@@ -13,6 +13,9 @@
 //   'sprava' - najdi a precitaj `pocet` flias so spravou
 //   'majak_blizko' - dostan sa do 30 m od majaka pasma `ciel`
 //   'majak'  - zapal maják pasma `ciel`
+//   'uloven' - ulov / chyt `pocet` zvierat druhu `ciel` (id z obsah/zivocichy.js); 'uspi' - uspi zviera druhu `ciel` fukackou
+//   'kokos_hod' (zhod kokos z palmy), 'slabe_miesto' (trafi slabe miesto bossa), 'zaba_noz' (chyt zabku nozom), 'harpuna_plav' (harpunou pritiahni sud/drevo)
+// kapitola s `volna: true` je dostupna hned a netreba dokoncit predosle (Lovec bezi vedla hlavneho pribehu)
 // Nezname id predmetu v odmene sa preskoci (nespadne).
 export const KAPITOLY = [
   { id: 'k1', meno: 'Stroskotanec', popis: 'Prežiť prvé dni na pustom ostrove.', ulohy: [
@@ -49,5 +52,17 @@ export const KAPITOLY = [
     { id: 'k2_jastery', text: 'Poraz 3 lávové jaštery', tip: 'Uhýbaj počas ich nápřahu, meč pomôže.', typ: 'zabi', ciel: 'lavovy_jaster', pocet: 3, odmena: [['jasterie_supiny', 2], ['kamen', 4]] },
     { id: 'k3_obor', text: 'Poraz strážcu – Pradávneho lávového jaštera', tip: 'Stráži maják na Ohnivej hore.', typ: 'zabi', ciel: 'lavovy_obr', pocet: 1, odmena: [['banan', 4]] },
     { id: 'k3_zapal', text: 'Zapáľ tretí maják', tip: 'E pri päte veže: 20 obsidiánu, 20 kameňa, 10 síry a srdce strážcu.', typ: 'majak', ciel: 3, pocet: 1, odmena: [['vlakno', 8], ['kamen', 8]] },
+  ] },
+  { id: 'k4', meno: 'Lovec', volna: true, popis: 'Kameň, prak, luk a fúkačka – naučíš sa loviť zďaleka. Úlohy plníš popri príbehu, v ľubovoľnom poradí.', ulohy: [
+    { id: 'k4_kokos', text: 'Zhoď kokos z palmy kameňom', tip: 'Pravé tlačidlo mieri, ľavé nabíja hod. Trafíš trs kokosov a padnú.', typ: 'kokos_hod', pocet: 1, odmena: [['kamen', 4]] },
+    { id: 'k4_prak', text: 'Vyrob si prak', tip: 'Tab → Nástroje: 2 palice, 3 vlákna, list. Munícia sú kamene z batohu.', typ: 'vyrob', ciel: 'prak', pocet: 1, odmena: [['kamen', 6]] },
+    { id: 'k4_leguan', text: 'Ulov leguána', tip: 'Je malý a rýchly. Žije na Hlinisku a Strážnej skale.', typ: 'uloven', ciel: 'leguan', pocet: 1, odmena: [['vlakno', 4]] },
+    { id: 'k4_sliepka', text: 'Ulov divú sliepku a získaj pierka', tip: 'Beháva v Záhrade strážcov a na Šumivom háji. Pierka sú na šípy.', typ: 'uloven', ciel: 'sliepka', pocet: 1, odmena: [['palica', 4]] },
+    { id: 'k4_luk', text: 'Vyrob si luk', tip: 'Bambus zo Šumivého hája a vlákno. Q / koliesko mení šípy.', typ: 'vyrob', ciel: 'luk', pocet: 1, odmena: [['palica', 4], ['kamen', 4]] },
+    { id: 'k4_sipy', text: 'Vyrob kamenné šípy', tip: 'Palica, kameň a pierko dajú 4 šípy.', typ: 'vyrob', ciel: 'sip_kamenny', pocet: 1, odmena: [['pierko', 2]] },
+    { id: 'k4_slabe', text: 'Trafi slabé miesto strážcu', tip: 'Len zo strelnej zbrane a len keď svieti (krokodíl má otvorenú papuľu).', typ: 'slabe_miesto', pocet: 1, odmena: [['sip_kamenny', 4]] },
+    { id: 'k4_zaba', text: 'Chyť jedovú žabku nožom', tip: 'Krokodílí močiar. Holou rukou ťa otrávi – nôž do ruky a E.', typ: 'zaba_noz', pocet: 1, odmena: [['bambus', 4]] },
+    { id: 'k4_prasa', text: 'Uspi divé prasa fúkačkou', tip: 'Fúkačka a uspávacia šípka (jed + kvet). Prasa v Džungli predkov po zásahu zaútočí.', typ: 'uspi', ciel: 'prasa', pocet: 1, odmena: [['sipka', 6]] },
+    { id: 'k4_harpuna', text: 'Harpúnou pritiahni sud alebo drevo z mora', tip: 'Lanová harpúna (železo z dielne predkov). Ľavé = navíjať, X = pustiť lano.', typ: 'harpuna_plav', pocet: 1, odmena: [['lano', 2]] },
   ] },
 ];

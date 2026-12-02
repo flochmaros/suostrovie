@@ -97,7 +97,9 @@ ktorý ukazuje čas najbližšieho odlivu.
 | divé prasa | Džungľa predkov (3) | veľa mäsa, **koža** | ryje; zblízka alebo po zásahu zaútočí (uhni nabok) |
 | jedová žabka | Krokodílí močiar (6) | **jed** (len nožom) | skáče, v noci svieti |
 
-Ulovené zviera sa vráti po 8 minútach. Korytnačka sa neloví.
+Ulovené zviera sa vráti po 8 minútach. Korytnačka sa neloví. Zvieratá nechodia do plytčiny (rezerva 0,5 m nad prílivom).
+
+**Strelba a lov – suroviny:** pierko (sliepka) → šípy a šípky; bambus (len Šumivý háj) → luk, fúkačka, šípky; jed (žabka, Krokodílí močiar) → jedové a uspávacie šípky; kvet → uspávacia šípka; koža (prasa); železo (dielňa predkov) → lanová harpúna. Náčrty luku a fúkačky ležia ako listy z fliaš na pláži Šumivého hája a v Krokodílom močiari. V Denníku (J) ich sprevádza kapitola Lovec.
 
 ## Postup hráča (prečo plávať ďalej)
 1. Štart: sekera, oheň, kanoe I (drevo, listy, vlákno).

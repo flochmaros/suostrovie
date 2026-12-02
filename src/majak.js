@@ -77,7 +77,7 @@ function plazBod(o, uhol) {                // plaz ostrova v danom smere (vyska 
   return null;
 }
 // poradie flias na rucnych ostrovoch (index = index spravy v SPRAVY); kazdy ostrov ma v subore flase: [[x, z], ...]
-const FLASE_OSTROVY = ['domov', 'domov', 'sumivy_haj', 'zahrada', 'hlinisko', 'perlovy_atol', 'dzungla_predkov', 'ticha_zatoka'];
+const FLASE_OSTROVY = ['domov', 'domov', 'sumivy_haj', 'zahrada', 'hlinisko', 'perlovy_atol', 'dzungla_predkov', 'ticha_zatoka', null, 'sumivy_haj', 'krokodili_mociar'];   // index 8 = list pri majaku (poloha z majaky.js)
 const FLASE_POD_ZEMOU = new Set(['ticha_zatoka']);   // flasa v jaskyni: dno je pod hladinou mora, nezdvihat ju na 0
 function miestaFlias() {
   const pouzite = {};
