@@ -1,13 +1,15 @@
-// Utesy pod hladinou (pasmo 4): skaly, ktore trhaju trup lode. Okolo Cierneho zuba a v pase Zubatych utesov.
+// Utesy pod hladinou (pasmo 4): skaly, ktore trhaju trup lode. Rucne pasy okolo Cierneho zuba a Zubatych utesov
+// + generovane po celom kruhu (zo SEED): skupiny pozdlz barierovych retazi (polomerRetaze v svet.js) s volnymi
+// priechodmi medzi nimi a par skal okolo ostrovcekov. Generovane sa vyhybaju rucnym ostrovom (aj novym).
 // Vacsina skal ma vrch tesne pri hladine (-0.6 .. +0.15 m): pri odlive vycnievaju, pri prilive su skryte a prezradi ich
 // len pena. Kazda piata je vysoky zub - vystraha viditelna z dialky.
 // API:  zoznamUtesov()                 vsetky skaly [{ x, z, r, vrch, pas }] (svetove suradnice, r = polomer zasahu)
 //       utesPod(x, z, polomer = 0)     skala pod bodom (kruhom) alebo null
 //       narazUtesu(lod, kruhy, dt)     volaju lode (kanoe.js): spomali lod a vrati poskodenie trupu (0 = nic)
-//       initUtesy(scena)               modely skal;  aktualizujUtesy(dt, t, x, z)  pena okolo skal pri hracovi
+//       initUtesy(scena)               modely skal;  aktualizujUtesy(dt, x, z)  pena a viditelnost skal pri hracovi
 import * as THREE from 'three';
 import { OSTROVY } from './ostrovy/index.js';
-import { vyskaTerenu } from './svet.js';
+import { vyskaTerenu, ostrovVBunke, pasmo, polomerRetaze, POCET_RETAZI, MENOVANE_OSTROVY, SEED, BUNKA } from './svet.js';
 import { stopaLode } from './ocean.js';
 import { rng, distUsecka } from './ostrovy/pomoc.js';
 
@@ -34,7 +36,40 @@ function navrhy() {
     if (MEDZERY.some(([u, w]) => Math.abs(Math.atan2(Math.sin(a - u), Math.cos(a - u))) < w)) return null;
     return [F.x + Math.cos(a) * d, F.z + Math.sin(a) * d];
   } });
+  generovane(out);
   return out;
+}
+
+// generovane utesy po celom kruhu
+const volneMore = (x, z) => pasmo(x, z) === 4 && !MENOVANE_OSTROVY.some(m => Math.max(Math.abs(x - m.x), Math.abs(z - m.z)) < m.ext + 90);
+function generovane(out) {
+  // 3) skupiny na barierovych retaziach: pretiahnuty zhluk 90-300 m, za nim aspon 150 m volnej vody na preplavanie
+  const r = rng(SEED * 7 + 4);
+  for (let k = 0; k < POCET_RETAZI; k++) {
+    const zaciatok = r() * 6.283;
+    for (let a = zaciatok; ;) {
+      const R = polomerRetaze(k, a), dlzka = 90 + r() * r() * 230, da = dlzka / R;
+      if (a + da > zaciatok + 6.283 - 150 / R) break;
+      const a0 = a, posun = (r() - 0.5) * 150, sklon = (r() - 0.5) * 110, luk = (r() - 0.5) * 90, sirka = 14 + r() * 30;
+      out.push({ pas: 'kruh', pocet: Math.round(dlzka / 15), seed: Math.floor(r() * 1e9), bod: q => {
+        const u = q(), uhol = a0 + da * u;
+        const d = polomerRetaze(k, uhol) + posun + sklon * (u - 0.5) + luk * Math.sin(u * Math.PI) + (q() - 0.5) * sirka * (0.4 + 1.2 * Math.sin(u * Math.PI));
+        const x = BUNKA / 2 + Math.cos(uhol) * d, z = BUNKA / 2 + Math.sin(uhol) * d;
+        return volneMore(x, z) ? [x, z] : null;
+      } });
+      a += da + (150 + r() * 280) / R;
+    }
+  }
+  // 4) par skal okolo ostrovcekov (okolo skalnych stlpov viac)
+  for (let bx = -14; bx <= 14; bx++) for (let bz = -14; bz <= 14; bz++) {
+    const o = ostrovVBunke(bx, bz);
+    if (!o?.utes) continue;
+    const smer = r() * 6.283;                              // skaly len z jednej strany: z druhej sa da pristat
+    out.push({ pas: 'ostrovcek', pocet: o.utes.typ === 'stlp' ? 7 : 3 + Math.floor(r() * 3), seed: Math.floor(r() * 1e9), bod: q => {
+      const a = smer + (q() - 0.5) * 3.4, d = o.R * (1.2 + q() * 0.9) + 6, x = o.x + Math.cos(a) * d, z = o.z + Math.sin(a) * d;
+      return volneMore(x, z) ? [x, z] : null;
+    } });
+  }
 }
 
 let skaly = null;
@@ -49,7 +84,7 @@ export function zoznamUtesov() {
       const b = P.bod(r);
       if (!b) continue;
       const [x, z] = b, polomer = 2.6 + r() * 2.6, zub = r() < 0.2;
-      if (vyskaTerenu(x, z) > -2.5 || skaly.some(s => Math.hypot(s.x - x, s.z - z) < s.r + polomer + 4)) continue;
+      if (vyskaTerenu(x, z) > -2.5 || utesPriBode(x, z, polomer + 4)) continue;
       const u = { x, z, r: polomer, vrch: zub ? 0.9 + r() * 2.4 : -0.6 + r() * 0.75, pas: P.pas, faza: r() };
       skaly.push(u); n++;
       const k = kluc(Math.floor(x / HRANA), Math.floor(z / HRANA));
@@ -62,6 +97,9 @@ export function zoznamUtesov() {
 
 export function utesPod(x, z, polomer = 0) {
   zoznamUtesov();
+  return utesPriBode(x, z, polomer);
+}
+function utesPriBode(x, z, polomer) {                   // len okolite policka mriezky (staci do polomeru ~18 m)
   const i = Math.floor(x / HRANA), j = Math.floor(z / HRANA);
   for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++)
     for (const u of mriezka.get(kluc(a, b)) ?? []) if (Math.hypot(u.x - x, u.z - z) < u.r + polomer) return u;
@@ -98,19 +136,26 @@ function geoSkaly() {
   return g;
 }
 
+const SEKTORY = 32, DOHLAD = 1500;      // kruh je ~30 km: skaly su po sektoroch, kreslia sa len tie blizke
+const sektory = [];
 export function initUtesy(scena) {
-  const zoz = zoznamUtesov();
-  const mat = new THREE.MeshStandardMaterial({ color: 0x45434a, roughness: 0.85, flatShading: true });
-  const im = new THREE.InstancedMesh(geoSkaly(), mat, zoz.length);
-  const o = new THREE.Object3D();
-  zoz.forEach((u, i) => {
-    o.position.set(u.x, u.vrch, u.z); o.rotation.y = u.faza * 6.28; o.scale.set(u.r * 0.85, 1, u.r * 0.85); o.updateMatrix();
-    im.setMatrixAt(i, o.matrix);
-  });
-  im.receiveShadow = true;
-  im.computeBoundingSphere();
-  scena.add(im);
-  return im;
+  const mat = new THREE.MeshStandardMaterial({ color: 0x4b4d56, roughness: 0.85, flatShading: true });
+  const geo = geoSkaly(), o = new THREE.Object3D();
+  const skupiny = Array.from({ length: SEKTORY }, () => []);
+  for (const u of zoznamUtesov()) skupiny[Math.floor((Math.atan2(u.z - BUNKA / 2, u.x - BUNKA / 2) + Math.PI) / (2 * Math.PI) * SEKTORY) % SEKTORY].push(u);
+  for (const zoz of skupiny) {
+    if (!zoz.length) continue;
+    const im = new THREE.InstancedMesh(geo, mat, zoz.length);
+    zoz.forEach((u, i) => {
+      o.position.set(u.x, u.vrch, u.z); o.rotation.y = u.faza * 6.28; o.scale.set(u.r * 0.85, 1, u.r * 0.85); o.updateMatrix();
+      im.setMatrixAt(i, o.matrix);
+    });
+    im.receiveShadow = true;
+    im.computeBoundingSphere();
+    im.visible = false;
+    sektory.push(im);
+    scena.add(im);
+  }
 }
 
 // pena: skaly v okoli hraca raz za cas "vypustia" flak peny do textury brazdy (pohybuje sa s vlnami)
@@ -119,6 +164,7 @@ export function aktualizujUtesy(dt, x, z) {
   casPeny -= dt;
   if (casPeny > 0) return;
   casPeny = 0.45;
+  for (const im of sektory) { const k = im.boundingSphere; im.visible = Math.hypot(k.center.x - x, k.center.z - z) < k.radius + DOHLAD; }
   for (const u of zoznamUtesov()) {
     if (Math.abs(u.x - x) > 85 || Math.abs(u.z - z) > 85 || Math.random() < 0.45) continue;
     const a = Math.random() * 6.283, d = u.r * 0.35 * Math.random();

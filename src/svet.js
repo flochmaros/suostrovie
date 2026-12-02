@@ -9,6 +9,7 @@ import { postavVegetaciu, uvolniVegetaciu } from './vegetacia.js';
 import { PREDMETY } from './obsah/predmety.js';
 import { OSTROVY, MAX_EXT } from './ostrovy/index.js';
 import * as POMOC from './ostrovy/pomoc.js';
+import { nastavUtesovy, vyskaUtesoveho } from './ostrovceky_utesy.js';
 
 export const SEED = 1337;
 export const BUNKA = 520;
@@ -39,6 +40,11 @@ export function pasmo(x, z) {
   for (let i = 1; i < PASMA.length; i++) if (d < PASMA[i].do) return i;
   return 5;
 }
+// pasmo 4: dve nepravidelne "barierove" retaze - pozdlz nich lezia ostrovceky aj generovane skupiny utesov (utesy.js)
+const RETAZE = [a => 4150 + 120 * Math.sin(7 * a + 0.5) + 70 * Math.sin(17 * a), a => 4980 + 150 * Math.sin(5 * a + 2) + 80 * Math.sin(13 * a + 1)];
+export const POCET_RETAZI = RETAZE.length;
+// polomer retaze k v smere uhla a od stredu startovej bunky (m); rovnako zvlneny sumom ako hranice pasiem
+export const polomerRetaze = (k, a) => RETAZE[k](a) * polomerPasma(4, a) / PASMA[4].do;
 // plynula hodnota 1.0..5.0 (na prechody vln medzi pasmami)
 export function pasmoPlynule(x, z) {
   const d = vzdialenostOdStartu(x, z);
@@ -151,6 +157,7 @@ export function ostrovVBunke(bx, bz) {
       seed: Math.floor(r() * 1000),
       meno: meno(r),
     };
+    if (pasmo(o.x, o.z) <= RUCNE_PASMA) o = null;         // nahodny ostrov nesmie vyliezt do kruhu pasma 4
   }
   ostrovy.set(kluc, o);
   return o;
@@ -160,13 +167,27 @@ export function ostrovVBunke(bx, bz) {
 function rucnaBunka(bx, bz, r) {
   const m = MENOVANE.find(m => m.bx === bx && m.bz === bz);
   if (m) return m;
-  if (r() > 0.3) return null;
+  const hustota = r();                                    // pasma 1-3: ostrovcek v 30 % buniek, pasmo 4: v 62 %
+  if (hustota > 0.62) return null;
   const R = 13 + 22 * r() * r(), ext = R * 1.8, volno = BUNKA - 2 * ext;
   const o = { bx, bz, R, ext, biom: 'ostrovcek', pasmo: 0, x: bx * BUNKA + ext + r() * volno, z: bz * BUNKA + ext + r() * volno,
     H: 2.2 + r() * 3.5, seed: Math.floor(r() * 1000), meno: meno(r) };
-  for (const n of MENOVANE) if (Math.abs(o.x - n.x) < n.ext + ext + 60 && Math.abs(o.z - n.z) < n.ext + ext + 60) return null;
   o.pasmo = pasmo(o.x, o.z);
+  if (o.pasmo === 4) pritiahniKRetazi(o);
+  else if (hustota > 0.3) return null;
+  for (const n of MENOVANE) if (Math.abs(o.x - n.x) < n.ext + o.ext + 60 && Math.abs(o.z - n.z) < n.ext + o.ext + 60) return null;
+  if (o.pasmo === 4) nastavUtesovy(o);                    // skalne stlpy, kosy... (ostrovceky_utesy.js)
   return o;
+}
+// ostrovcek pasma 4 sa posunie k najblizsej retazi (v ramci svojej bunky), aby z mapy netvorili nahodne bodky
+function pritiahniKRetazi(o) {
+  const dx = o.x - BUNKA / 2, dz = o.z - BUNKA / 2, d = Math.hypot(dx, dz), a = Math.atan2(dz, dx);
+  let ciel = polomerRetaze(0, a);
+  for (let k = 1; k < POCET_RETAZI; k++) if (Math.abs(polomerRetaze(k, a) - d) < Math.abs(ciel - d)) ciel = polomerRetaze(k, a);
+  const novy = d + (ciel + (o.seed % 200 - 100) - d) * 0.85;
+  const x = THREE.MathUtils.clamp(BUNKA / 2 + Math.cos(a) * novy, o.bx * BUNKA + o.ext, (o.bx + 1) * BUNKA - o.ext);
+  const z = THREE.MathUtils.clamp(BUNKA / 2 + Math.sin(a) * novy, o.bz * BUNKA + o.ext, (o.bz + 1) * BUNKA - o.ext);
+  if (pasmo(x, z) === 4) { o.x = x; o.z = z; }
 }
 
 // zakladny tvar: kopec s plazou, za okrajom plytka laguna a hlbka
@@ -180,7 +201,11 @@ function surovaVyska(o, x, z) {
   const dx = x - o.x, dz = z - o.z;
   let d = Math.hypot(dx, dz) / o.R;
   let h;
-  switch (o.biom) {
+  switch (o.utes ? 'utes' : o.biom) {
+    case 'utes':                                          // ostrovcek pasma 4
+      if (d > 1.8) return NIC;
+      h = vyskaUtesoveho(o, dx, dz);
+      break;
     case 'plytcina': {                                    // pretiahnuta piesocna kosa
       const a = o.seed * 0.0063, u = dx * Math.cos(a) + dz * Math.sin(a), v = -dx * Math.sin(a) + dz * Math.cos(a);
       d = Math.hypot(u / 1.2, v * 1.15) / o.R;
@@ -637,7 +662,7 @@ function uvolni(kluc, z) {
     scena.remove(z.skupina);
     uvolniVegetaciu(kluc);
     z.teren.geometry.dispose();                      // ostatne geometrie su zdielane
-    z.skupina.traverse(m => { if (m.isInstancedMesh) m.dispose(); });
+    z.skupina.traverse(m => { if (m.isInstancedMesh) m.dispose(); if (m.userData.vlastnaGeo) m.geometry.dispose(); });
   }
   nahrate.delete(kluc);
 }
