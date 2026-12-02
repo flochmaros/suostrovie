@@ -54,6 +54,12 @@ import cintorin_lodi from './cintorin_lodi.js';
 import perlova_laguna from './perlova_laguna.js';
 import strazna_veza from './strazna_veza.js';
 import paseracka_jaskyna from './paseracka_jaskyna.js';
+// pasmo 4 juh - Zatopene ruiny
+import p4j_schody from './p4j_schody.js';
+import p4j_kolonady from './p4j_kolonady.js';
+import p4j_nahara from './p4j_nahara.js';
+import p4j_strazcovia from './p4j_strazcovia.js';
+import p4j_svatyna from './p4j_svatyna.js';
 
 // pasmo 4 sever (Vtacie utesy)
 import p4s_kamenny_les from './p4s_kamenny_les.js';
@@ -90,6 +96,12 @@ export const OSTROVY = [
   ['p4s_hniezdna_stena', p4s_hniezdna_stena, 190, -3960],
   ['p4s_biela_skala', p4s_biela_skala, 1720, -3750],
   ['p4s_veterna_plan', p4s_veterna_plan, 3400, -3350],
+  // pasmo 4 juh - Zatopene ruiny (uhol 35-145 stupnov od startu)
+  ['p4j_schody', p4j_schody, 3450, 3560],
+  ['p4j_kolonady', p4j_kolonady, 2150, 4500],
+  ['p4j_nahara', p4j_nahara, 420, 4700],
+  ['p4j_strazcovia', p4j_strazcovia, -1180, 4220],
+  ['p4j_svatyna', p4j_svatyna, -2600, 3430] };
 ].map(([id, def, x, z]) => ({ id, def, x, z }));
 // maximalne ext (m) pre kazdy ostrov - aby sa neprekryvali (subor ostrova musi mat ext <= tomuto)
 export const MAX_EXT = { domov: 240, sumivy_haj: 250, zahrada: 310, hlinisko: 220, strazna_skala: 190, perlovy_atol: 290,
@@ -98,4 +110,6 @@ export const MAX_EXT = { domov: 240, sumivy_haj: 250, zahrada: 310, hlinisko: 22
   pristav_stroskotancov: 300, cierny_zub: 520, krakenov_kotol: 540, zubate_utesy: 260,
   cintorin_lodi: 370, perlova_laguna: 330, strazna_veza: 170, paseracka_jaskyna: 175,
   // pasmo 4 sever
-  p4s_kamenny_les: 380, p4s_vtacia_brana: 340, p4s_hniezdna_stena: 640, p4s_biela_skala: 320, p4s_veterna_plan: 400 };
+  p4s_kamenny_les: 380, p4s_vtacia_brana: 340, p4s_hniezdna_stena: 640, p4s_biela_skala: 320, p4s_veterna_plan: 400,
+  // pasmo 4 juh
+  p4j_schody: 340, p4j_kolonady: 335, p4j_nahara: 620, p4j_strazcovia: 360, p4j_svatyna: 330 };
