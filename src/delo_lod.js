@@ -144,7 +144,7 @@ export function aktualizujDeloLod(dt, t, { lod, vsetky, yaw, pitch }) {
     aktivne: true,
     kamera: { x: rx * 12.5 * priblizenie, y: 2.6 * priblizenie, z: rz * 12.5 * priblizenie, blizko: priblizenie },
     volnaKamera: mieri || m.doBoku > 0.7,                 // kym mieris do boku, kamera sa sama nevracia za lod
-    napoveda: '<kbd>klik</kbd> salva · <kbd>pravý klik</kbd> mieriť · <kbd>Shift</kbd> plachty · <kbd>E</kbd> vstať',
+    napoveda: '<kbd>Ľavý klik</kbd> salva · <kbd>Pravý klik</kbd> mieriť · <kbd>Shift</kbd> plachty · <kbd>E</kbd> vstať',
   };
 }
 

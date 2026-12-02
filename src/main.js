@@ -678,7 +678,7 @@ function aktualizuj(dt) {
   { const nh = napovedaHarpuny(); if (nh) napoveda = nh + ' · ' + napoveda; }
   if (kujeSa()) napoveda = '';                           // kovanie ma vlastny panel
   if (tStavba) napoveda = tStavba;                       // rezim umiestnovania stavby (nahlad, klik, otacanie)
-  $('napoveda').innerHTML = napoveda;
+  $('napoveda').innerHTML = napoveda ? `<span class="np">${napoveda}</span>` : '';
 
   const stred = vKanoe ? kanoe.model.position : hrac.poz;
   const cielKamery = vKanoe ? new THREE.Vector3(kanoe.poz.x, kanoe.y + (kanoe.stat.kamY ?? 1.5), kanoe.poz.y) : new THREE.Vector3(hrac.poz.x, hrac.poz.y + 1.55, hrac.poz.z);

@@ -40,8 +40,9 @@
   #pasmo { position: absolute; top: 18px; width: 100%; text-align: center; pointer-events: none; opacity: 0; transition: opacity 1.2s; font-family: Georgia, serif; font-size: clamp(20px, 3.2vw, 30px); font-weight: 700; letter-spacing: 2px; color: #fff; text-shadow: 0 2px 12px #000c, 0 0 30px var(--pasmo-farba, #fff8); }
   #pasmo small { display: block; margin-top: 3px; font-size: clamp(12px, 1.6vw, 15px); font-style: italic; letter-spacing: 1px; opacity: .92; }
   #ostrov small { display: block; font-size: 15px; font-weight: 600; opacity: .9; letter-spacing: 0; }
-  #napoveda { position: absolute; bottom: 160px; width: 100%; text-align: center; font-size: 15px; font-weight: 700; }
-  kbd { display: inline-block; min-width: 18px; padding: 1px 6px; margin-right: 4px; border-radius: 6px; background: #f2fdff; color: #0d3b4f; box-shadow: 0 2px 0 rgba(2,24,40,.3); text-shadow: none; font-family: inherit; font-weight: 800; }
+  #napoveda { position: absolute; bottom: 160px; width: 100%; text-align: center; font-size: 14px; font-weight: 700; pointer-events: none; }
+  #napoveda .np { display: inline-block; max-width: 86vw; padding: 5px 16px; border-radius: 14px; line-height: 1.9; color: var(--text-svetly, #e8fbff); background: var(--sklo-jemne, rgba(8,40,60,.55)); border: 1px solid var(--okraj-skla, rgba(160,230,245,.3)); backdrop-filter: var(--rozmaz, blur(6px)); text-shadow: 0 1px 2px rgba(0,0,0,.4); }
+  kbd { display: inline-block; min-width: 20px; padding: 0 7px; margin: 0 5px 0 0; border-radius: 6px; background: #f2fdff; color: #0d3b4f; box-shadow: 0 2px 0 rgba(2,24,40,.35); text-shadow: none; font-family: inherit; font-size: 13px; font-weight: 800; line-height: 1.5; text-align: center; }
   #lista { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; padding: 6px; }
   .slot { position: relative; width: 56px; height: 56px; border-radius: 14px; background: linear-gradient(180deg, rgba(220,252,248,.20), rgba(220,252,248,.08)); border: 2px solid rgba(196,248,242,.26);
           display: flex; align-items: center; justify-content: center; box-sizing: border-box; pointer-events: auto; }
