@@ -6,7 +6,7 @@ import { vyskaTerenu, ostrovPri } from './svet.js';
 import { vyskaVody, priliv } from './ocean.js';
 import { rng, hash } from './nahoda.js';
 import './obsah/zivocichy.js';
-import { initZvieratLov, aktualizujZvieratLov } from './zivocichy_lov.js';
+import { initZvieratLov, aktualizujZvieratLov, najdiChytenie } from './zivocichy_lov.js';
 import { modelZvierata } from './modely_zvierat.js';
 import { hororovaZona } from './ostrovy/ticha_zatoka.js';
 import { uNoc } from './ocean.js';
@@ -436,6 +436,8 @@ export function aktualizujZivocichy(dt, cas, hracPoz, kanoePoz, vKanoe) {
 
 // Interakcia klavesou E: najblizsi chytitelny zivocich do 1.8 m od (x, z)
 export function najdiUlovok(x, z) {
+  const ch = najdiChytenie(x, z);                     // spiace zviera alebo zabka v ruke (zivocichy_lov.js)
+  if (ch) return ch;
   let best = -1, bd = 1.8 * 1.8;
   for (let i = 0; i < kraby.length; i++) {
     if (kraby[i].mrtvy) continue;

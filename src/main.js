@@ -617,7 +617,7 @@ function aktualizuj(dt) {
     if (lezi) napoveda = `<kbd>E</kbd> ${lezi.text}`;
     else if (!napoveda && !hrac.plava) napoveda = napovedaStrelby();
     if (obs?.akcia && stlacene('KeyE')) { obs.akcia(); vykresliInventar(); hrac.drz(vybranyPredmet()); zvuky.zober(); }
-    if ((ulovok || zber || more) && stlacene('KeyE')) { if (ulovok) pocitaj('kraby'); zoberVsetko((ulovok || zber || more).akcia()); hrac.zdvihni(); }
+    if ((ulovok || zber || more) && stlacene('KeyE')) { if (ulovok && !ulovok.zviera) pocitaj('kraby'); zoberVsetko((ulovok || zber || more).akcia()); hrac.zdvihni(); }
     if (stojaca && stlacene('KeyE')) { if (zoberFaklu(stojaca)) { hrac.zdvihni(); zvuky.zober(); } else oznam('Batoh je plný'); }
     if (blizko && stlacene('KeyE')) nastup();
     else if (lodUk && stlacene('KeyE')) otvorOkno('lodenica');

@@ -12,6 +12,7 @@ import { vyskaTerenu, ostrovPri, pasmo, polozPredmet } from './svet.js';
 import { hororovaZona } from './ostrovy/ticha_zatoka.js';
 import { zran, stav as stavPreziti } from './preziti.js';
 import { vytvorCastice } from './castice.js';
+import { STAVY, vytvorZzz, animujZzz } from './stavy.js';
 import { zvuky } from './zvuk.js';
 import { modelKrab as modelKrabDetail } from './modely_nepriatelov.js';
 import { mobGLB, NOHY4 } from './moby_glb.js';
@@ -121,7 +122,7 @@ function pustCastice(x, y, z, hex, n, sila = 3) {
   for (let i = 0; i < n; i++) castice.vypust(x, y, z, (Math.random() - 0.5) * sila, 1 + Math.random() * sila, (Math.random() - 0.5) * sila, hex, 0.6, 9);
 }
 function zabi(e) {
-  e.mrtvy = true; e.smrt = 0; e.slabe?.nastav(false, 0, 0); e.bar.s.visible = false; if (e.kruh) e.kruh.material.opacity = 0; zrusCiele(e);
+  e.mrtvy = true; e.smrt = 0; e.spi = 0; if (e.zzz) { e.zzz.visible = false; e.zzz.material.dispose(); } e.slabe?.nastav(false, 0, 0); e.bar.s.visible = false; if (e.kruh) e.kruh.material.opacity = 0; zrusCiele(e);
   zvuky.smrtNepr();
   pustCastice(e.x, e.g.position.y + 0.4 * e.sc, e.z, farbaCastic(e), e.def.boss ? 140 : 24, e.def.boss ? 10 : 4);
   for (const [id, min, max, sanca] of e.def.loot) {
@@ -188,14 +189,25 @@ export function udriNepriatela(x, z, fx, fz, dmg, o = {}) {
   for (const e of ciele) {
     const slabe = o.strela ? zasahSlabehoMiesta(e, o.strela) : null;
     if (slabe) o.slabe = e.def.slabe.nasobok;
-    if (zDialky) poplachOkolo(e);                    // pred zasahom, aby zasah mohol stav este zmenit (utek)
+    if (zDialky && !o.ticho) poplachOkolo(e);        // pred zasahom, aby zasah mohol stav este zmenit (utek); tichy zasah (fukacka) nikoho neposlapi
     zasiahni(e, x, z, slabe ? dmg * o.slabe : dmg, knock, o.stun || 0);
     if (slabe) efektSlabehoMiesta(e, slabe);
+    if (!e.mrtvy) staviZFukacky(e, o);
     if (o.horenie && !e.mrtvy && !e.def.ohnivzdorny) e.horenie = o.horenie;
   }
   return ciele;
 }
+// jed a spanok (src/stavy.js): jed = zranenie v case + spomalenie; spanok uspi bezneho nepriatela, bossa len spomali
+function staviZFukacky(e, o) {
+  if (o.jed > 0) { e.jed = Math.max(e.jed || 0, o.jed); e.jedT = STAVY.jed.perioda; }
+  if (!(o.spanok > 0)) return;
+  if (e.def.boss) { e.spomal = Math.max(e.spomal || 0, STAVY.spanok.bossTrvanie); return; }
+  e.spi = o.spanok; e.stav = 'spi'; e.omraceny = 0; zrusCiele(e);
+  if (!e.zzz) { e.zzz = vytvorZzz((e.def.vyska || 1) / e.sc + 0.45); e.g.add(e.zzz); }
+}
+function zobudNepriatela(e) { e.spi = 0; e.stav = 'honi'; e.t = 0.4; e.poplach = Math.max(e.poplach, 4); }
 function zasiahni(e, x, z, dmg, knock, stun = 0) {
+  if (e.spi > 0) zobudNepriatela(e);                 // uder zobudi spiaceho
   const dx = e.x - x, dz = e.z - z, l = Math.hypot(dx, dz) || 1;
   e.hp -= dmg; e.blik = 0.25; e.barT = 5; vykresliBar(e); e.bar.s.visible = true;
   const tz = e.def.boss ? 0.1 : 1; e.kx = dx / l * 6 * tz * knock; e.kz = dz / l * 6 * tz * knock;
@@ -340,13 +352,26 @@ export function aktualizujNepriatelov(dt, cas, hrac, { pesi = true, noc = false 
       e.horenie -= dt;
       if ((e.horT = (e.horT || 0) - dt) <= 0) { e.horT = 0.5; e.hp -= 1.5; e.blik = 0.1; vykresliBar(e); pustCastice(e.x, e.g.position.y + 0.6 * e.sc, e.z, 0xff7a20, 5, 1.5); if (e.hp <= 0) { zabi(e); continue; } }
     }
+    if (e.jed > 0) {                                 // otrava: zelene bublinky + zranenie po tikoch (stavy.js)
+      e.jed -= dt;
+      if (Math.random() < dt * 9) castice.vypust(e.x + rnd(-0.3, 0.3) * e.sc, e.g.position.y + (def.vyska || 1) * 0.6, e.z + rnd(-0.3, 0.3) * e.sc, 0, 1, 0, STAVY.jed.farba, 0.9, -1.6);
+      if ((e.jedT -= dt) <= 0) {
+        e.jedT = STAVY.jed.perioda; e.hp -= STAVY.jed.dmg; e.barT = 5; vykresliBar(e); e.bar.s.visible = true;
+        pustCastice(e.x, e.g.position.y + 0.5 * e.sc, e.z, STAVY.jed.farba, 5, 1.5);
+        if (e.hp <= 0) { zabi(e); continue; }
+      }
+    }
+    if (e.spomal > 0) e.spomal -= dt;
     const [vTula, , vBeh0] = def.rychlost, vBeh = vBeh0 * (e.faza2 ? 1.35 : 1);
     let ciel = 0, smer = e.hd;                       // ciel = rychlost, smer = kam
     e.t -= dt;
     e.poplach = zivy ? Math.max(0, e.poplach - dt) : 0;
     e.omracPauza -= dt;
     const vidi = zivy && d < def.zbadaj;
-    if (e.omraceny > 0) {                           // omraceny: nehybe sa ani neutoci, nad hlavou mu krouzia hviezdicky
+    if (e.spi > 0) {                                // spi: nehybe sa, nad hlavou Zzz; zobudi ho uder alebo cas
+      e.spi -= dt; e.t += dt; e.stav = 'spi';
+      if (e.spi <= 0) zobudNepriatela(e);
+    } else if (e.omraceny > 0) {                    // omraceny: nehybe sa ani neutoci, nad hlavou mu krouzia hviezdicky
       e.omraceny -= dt; e.t += dt; if (!def.boss && (e.stav === 'napriah' || e.stav === 'utok')) e.stav = 'oddych';
       if ((e.hviezdT = (e.hviezdT || 0) - dt) <= 0) { e.hviezdT = 0.12; const a = cas * 9; pustCastice(e.x + Math.cos(a) * 0.5 * e.sc, e.g.position.y + (def.vyska || 1) + 0.4, e.z + Math.sin(a) * 0.5 * e.sc, 0xffe050, 1, 0.3); }
     } else switch (e.stav) {
@@ -395,6 +420,8 @@ export function aktualizujNepriatelov(dt, cas, hrac, { pesi = true, noc = false 
       case 'oddych': if (e.t <= 0) e.stav = zivy ? 'honi' : 'tula'; break;
       case 'utek': smer = Math.atan2(-dx, -dz); ciel = vBeh * 0.9; break;
     }
+    if (e.jed > 0) ciel *= STAVY.jed.spomalenie;     // otraveny je pomalsi
+    if (e.spomal > 0) ciel *= STAVY.spanok.bossSpomalenie;   // uspavacia sipka bossa len spomali
     if (ciel > 0) {
       if (e.stav !== 'napriah' && e.stav !== 'utok') e.hd = angLerp(e.hd, smer, 8 * dt);
       const v = ciel * dt;
@@ -403,6 +430,11 @@ export function aktualizujNepriatelov(dt, cas, hrac, { pesi = true, noc = false 
     } else e.rychl = 0;
     if (def.staticky) e.kx = e.kz = 0;
     if (e.kx || e.kz) { krok(e, e.kx * dt, e.kz * dt); const u = Math.exp(-8 * dt); e.kx *= u; e.kz *= u; if (Math.abs(e.kx) + Math.abs(e.kz) < 0.1) e.kx = e.kz = 0; }
+    if (e.zzz) {                                    // lezi na boku, kym spi; Zzz sa vyhasina
+      e.lez = (e.lez || 0) + ((e.spi > 0 ? 1 : 0) - (e.lez || 0)) * Math.min(1, dt * 7);
+      e.g.rotation.z = e.lez * 1.1;
+      animujZzz(e.zzz, cas, e.spi > 0, dt);
+    }
     e.arena?.(e);                                   // boss viazany na miesto (obor na terase dielne)
     animuj(e, dt, cas);
     if (e.barT > 0) { e.barT -= dt; if (e.barT <= 0) e.bar.s.visible = false; }   // po zasahu 5 s viditelny, v boji zostane
@@ -440,5 +472,6 @@ function animuj(e, dt, cas) {
   if (e.slabe && !e.mrtvy) e.slabe.nastav(slabeAktivne(e), e.stav === 'napriah' ? Math.min(1, 0.4 + wk) : 0, cas);   // telegraf: kam mierit
   e.blik = Math.max(0, e.blik - dt);
   const b = e.blik > 0 ? 1 : wk > 0 ? 0.6 * Math.sin(wk * 20) ** 2 : 0;               // cervene bliknutie pri zasahu, pulz pri napriahu
-  for (const m of e.tela) { m.emissive.setHex(e.blik > 0 ? 0xff2010 : 0xffa030); m.emissiveIntensity = b * 1.2; }
+  const zel = e.jed > 0 && b === 0;                                                     // otraveny: jemne zelena
+  for (const m of e.tela) { m.emissive.setHex(e.blik > 0 ? 0xff2010 : zel ? 0x40e060 : 0xffa030); m.emissiveIntensity = zel ? 0.3 + 0.12 * Math.sin(cas * 6) : b * 1.2; }
 }

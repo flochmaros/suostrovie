@@ -36,6 +36,11 @@ recept({ id: 'prak', skupina: N, vysledok: ['prak', 1], suroviny: [['palica', 2]
 recept({ id: 'luk', kluc: 'bambus', skupina: N, vysledok: ['luk', 1], suroviny: [['bambus', 3], ['vlakno', 4]] });
 recept({ id: 'sip_kamenny', kluc: 'pierko', skupina: N, vysledok: ['sip_kamenny', 4], suroviny: [['palica', 1], ['kamen', 1], ['pierko', 1]] });
 recept({ id: 'sip_obsidianovy', kluc: 'obsidian', skupina: N, vysledok: ['sip_obsidianovy', 4], suroviny: [['palica', 1], ['obsidian', 1], ['pierko', 1]] });
+// fukacka (bambus + vlakno), sipky z bambusu a pierka; jed zo zabky odomkne jedovu aj uspavaciu sipku (jed + kvet)
+recept({ id: 'fukacka', kluc: 'bambus', skupina: N, vysledok: ['fukacka', 1], suroviny: [['bambus', 2], ['vlakno', 2]] });
+recept({ id: 'sipka', kluc: 'bambus', skupina: N, vysledok: ['sipka', 6], suroviny: [['bambus', 1], ['pierko', 1]] });
+recept({ id: 'sipka_jed', kluc: 'jed', skupina: N, vysledok: ['sipka_jed', 4], suroviny: [['sipka', 4], ['jed', 1]] });
+recept({ id: 'sipka_spanok', kluc: 'jed', skupina: N, vysledok: ['sipka_spanok', 4], suroviny: [['sipka', 4], ['jed', 1], ['kvet', 1]] });
 recept({ id: 'sip_ohnivy', kluc: 'sira', skupina: N, vysledok: ['sip_ohnivy', 4], suroviny: [['sip_kamenny', 4], ['sira', 1], ['zivica', 1]] });
 
 // svetlo do tmy: lacne od zaciatku

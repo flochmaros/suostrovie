@@ -272,6 +272,8 @@ export const zvuky = {
   // luk a prak: skripanie napinanej tetivy / gumy, brnknutie pri vypusteni + svist sipu
   tetivaNatah: () => { for (let i = 0; i < 6; i++) setTimeout(() => burst(0.035, 'bandpass', 520 + i * 90 + Math.random() * 120, 0.07, 6), i * 95 + Math.random() * 35); },
   tetiva: (sila = 1) => { ton(150 + 70 * sila, 0.28, 0.12 + 0.14 * sila, 92); ton(310 + 150 * sila, 0.14, 0.05, 190); burst(0.05, 'bandpass', 1900, 0.18 + 0.1 * sila, 2); burst(0.28, 'bandpass', 2600 + 1200 * sila, 0.05 + 0.08 * sila, 0.8); },
+  fukacka: (sila = 1) => { burst(0.07, 'highpass', 3400, 0.05 + 0.04 * sila, 0.7); burst(0.11, 'bandpass', 2300, 0.03 + 0.03 * sila, 1.2); },   // tichy "fft"
+  nadych: () => { burst(0.28, 'bandpass', 900, 0.035, 0.9); },
   guma: (sila = 1) => { ton(230, 0.1, 0.1 + 0.12 * sila, 85); burst(0.06, 'lowpass', 1500, 0.2 + 0.15 * sila); burst(0.2, 'bandpass', 2000, 0.04 + 0.05 * sila, 0.8); },
   zlomenie: () => { burst(0.09, 'highpass', 2200, 0.3, 1.5); burst(0.2, 'bandpass', 900, 0.22, 1.2); ton(320, 0.1, 0.14, 90); },
   // legendarne zbrane: razova vlna (dunenie), ohen (sycanie + praskot), voda (splach), svist vypadu, nabitie

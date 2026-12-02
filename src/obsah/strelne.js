@@ -11,13 +11,15 @@
 //  nabijanie: sekundy do plnej sily                     draha: ukazat bodkovanu predpoved pri miereni
 //  zapichUhol: ako prudko (m/s kolmo na teren) musi dopadnut, aby sa zapichla    ohen: kolko sekund horia plamene
 //
-// Strelna zbran = predmet so `strelna`: { druh: 'prak'|'luk', municia: [id predmetov, prve = najlepsie], projektil: { idPredmetu: typ },
+// efekty: { ticho: true } = tichy zasah (neposlapi susedov), { jed: s, spanok: s } = stavy (cisla v src/stavy.js)
+// Strelna zbran = predmet so `strelna`: { druh: 'prak'|'luk'|'fukacka', municia: [id predmetov, prve = najlepsie], projektil: { idPredmetu: typ },
 //  nabijanie: s do plneho natiahnutia, minNab: pod tym sa nevystreli, rozptyl: [pri slabom, pri plnom] (rad),
 //  unava: po kolkych s plneho natiahnutia sa zacne triast ruka, trasenie: ako velmi (rad), oddych: s do dalsej strely }
 import { PREDMETY, predmet } from './predmety.js';
 import './nastroje.js';
 import { ik } from '../ikony.js';
-import { modelPrak, modelLuk, modelSip, zivaZbran } from './modely_strelnych.js';
+import { modelPrak, modelLuk, modelSip, modelFukacka, modelSipka, zivaZbran } from './modely_strelnych.js';
+import { STAVY } from '../stavy.js';
 
 const zaklad = { tvar: 'gula', rychlost: [9, 24], gravitacia: 13, odpor: 0.08, hmotnost: 1, dmg: 1, efekty: {}, zapichne: false, zapichUhol: 3.5, ohen: 0, zlomi: 0, odraz: 0.35, polomer: 0.09, opotrebenie: 0, nabijanie: 0.8, draha: true, mierka: 1 };
 
@@ -36,6 +38,16 @@ projektil('sip_kamenny', { ...sip, predmet: 'sip_kamenny', dmg: 9, zlomi: 0.2 })
 projektil('sip_obsidianovy', { ...sip, predmet: 'sip_obsidianovy', dmg: 14, zlomi: 0.3 });
 projektil('sip_ohnivy', { ...sip, predmet: 'sip_ohnivy', dmg: 9, zlomi: 0.5, efekty: { horenie: 4 }, ohen: 15 });
 
+// fukacka: kratke sipky, takmer rovna draha, tichy zasah (efekty.ticho); jed a spanok pozri src/stavy.js
+const sipka = { tvar: 'tyc', rychlost: [17, 36], gravitacia: 2.4, odpor: 0.03, hmotnost: 0.12, zapichne: true, zapichUhol: 1, polomer: 0.03, draha: false, zlomi: 0.2 };
+projektil('sipka', { ...sipka, predmet: 'sipka', dmg: 1.6, efekty: { ticho: true } });
+projektil('sipka_jed', { ...sipka, predmet: 'sipka_jed', dmg: 1, efekty: { ticho: true, jed: STAVY.jed.trvanie } });
+projektil('sipka_spanok', { ...sipka, predmet: 'sipka_spanok', dmg: 0.4, efekty: { ticho: true, spanok: STAVY.spanok.trvanie } });
+
+predmet('sipka', { meno: 'Šípka do fúkačky', kopa: 50, ikona: ik('sip', '#d8bd8c'), popis: 'Bambusová šípka s vatovým chvostom, do fúkačky. Zapichnutú vytiahni (E).', model: modelSipka('obycajna') });
+predmet('sipka_jed', { meno: 'Jedová šípka', kopa: 50, ikona: ik('sip', '#3aa88a'), popis: 'Hrot namočený v žabom jede. Cieľ sa otrávi, spomalí a po chvíli mu ubúda zdravie.', model: modelSipka('jedova') });
+predmet('sipka_spanok', { meno: 'Uspávacia šípka', kopa: 50, ikona: ik('sip', '#8a8aff'), popis: 'Jed zmiešaný s kvetom. Zviera na ~20 s zaspí (zobudí ho úder). Bossov len spomalí.', model: modelSipka('uspavacia') });
+
 predmet('sip_kamenny', { meno: 'Kamenný šíp', kopa: 40, ikona: ik('sip', '#b8b2a6'), popis: 'Strelivo do luku. Zapichnutý šíp sa dá vytiahnuť (E), niektorý sa zlomí.',
   model: modelSip('kamenny') });
 predmet('sip_obsidianovy', { meno: 'Obsidiánový šíp', kopa: 40, ikona: ik('sip', '#7a6a9a'), popis: 'Sopečné sklo ako britva. Zraní oveľa viac, no ľahšie sa zlomí.',
@@ -50,6 +62,11 @@ predmet('luk', { meno: 'Bambusový luk', kopa: 1, ikona: ik('luk', '#c9b266'), p
   model: modelLuk(), ziva: () => zivaZbran('luk'), pokoj: [-1.25, 0, -0.15],
   strelna: { druh: 'luk', municia: ['sip_ohnivy', 'sip_obsidianovy', 'sip_kamenny'], projektil: { sip_ohnivy: 'sip_ohnivy', sip_obsidianovy: 'sip_obsidianovy', sip_kamenny: 'sip_kamenny' },
     nabijanie: 1.1, minNab: 0.25, rozptyl: [0.07, 0.003], unava: 2.2, trasenie: 0.032, oddych: 0.65 } });
+
+predmet('fukacka', { meno: 'Fúkačka', kopa: 1, ikona: ik('luk', '#b7a160'), popis: 'Bambusová trubica na šípky. Úplne tichá: zasiahne len terč, susedov nepoplaší. Pravé tlačidlo mieri, ľavé = nádych, pustenie = fúknuť. Q / koliesko mení šípky.',
+  model: modelFukacka(), ziva: () => zivaZbran('fukacka'), pokoj: [-0.9, 0, 0],
+  strelna: { druh: 'fukacka', municia: ['sipka', 'sipka_jed', 'sipka_spanok'], projektil: { sipka: 'sipka', sipka_jed: 'sipka_jed', sipka_spanok: 'sipka_spanok' },
+    nabijanie: 0.35, minNab: 0.3, rozptyl: [0.035, 0.006], unava: 99, trasenie: 0, oddych: 0.5 } });
 
 // co sa da hodit z ruky
 for (const id of ['kamen', 'kokos', 'bambusova_ostep', 'kamenna_ostep']) PREDMETY[id].hod = id;

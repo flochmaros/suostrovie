@@ -3,7 +3,8 @@
 
 export const stav = { hlad: 90, smad: 90, zdravie: 100, mrtvy: false, mokrota: 0 };   // mokrota 0 = sucho, 100 = premoknuty
 // docasne ucinky jedal: { veslo|dych|regen|odvaha: zostavajuce sekundy } (zoznam v obsah/jedlo.js)
-export const efekty = {};
+export const efekty = {};   // + 'jed' = otrava z zabky (src/stavy.js)
+import { STAVY } from './stavy.js';
 export const maEfekt = k => efekty[k] > 0;
 
 // callbacky, ktore nastavi main.js
@@ -87,6 +88,7 @@ export function aktualizujPreziti(dt, { beh = false, plava = false, vKanoe = fal
   }
   if (!stav.mrtvy && maEfekt('regen')) stav.zdravie = clamp(stav.zdravie + REGEN_JEDLA * dt);
   if (!stav.mrtvy && vPrameni && stav.hlad > 0 && stav.smad > 0) stav.zdravie = clamp(stav.zdravie + KUPEL_HOJI * dt);
+  if (!stav.mrtvy && efekty.jed > 0 && stav.zdravie > STAVY.jed.hrac.minZdravie) zranTichy(STAVY.jed.hrac.dmg * dt, 'jed');   // mierna otrava, sama nezabije
   for (const k in efekty) if ((efekty[k] -= dt) <= 0) delete efekty[k];
   // teplo ohna: pomale hojenie, ak nie si hladny ani smadny
   if (!stav.mrtvy && priOhni && stav.hlad > 25 && stav.smad > 25 && stav.zdravie < 100) {
@@ -154,7 +156,7 @@ export function zjedz(def) {
 
 // nasobok rychlosti pohybu (hrac)
 export function rychlostNasobok() {
-  const cizmy = vystroj.cizmy && vystroj.mociar ? 1.25 : 1;   // kozene cizmy v mociari
+  const cizmy = (vystroj.cizmy && vystroj.mociar ? 1.25 : 1) * (efekty.jed > 0 ? STAVY.jed.hrac.spomalenie : 1);   // kozene cizmy v mociari
   if (stav.hlad <= 0 || stav.smad <= 0) return 0.75 * cizmy;
   if (stav.hlad < 15 || stav.smad < 15) return 0.9 * cizmy;
   return cizmy;
