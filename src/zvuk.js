@@ -275,6 +275,11 @@ export const zvuky = {
   fukacka: (sila = 1) => { burst(0.07, 'highpass', 3400, 0.05 + 0.04 * sila, 0.7); burst(0.11, 'bandpass', 2300, 0.03 + 0.03 * sila, 1.2); },   // tichy "fft"
   nadych: () => { burst(0.28, 'bandpass', 900, 0.035, 0.9); },
   guma: (sila = 1) => { ton(230, 0.1, 0.1 + 0.12 * sila, 85); burst(0.06, 'lowpass', 1500, 0.2 + 0.15 * sila); burst(0.2, 'bandpass', 2000, 0.04 + 0.05 * sila, 0.8); },
+  // harpuna na lane: vystrel (svist + trhnutie lana), cvakanie navijaka, vrzganie napinaneho lana, pretrhnutie
+  harpunaVystrel: () => { burst(0.3, 'bandpass', 1500, 0.2, 1); ton(210, 0.16, 0.16, 70); burst(0.08, 'highpass', 3000, 0.1, 1.5); },
+  lanoNavija: (napatie = 0) => { burst(0.03, 'bandpass', 1500 + 600 * napatie, 0.09 + 0.07 * napatie, 5); ton(240 + 80 * napatie, 0.04, 0.03, 200); },
+  lanoNapnute: sila => { burst(0.16, 'bandpass', 700 + 500 * sila, 0.05 + 0.1 * sila, 7); ton(150 + 120 * sila, 0.12, 0.04 + 0.04 * sila, 110); },
+  lanoPretrhne: () => { burst(0.07, 'highpass', 3200, 0.35, 1.2); ton(420, 0.22, 0.14, 90); setTimeout(() => burst(0.25, 'lowpass', 900, 0.2), 60); },
   zlomenie: () => { burst(0.09, 'highpass', 2200, 0.3, 1.5); burst(0.2, 'bandpass', 900, 0.22, 1.2); ton(320, 0.1, 0.14, 90); },
   // legendarne zbrane: razova vlna (dunenie), ohen (sycanie + praskot), voda (splach), svist vypadu, nabitie
   vlna: (sila = 1) => { burst(0.9 * sila, 'lowpass', 220, 0.55 * sila); ton(70, 0.6 * sila, 0.4 * sila, 28); burst(0.3, 'bandpass', 1400, 0.12 * sila, 0.6); },

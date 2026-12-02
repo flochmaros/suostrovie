@@ -243,17 +243,33 @@ function aktRyby(dt, cas, hx, hz, kx, kz) {
     if (dno < 0.5) s.hd += Math.PI * dt * 2;
     const c = Math.cos(s.hd), sn = Math.sin(s.hd), maxD = Math.max(0, dno - 0.5);
     for (const f of s.ryby) {
+      if (f.mrtva) continue;
       const wx = f.ox + Math.sin(cas * 0.9 + f.ph) * 0.4, wz = f.oz + Math.cos(cas * 0.7 + f.ph) * 0.4;
       tmp.position.set(s.x + wx * sn + wz * c, wl - 0.35 - Math.min(f.oy * 1.4, maxD * 0.8), s.z - wx * c + wz * sn);
       tmp.rotation.set(0, Math.atan2(c, sn) + Math.sin(cas * (rychl > 2 ? 14 : 6) + f.ph) * 0.18, 0);
       tmp.scale.setScalar(f.sc);
       tmp.updateMatrix();
+      f.px = tmp.position.x; f.py = tmp.position.y; f.pz = tmp.position.z;      // pre zasah (lov_more.js)
       ryby.setMatrixAt(n, tmp.matrix); ryby.setColorAt(n, s.farba); n++;
     }
   }
   ryby.count = n;
   ryby.instanceMatrix.needsUpdate = true;
   if (ryby.instanceColor) ryby.instanceColor.needsUpdate = true;
+}
+
+// Zasah ryby zo skoly gulou (x, y, z, r): ryba zmizne zo skoly. Vrati { x, y, z, farba, sc } alebo null (lov_more.js).
+export function zasiahniRybu(x, y, z, r) {
+  for (const s of schody) for (const f of s.ryby) {
+    if (f.mrtva || f.px === undefined) continue;
+    if (Math.hypot(f.px - x, f.py - y, f.pz - z) < r + 0.5) { f.mrtva = true; return { x: f.px, y: f.py, z: f.pz, farba: s.farba, sc: f.sc }; }
+  }
+  return null;
+}
+export function vytvorMrtvuRybu(farba, sc) {
+  const m = new THREE.Mesh(geoRyba, M({ roughness: 0.4, color: farba }));
+  m.scale.setScalar(sc * 1.3);
+  return m;
 }
 
 function spustiSkok(m, x, z, dx, dz) {
