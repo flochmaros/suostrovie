@@ -165,10 +165,11 @@ function zasahSlabehoMiesta(e, strela, polomer = 0.12) {
   sSmer.copy(strela.rych).normalize();
   if (s.spredu && sSmer.x * Math.sin(e.hd) + sSmer.z * Math.cos(e.hd) > 0.25) return null;   // zozadu sa cez hlavu neda
   const vpred = 2 * ((e.def.polomer || 0.4) + 0.2) + 1;
+  const rr = s.r * (e.riadim ? e.sc / 3 * 1.6 : 1);   // kraken v suboji je velky: slabe miesto (oko) tiez
   for (const b of e.slabe.body) {
     b.getWorldPosition(sBod);
     const t = THREE.MathUtils.clamp(sOd.subVectors(sBod, strela.poz).dot(sSmer), -6, vpred);
-    if (sOd.copy(strela.poz).addScaledVector(sSmer, t).distanceTo(sBod) < s.r + polomer) return sBod.clone();
+    if (sOd.copy(strela.poz).addScaledVector(sSmer, t).distanceTo(sBod) < rr + polomer) return sBod.clone();
   }
   return null;
 }

@@ -16,6 +16,7 @@ import { KR } from './obsah/kraken_suboj.js';
 import { majaky } from './majak.js';
 import { MENOVANE_OSTROVY, vyskaTerenu } from './svet.js';
 import { spawnNepriatela, odstranNepriatela, hooky, ublizBossovi, udriNepriatela } from './nepriatelia.js';
+import { pomocMierenia } from './delo_lod.js';
 import { pridajTerc, odoberTerc, vystrel as vystrelGulu, zamierSmer, splech, vybuchDreva, udalosti as deloUdalosti } from './delo.js';
 import { naLokalne, zLokalnych } from './kanoe.js';
 import { vyskaVody, porucha } from './ocean.js';
@@ -59,6 +60,7 @@ export function initKraken(s, moznosti) {
   virM = new THREE.Mesh(new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2), vmat()); virM.layers.set(1); virM.visible = false; virM.renderOrder = 4; scena.add(virM);
   S.vmat = vmat;
   hooky.udri = udriChapadla;
+  pomocMierenia.fn = pomocSalvy;
   deloUdalosti.priDopade = priDopade;
   S.ok = true;
 }
@@ -124,7 +126,7 @@ function noveChapadlo(typ = null, hned = false) {
     hp: KR.chapadlo.hp, utokov: 0, zivot: 0, ph: rnd(0, 6), typ: null, tl: null, kruh: null, stuha: null, cil: null, hit: [new THREE.Vector3(), new THREE.Vector3()], pts: [], terc: [], blik: 0, jedenUtok: hned || typ === 'jeden', obt: 0, padT: 0 };
   for (let i = 0; i <= NSEG; i++) t.pts.push(new THREE.Vector3());
   t.B.y = hladina(bx, bz, ctx.cas()) - 2;
-  for (let k = 0; k < 2; k++) t.terc.push(pridajTerc({ poloha: () => t.hit[k], polomer: 1.9, vlastnik: 'kraken', aktivny: () => t.stav !== 'padlo' && t.stav !== 'ustup' && t.ext > 0.5,
+  for (let k = 0; k < 2; k++) t.terc.push(pridajTerc({ poloha: () => t.hit[k], polomer: 1.9, vlastnik: 'kraken', krakenCiel: true, aktivny: () => t.stav !== 'padlo' && t.stav !== 'ustup' && t.ext > 0.5,
     zasah: (dmg, info) => ranChapadlo(t, dmg, info?.bod) }));
   zvuky.chapadloVynor(0.8);
   pena(bx, t.B.y + 2, bz, 14, 3); spl(bx, bz, 1.1);
@@ -203,7 +205,7 @@ function aktChapadlo(t, dt, cas, hrac) {
     case 'idle': case 'oddych':
       tip.set(t.B.x + dir.x * 6.5 + Math.sin(cas * 1.3 + t.ph) * 1.2, vz + 4.4 + Math.sin(cas * 1.7 + t.ph) * 0.7, t.B.z + dir.z * 6.5);
       if (t.t <= 0) {
-        if (t.utokov >= (t.jedenUtok ? 1 : K.zivotUtokov)) { t.stav = 'ustup'; t.t = 1.1; } else if (S.ch.filter(c => c.stav === 'napriah' || c.stav === 'utok').length >= 2) { t.t = 0.7; } else if (S.faza !== 2 || t.jedenUtok) { zacniUtok(t, hrac); } else { t.stav = 'ustup'; t.t = 1; }
+        if (t.utokov >= (t.jedenUtok ? 1 : K.zivotUtokov)) { t.stav = 'ustup'; t.t = 1.1; } else if (S.ch.filter(c => c.stav === 'napriah' || c.stav === 'utok').length >= KR.chapadlo.naraz || (S.utokKoniec ?? 0) > cas - KR.chapadlo.pauza) { t.t = 0.5; } else if (S.faza !== 2 || t.jedenUtok) { zacniUtok(t, hrac); } else { t.stav = 'ustup'; t.t = 1; }
       } break;
     case 'napriah': {
       const k = 1 - Math.max(t.t, 0) / t.T;
@@ -248,7 +250,7 @@ function aktChapadlo(t, dt, cas, hrac) {
         }
         if (!t.sweepT) { t.sweepT = true; trupRana(K.dmgTrup.sweep, '🐙 Chápadlo zmietlo palubu!'); zvuky.chapadloPlesk(0.9); otras(0.06); }
       }
-      if (t.t <= 0) { t.stav = 'oddych'; t.t = rnd(1.0, 1.8); t.sweepT = false; if (t.utokov >= (t.jedenUtok ? 1 : K.zivotUtokov)) t.t = 0.5; } break;
+      if (t.t <= 0) { t.stav = 'oddych'; S.utokKoniec = cas; t.t = rnd(1.4, 2.4); t.sweepT = false; if (t.utokov >= (t.jedenUtok ? 1 : K.zivotUtokov)) t.t = 0.5; } break;
     }
     case 'obtoc': {
       t.obtU += dt; arch = 0; wig = 0.15;
@@ -316,11 +318,11 @@ function udriChapadla(x, z, fx, fz, dmg, o) {
 }
 
 // ---------- hlava (faza 2/3/finale) ----------
-const hlavaPoz = (e, out) => out.set(e.x, (e.yOvr ?? KR.hladina) + KR.hlava.tvar * 0.75, e.z);
+const hlavaPoz = (e, out) => out.set(e.x, (e.yOvr ?? KR.hladina) + KR.hlava.vyskaTerca, e.z);
 function pripojHlavuTerc() {
   if (S.hTerc) return;
   S.hStred = new THREE.Vector3();
-  S.hTerc = pridajTerc({ poloha: () => hlavaPoz(S.e, S.hStred), polomer: KR.hlava.tvar, vlastnik: 'kraken', aktivny: () => !!S.e && !S.e.nepristupny && !S.e.mrtvy,
+  S.hTerc = pridajTerc({ poloha: () => hlavaPoz(S.e, S.hStred), polomer: KR.hlava.tvar, vlastnik: 'kraken', krakenCiel: true, aktivny: () => !!S.e && !S.e.nepristupny && !S.e.mrtvy,
     zasah: (dmg, info) => {
       const e = S.e, f = S.H.stav === 'final' ? KR.hlava.finaleNasobok : 1;
       const dir = info?.rychlost?.clone().normalize() || new THREE.Vector3(0, 0, 1), bod = info?.bod || S.hStred;
@@ -348,6 +350,19 @@ function hlavaPoloha(lod, dt, rychlost) {                       // kruzi okolo s
 }
 function natocHlavu(e, lod, dt) { const ang = Math.atan2(lod.poz.x - e.x, lod.poz.y - e.z); let d = ((ang - e.hd + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; e.hd += d * Math.min(1, 2.2 * dt); }
 
+function modelDekor() {                                         // dokresli model krakena: vysoky plast, plutvy, svietiace bodky (len v suboji z lode)
+  const g = new THREE.Group(), kuza = new THREE.MeshStandardMaterial({ color: 0x7a2a62, roughness: 0.5, emissive: 0x30081c, emissiveIntensity: 0.6 });
+  const bio = new THREE.MeshStandardMaterial({ color: 0x80ff60, emissive: 0x70ff50, emissiveIntensity: 2.2 });
+  const plast = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12).scale(1.05, 2.2, 1.3), kuza); plast.position.set(0, 3.1, -0.9); plast.rotation.x = -0.25; g.add(plast);
+  for (const s of [-1, 1]) { const pl = new THREE.Mesh(new THREE.ConeGeometry(0.7, 1.9, 6).scale(1, 1, 0.25), kuza); pl.position.set(s * 1.0, 4.0, -1.6); pl.rotation.z = -s * 0.9; g.add(pl); }
+  for (let i = 0; i < 14; i++) { const a = i * 2.4, b = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 5), bio); b.position.set(Math.cos(a) * 0.95, 2.0 + (i % 7) * 0.45, -0.9 + Math.sin(a) * 1.15 - (i % 7) * 0.08); g.add(b); }
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  return g;
+}
+function aktMierku(e, dt) {                                      // v suboji z lode je hlava velka (nad sťažňami), inak povodna
+  const ciel = S.velky ? KR.hlava.mierka : 3;
+  e.sc = dolu(e.sc, ciel, 2, dt); e.g.scale.setScalar(e.sc);
+}
 function aktHlavu(dt, cas, hrac) {
   const e = S.e, H = S.H, lod = ship(), K = KR.hlava, vz = hladina(e.x, e.z, cas);
   if (e.mrtvy) return;
@@ -357,13 +372,14 @@ function aktHlavu(dt, cas, hrac) {
     if (H.stav === 'napriah' || H.stav === 'utok') { zrusHlavuUtok(); H.stav = 'oddych'; H.t = 1.8; e.omraceny = Math.max(e.omraceny || 0, 0); oznam('💥 Zásah do oka! Kraken je omráčený'); otras(0.12); }
   }
   const pod = H.stav === 'ponor' || H.stav === 'pod';
-  const ciel = pod ? KR.ponor : KR.hladina;
-  if (H.stav !== 'vynor') e.yOvr = dolu(e.yOvr ?? KR.ponor, ciel, H.stav === 'ponor' ? 2.2 : 3, dt);
+  const ciel = pod ? KR.ponorH : KR.hladina;
+  if (H.stav !== 'vynor') e.yOvr = dolu(e.yOvr ?? KR.ponorH, ciel, H.stav === 'ponor' ? 2.2 : 3, dt);
   e.nepristupny = pod || H.stav === 'vynor' && H.t > K.vynor * 0.45;
   switch (H.stav) {
     case 'vynor':                                              // vynorenie: hlava vystreli z vody, vlny, rev
-      e.yOvr = THREE.MathUtils.lerp(KR.ponor, KR.hladina, 1 - Math.pow(Math.max(H.t, 0) / H.T, 2)); hlavaPoloha(lod, dt, 0.3); natocHlavu(e, lod, dt);
-      if (Math.random() < dt * 12) { pena(e.x + rnd(-6, 6), vz + 0.5, e.z + rnd(-6, 6), 3, 5); }
+      e.yOvr = THREE.MathUtils.lerp(KR.ponorH, KR.hladina, 1 - Math.pow(Math.max(H.t, 0) / H.T, 2)); hlavaPoloha(lod, dt, 0.3); natocHlavu(e, lod, dt);
+      if (Math.random() < dt * 16) pena(e.x + rnd(-12, 12), vz + 0.5, e.z + rnd(-12, 12), 3, 6);
+      for (let i = 0; i < 4; i++) castice.vypust(e.x + rnd(-8, 8), (e.yOvr ?? 0) + rnd(3, 20), e.z + rnd(-8, 8), 0, -2, 0, 0xd8f0ff, 1.4, 9);   // voda steka z hlavy
       otras(0.035);
       if (H.t <= 0) { H.stav = 'idle'; H.t = rnd(...(S.faza >= 3 ? K.oddych3 : K.oddych)); spl(e.x, e.z, 2.5); otras(0.15); zvuky.krakenVynor(); }
       break;
@@ -371,7 +387,7 @@ function aktHlavu(dt, cas, hrac) {
       hlavaPoloha(lod, dt, S.faza >= 3 ? 1.5 : 1); natocHlavu(e, lod, dt);
       if (S.final > 0 && S.faza >= 3 && S.finaleAktiv) { H.stav = 'final'; break; }
       if (H.t <= 0) {
-        if (S.faza >= 3 && !S.finaleAktiv && S.h3Utokov >= 1) { zacniPonor(); break; }
+        if (S.faza >= 3 && !S.finaleAktiv && S.h3Utokov >= 2) { zacniPonor(); break; }
         zacniHlavuUtok(hrac);
       } break;
     case 'napriah': {
@@ -397,6 +413,7 @@ function aktHlavu(dt, cas, hrac) {
       break;
   }
   S.orbR = S.orbR ?? K.orbitR;
+  if (!pod && H.stav !== 'vynor' && Math.random() < dt * 9) castice.vypust(e.x + rnd(-8, 8), (e.yOvr ?? 0) + rnd(4, 18), e.z + rnd(-8, 8), 0, -1, 0, 0xd8f0ff, 1.2, 9);
   // mapovanie na stav modelu (animacia chapadiel, oko, tlama): napriah/utok/oddych
   if (H.stav === 'napriah') { e.stav = 'napriah'; e.typ = OP[H.typ] || H.typ; e.napT = H.T; e.t = H.t; }
   else if (H.stav === 'utok') { e.stav = 'utok'; e.typ = OP[H.typ] || H.typ; e.t = 0.2; }
@@ -428,7 +445,7 @@ function vykonajUtok(hrac) {
   const H = S.H, K = KR.hlava, e = S.e, lod = ship();
   H.stav = 'utok'; H.t = 0.8; zvuky.utokNepr(); otras(0.06);
   if (H.typ === 'trosky') {
-    const od = new THREE.Vector3(e.x, (e.yOvr ?? KR.hladina) + K.tvar * 1.3, e.z);
+    const od = new THREE.Vector3(e.x, (e.yOvr ?? KR.hladina) + K.vyskaTerca * 1.2, e.z);
     for (const c of H.ciele) {
       const ciel = new THREE.Vector3(c.x, 1, c.z), dir = zamierSmer(od, ciel, K.rychTrosky, { vysoky: true }) || zamierSmer(od, ciel, K.rychTrosky + 25, { vysoky: true });
       if (dir) vystrelGulu(od, dir, K.rychTrosky, 'kraken', { dmg: K.dmgTrosky, tichy: false });
@@ -493,6 +510,19 @@ function aktVir(dt, cas, lod) {
   }
 }
 
+// pomoc pri mierení salvy: smer k hlave krakena, ak je na strane boku a v rozumnom uhle
+function pomocSalvy(lod, dir, strana) {
+  const e = S.e; if (S.mode !== 'lod' || !e || e.nepristupny || e.mrtvy || S.faza < 2 || lod !== S.lod) return null;
+  const T = hlavaPoz(e, vv2.set(0, 0, 0)), od = new THREE.Vector3(lod.poz.x, lod.y + 3, lod.poz.y);
+  const hx = T.x - od.x, hz = T.z - od.z, hl = Math.hypot(hx, hz) || 1, rx = Math.cos(lod.smer), rz = -Math.sin(lod.smer);
+  if ((hx * rx + hz * rz) * strana <= 0) return null;
+  const dl = Math.hypot(dir.x, dir.z) || 1, cosu = (dir.x * hx + dir.z * hz) / (dl * hl);
+  if (cosu < Math.cos(0.45)) return null;
+  const r = zamierSmer(od, T, 55); if (!r) return null;
+  const k = 0.75, bx = dir.x / dl * (1 - k) + hx / hl * k, bz = dir.z / dl * (1 - k) + hz / hl * k, bl = Math.hypot(bx, bz) || 1, tg = r.y / (Math.hypot(r.x, r.z) || 1);
+  return new THREE.Vector3(bx / bl, tg, bz / bl).normalize();
+}
+
 // ---------- ostatne: trosky (dopad gule), terce lode, atrament, HUD ----------
 function priDopade(typ, bod, g) {
   if (S.mode !== 'lod' || g.vlastnik !== 'kraken') return;
@@ -537,14 +567,15 @@ function zacniFazu(f, hrac) {
   S.faza = f; S.h3Utokov = 0;
   zrusHlavuUtok(); if (S.H.rinok) { zrusKruh(S.H.rinok); }
   S.finaleAktiv = false; S.final = 0;
-  if (f === 1) { e.nepristupny = true; e.hpFloor = undefined; S.H = { stav: 'spi', t: 0 }; e.x = S.cx; e.z = S.cz; e.yOvr = KR.ponor; S.spawnT = 1.5; return; }
+  if (f === 1) { S.velky = false; if (S.dekor) S.dekor.visible = false; e.nepristupny = true; e.hpFloor = undefined; S.H = { stav: 'spi', t: 0 }; e.x = S.cx; e.z = S.cz; e.yOvr = KR.ponor; S.spawnT = 1.5; return; }
   zrusVsetkyChapadla(true);
+  S.velky = true; if (S.dekor) S.dekor.visible = true;
   e.hpFloor = f === 2 ? e.def.zdravie * KR.fazy[1] - 1 : e.def.zdravie * KR.fazy[2] - 1;
   e.nepristupny = true; pripojHlavuTerc(); S.orbR = KR.hlava.orbitR; S.orbR0 = S.orbR;
   const a = Math.atan2(lod.poz.y - S.cz, lod.poz.x - S.cx) + Math.PI + rnd(-0.5, 0.5); S.orb = a;
   e.x = S.cx + Math.cos(a) * S.orbR; e.z = S.cz + Math.sin(a) * S.orbR;
   S.H = { stav: 'vynor', t: KR.hlava.vynor, T: KR.hlava.vynor, rinky: [] };
-  e.yOvr = KR.ponor; zvuky.krakenRev(); otras(0.35); spl(e.x, e.z, 3); S.spawnT = 3;
+  e.yOvr = KR.ponorH; zvuky.krakenRev(); otras(0.35); spl(e.x, e.z, 3); S.spawnT = 3;
   if (f === 2 && predtym) { oznam('🐙 Hlava krakena sa vynára! Pálte salvy – oko svieti pred útokom!'); }
   else if (f === 3 && predtym) { oznam('🐙 Kraken zbesnel! Ponára sa a vynára inde – sleduj kruhy na hladine!'); S.vykon = 6; }
 }
@@ -587,6 +618,7 @@ function pripravBossa() {
 }
 function zalozBossa() {
   const e = spawnNepriatela('kraken', S.cx, S.cz); if (!e) return;
+  S.dekor = modelDekor(); e.g.add(S.dekor); S.dekor.visible = false; S.velky = false;
   S.e = e; e.suboj = S; e.riadim = true; e.nepristupny = true; e.yOvr = KR.ponor; e.priSmrti = () => { S.vykon = 0; };
   if (S.hpPam != null) e.hp = S.hpPam;
   S.maj.boss = e; S.faza = 0; S.H = { stav: 'spi', t: 0 }; pripojHlavuTerc();
@@ -601,6 +633,7 @@ function zrusBossa() {
 }
 function vstupDoModu(m, hrac) {
   const e = S.e, pred = S.mode; S.mode = m;
+  if (m !== 'lod') { S.velky = false; if (S.dekor) S.dekor.visible = false; }
   if (m === 'lod') {
     S.lod = ctx.lod(); e.riadim = true; pripojHlavuTerc(); pridajTerceLode();
     if (!S.zacal) { S.zacal = true; oznam('🐙 Z hlbín sa ozve dunenie… KRAKEN! Chápadlá vychádzajú z vody!'); zvuky.krakenRev(); otras(0.3); }
@@ -646,7 +679,7 @@ export function aktualizujKraken(dt, cas, { lod, vKanoe, naPalube, hrac }) {
     S.vykon = 0; S.virSila = dolu(S.virSila, 0, 1.5, dt); virM.visible = S.virSila > 0.03; virM.material.opacity = 0.65 * S.virSila;
     aktInk(dt); aktBar(dt); castice.aktualizuj(dt); return;
   }
-  S.lod = lod;
+  S.lod = lod; aktMierku(e, dt);
   // vyber modu
   const lodVLagune = lod && dLod < KR.startR + (S.mode === 'lod' ? 25 : 0), lodOk = lod && lod.prevratCas <= 0 && lod.trup > 0.5;
   const blizkoLode = lod ? Math.hypot(hrac.poz.x - lod.poz.x, hrac.poz.z - lod.poz.y) < 45 : false;
