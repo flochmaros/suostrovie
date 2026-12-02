@@ -71,6 +71,11 @@ predmet('taro', { meno: 'Taro', ikona: ik('potato', '#a07a8a'), popis: 'Škrobov
   model: modelTaro() });
 predmet('zelezna_ruda', { meno: 'Močiarna železná ruda', ikona: ik('ore', '#c0652e'), popis: 'Ťažké hrdzavé hrudy z bahna Krokodílieho močiara. Obyčajný oheň ich neroztaví.',
   model: modelZeleznaRuda() });
+// zelezo z vrakov: zhrdzavene kovanie, lezi len pri vrakoch na Cintorine lodi (pasmo 4)
+predmet('zelezo_z_vrakov', { meno: 'Železo z vrakov', ikona: ik('ore', '#9a5a38'), popis: 'Zhrdzavené kovanie z potopených lodí na Cintoríne lodí.',
+  model: [spoj(fv(new THREE.TorusGeometry(0.17, 0.045, 5, 10).rotateX(Math.PI / 2 - 0.25).translate(0.05, 0.1, 0), 0x9a5230),
+    fv(new THREE.BoxGeometry(0.46, 0.07, 0.13).rotateY(0.6).translate(-0.03, 0.05, 0.02), 0x6e4a38),
+    fv(new THREE.CylinderGeometry(0.035, 0.035, 0.4, 6).rotateZ(Math.PI / 2).rotateY(-0.8).translate(0, 0.13, -0.03), 0x55565c)), matV({ metalness: 0.45, roughness: 0.6 })] });
 predmet('zelezna_hruda', { meno: 'Železná hruda', ikona: ik('ingot', '#aab6c0'), popis: 'Kovaný ingot z Dielne predkov na Ohnivej hore.',
   model: modelZeleznaHruda() });
 

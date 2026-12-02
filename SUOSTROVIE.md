@@ -109,3 +109,13 @@ Ostrov je ~2,5× väčší (6,3 ha, `ext` 300): cez deň cozy pláž a lagúna, 
 - **Zásoby a korisť:** rozbité kanoe stroskotancov s debnami na severovýchodnej pláži, klobúky a topánky v komore.
 - **Počet:** 7 Bledých – 4 obyčajní (`jaskyna1`, `jaskyna2`, `les1`, `les2`), 2 pozorovatelia (`skala`, `strom`), 1 matka (`matka`). Dáta: `tichaZatoka.bledi` (svetové x,z: `domov`, `ukryt`, `trasa`) a `tichaZatoka.lesneUkryty` (22 miest za stromami pri chodníkoch).
 - **Cesta k jaskyni v noci:** svietiace huby popri stopách a vo vchode, kostené totemy s lebkami po stranách vchodu; v lese hubky popri chodníku z jaskyne.
+
+### Východ – Pirátske vody: 4 hotové ostrovy (D1)
+Spoločné rekvizity (vraky, skalné stĺpy, oblúk, truhla, mólo, ohnuté palmy…): `src/ostrovy/p4_vychod_rekvizity.js`.
+
+| Ostrov | Poloha (stred) | ext | Čo tam je | Na objavenie |
+|---|---|---|---|---|
+| Prístav stroskotancov | 4440, 570 | 300 | podkova s tichou zátokou, mólo, tábor, chatrč z obráteného trupu, sladká voda, záhradka, útesy a stĺpy na východe | vyhliadka so signálnym ohňom (S mys), skrytá zátočina s čiernym pieskom, vrakom a truhlou (JV) |
+| Cintorín lodí | 4440, 1260 | 370 | plytčina, biele (S) a čierne (J) kosy, ostrovček Vrakovisko s táborom lupičov vrakov, vyše 15 vrakov, **železo z vrakov** (len tu) | prelomená galeóna s truhlou, vyhliadka na sťažni, obrie rebrá dávneho vraku |
+| Perlová laguna | 4300, -1150 | 330 | atol, skalná Koruna na severe, zelené veže, perlové záhrady (ustrice, korale), modrá jama, oblúk nad južným priechodom | obria lastúra so svietiacou perlou v jame, oltár lovcov perál na Korune, chatrč na koloch, truhla (SZ) |
+| Zubaté útesy | 4940, 0 | 260 | pás skalných zubov a ihiel, kľukatý priechod pod oblúkom, vraky, 150 útesov pod hladinou | zrúcanina starého strážneho svetla (S), pašerácka skrýša s čiernou plážou a truhlou (J) |

@@ -69,11 +69,11 @@ export const OSTROVY = [
   ['dzungla_predkov', dzungla_predkov, 560, -1500],
   ['ticha_zatoka', ticha_zatoka, ...ZATOKA],
   // pasmo 4 - Burkove utesy (3800-5400 m), schema v SUOSTROVIE.md; stvorce (stred +- ext) sa nesmu prekryvat
-  ['pristav_stroskotancov', pristav_stroskotancov, 4420, 330],
+  ['pristav_stroskotancov', pristav_stroskotancov, 4440, 570],
   ['cierny_zub', cierny_zub, 5280, -780],
   ['krakenov_kotol', krakenov_kotol, 5450, 800],
   ['zubate_utesy', zubate_utesy, 4940, 0],
-  ['cintorin_lodi', cintorin_lodi, 4520, 1150],
+  ['cintorin_lodi', cintorin_lodi, 4440, 1260],
   ['perlova_laguna', perlova_laguna, 4300, -1150],
   ['strazna_veza', strazna_veza, 4560, -470],
   ['paseracka_jaskyna', paseracka_jaskyna, 5300, -1480],
@@ -82,5 +82,5 @@ export const OSTROVY = [
 export const MAX_EXT = { domov: 240, sumivy_haj: 250, zahrada: 310, hlinisko: 220, strazna_skala: 190, perlovy_atol: 290,
   ohniva_hora: 390, sirne_pramene: 250, krokodili_mociar: 420, dzungla_predkov: 400,
   ticha_zatoka: 300,
-  pristav_stroskotancov: 260, cierny_zub: 520, krakenov_kotol: 540, zubate_utesy: 260,
-  cintorin_lodi: 370, perlova_laguna: 300, strazna_veza: 170, paseracka_jaskyna: 175 };
+  pristav_stroskotancov: 300, cierny_zub: 520, krakenov_kotol: 540, zubate_utesy: 260,
+  cintorin_lodi: 370, perlova_laguna: 330, strazna_veza: 170, paseracka_jaskyna: 175 };
