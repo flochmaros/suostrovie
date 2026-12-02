@@ -74,6 +74,17 @@
         "PORT": "8135"
       },
       "port": 8135
+    },
+    {
+      "name": "hra-harpuna",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "server.py"
+      ],
+      "env": {
+        "PORT": "8140"
+      },
+      "port": 8140
     }
   ]
 }
