@@ -233,6 +233,7 @@ export const zvuky = {
     : (burst(0.12, 'bandpass', 900, 0.35, 2), ton(140, 0.12, 0.25, 90)),
   pad: () => { burst(0.9, 'lowpass', 300, 0.6); ton(70, 0.5, 0.3, 40); },
   zober: () => ton(700, 0.12, 0.07, 1100),
+  vyhod: () => { ton(420, 0.09, 0.05, 260); setTimeout(() => ton(150, 0.07, 0.05, 90), 330); },   // mach rukou + jemny dopad
   majak: () => { [392, 523, 659, 784, 1047].forEach((f, i) => setTimeout(() => ton(f, 0.9, 0.09), i * 260)); burst(1.2, 'lowpass', 500, 0.2); },
   // lavovy obor: hlboky dych v spanku a rev pri prebudeni
   oborDych: (h = 1) => { burst(1.7, 'lowpass', 240, 0.22 * h); ton(62, 1.5, 0.12 * h, 38); setTimeout(() => burst(1.1, 'lowpass', 420, 0.1 * h), 1900); },

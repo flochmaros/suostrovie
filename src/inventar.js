@@ -29,6 +29,25 @@ export function pridaj(id, n = 1) {
   for (let i = 0; n && i < sloty.length; i++) if (!sloty[i]) { const k = Math.min(n, kopa(id)); sloty[i] = { typ: id, pocet: k }; if (trvMax(id)) sloty[i].trv = trvMax(id); n -= k; nove.add(i); }
   return n;
 }
+// prida cely slot (aj s vydrzou a kalenim, napr. zdvihnuty nastroj); vrati kolko kusov sa NEzmestilo
+export function pridajSlot(s) {
+  if (!s.pocet) return 0;
+  if (s.trv === undefined && !s.kaleny && kopa(s.typ) > 1) return pridaj(s.typ, s.pocet);
+  let n = s.pocet;
+  for (let i = 0; n && i < sloty.length; i++) if (!sloty[i]) { const k = Math.min(n, kopa(s.typ)); sloty[i] = { ...s, pocet: k }; nove.add(i); n -= k; }
+  return n;
+}
+// vyhodi z policka P[i] najviac n kusov na zem (udalost 'vyhod' spracuje main.js); vrati kolko sa vyhodilo
+export function vyhod(P, i, n = 1) {
+  const s = P[i];
+  if (!s) return 0;
+  const k = Math.min(n, s.pocet);
+  dispatchEvent(new CustomEvent('vyhod', { detail: { slot: { ...s, pocet: k } } }));
+  s.pocet -= k;
+  if (!s.pocet) P[i] = null;
+  zmena();
+  return k;
+}
 export const pocet = id => sloty.reduce((a, s) => a + (s && s.typ === id ? s.pocet : 0), 0);
 export function odober(id, n) {
   for (let i = sloty.length - 1; i >= 0 && n; i--) {
@@ -238,6 +257,16 @@ export function initInventar(onZmena) {
   let tahany = null;
   const duch = $('duch');
   addEventListener('contextmenu', e => { if (e.target.closest('#batoh')) e.preventDefault(); });
+  // Z nad polickom = vyhodit 1 kus (Ctrl / Shift + Z = cely stoh); Z mimo batohu rieši main.js (predmet z ruky)
+  let nadSlotom = null;
+  addEventListener('pointerover', e => { nadSlotom = e.target.closest?.('#batoh .slot') ?? null; });
+  addEventListener('keydown', e => {
+    if (!otvoreny || e.code !== 'KeyZ' || e.repeat || /INPUT|TEXTAREA/.test(e.target.tagName ?? '')) return;
+    e.stopImmediatePropagation();
+    if (!nadSlotom?.isConnected) return;
+    const P = nadSlotom.dataset.z === 's' ? sklad : sloty;
+    if (P?.[+nadSlotom.dataset.i]) vyhod(P, +nadSlotom.dataset.i, e.ctrlKey || e.shiftKey ? Infinity : 1);
+  }, true);
   // Q / E prepinaju karty batohu; v tom case sa klavesa neposiela hre (E by inak zbieralo veci)
   addEventListener('keydown', e => {
     if (!otvoreny || rezim !== 'batoh' || (e.code !== 'KeyQ' && e.code !== 'KeyE') || /INPUT|TEXTAREA/.test(e.target.tagName ?? '')) return;
@@ -276,6 +305,7 @@ export function initInventar(onZmena) {
     if (ek && tahany.P === sloty && PREDMETY[sloty[tahany.i]?.typ]?.vybava) dispatchEvent(new CustomEvent('naVybavu', { detail: { id: sloty[tahany.i].typ, slot: ek.dataset.ekv } }));
     const s = pod?.closest('.slot');
     if (s) presunMedzi(tahany.P, tahany.i, s.dataset.z === 's' ? sklad : sloty, +s.dataset.i);
+    else if (otvoreny && !ek && !pod?.closest('#batoh, #lista, #tip')) vyhod(tahany.P, tahany.i, Infinity);   // pustene mimo okna batohu = vyhodit cely stoh
     tahany = null; duch.style.display = 'none';
     zmena();
   });
