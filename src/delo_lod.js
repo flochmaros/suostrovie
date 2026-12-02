@@ -52,6 +52,7 @@ function zoberGulu(lod) {
 
 // ---------- mierenie ----------
 // z kamery: ktory bok (+1 pravy, -1 lavy), smer v rovine (obmedzeny okolo kolmice na bok) a naklon hlavni
+export const pomocMierenia = { fn: null };         // kraken_suboj.js: (lod, dir, strana) -> upraveny smer salvy (aim assist)
 export function mierenie(lod, yaw, pitch) {
   const fx = -Math.sin(lod.smer), fz = -Math.cos(lod.smer), rx = Math.cos(lod.smer), rz = -Math.sin(lod.smer);
   const kx = -Math.sin(yaw), kz = -Math.cos(yaw);
@@ -60,7 +61,7 @@ export function mierenie(lod, yaw, pitch) {
   const el = THREE.MathUtils.clamp(0.15 - (pitch - 0.3) * 0.6, -0.04, 0.42);   // kamera nizsie (pozeras hore) = dalej
   const c = Math.cos(el);
   const dir = new THREE.Vector3((rx * strana * Math.cos(a) + fx * Math.sin(a)) * c, Math.sin(el), (rz * strana * Math.cos(a) + fz * Math.sin(a)) * c);
-  return { strana, dir, el, doBoku: Math.abs(doBoku) };
+  return { strana, dir: pomocMierenia.fn?.(lod, dir, strana) ?? dir, el, doBoku: Math.abs(doBoku) };
 }
 const ustie = (lod, d) => { lod.model.updateMatrixWorld(); return lod.model.localToWorld(d.ustie.clone()); };
 const rychLode = lod => ({ x: lod.rych.x, z: lod.rych.y });
@@ -166,7 +167,7 @@ function kresliDrahu(lod, m, nabija) {
         dummy.scale.setScalar(0.07 + dummy.position.distanceTo(kam) * 0.0034);
       }
       dummy.updateMatrix(); bodky.setMatrixAt(i, dummy.matrix);
-      bodky.setColorAt(i, farba.set(nabija ? 0x8a8a8a : drahy[j].typ === 'terc' ? 0xff5030 : 0xfff1c8));
+      bodky.setColorAt(i, farba.set(nabija ? 0x8a8a8a : drahy[j].terc?.krakenCiel ? 0x70ff40 : drahy[j].typ === 'terc' ? 0xff5030 : 0xfff1c8));
     }
   }
   let nk = 0;
@@ -176,7 +177,7 @@ function kresliDrahu(lod, m, nabija) {
     dummy.position.copy(d.dopad); if (!zasah) dummy.position.y += 0.25;
     dummy.scale.setScalar(Math.max(2.2, dummy.position.distanceTo(kam) * 0.028) * (zasah ? 1.25 + Math.sin(cas * 12) * 0.12 : 1));
     dummy.updateMatrix(); kruhy.setMatrixAt(nk, dummy.matrix);
-    kruhy.setColorAt(nk++, farba.set(nabija ? 0x8a8a8a : zasah ? 0xff4020 : 0xffdf90));
+    kruhy.setColorAt(nk++, farba.set(nabija ? 0x8a8a8a : d.terc?.krakenCiel ? 0x70ff40 : zasah ? 0xff4020 : 0xffdf90));
   }
   kruhy.count = nk;
   for (const x of [bodky, kruhy]) { x.visible = true; x.instanceMatrix.needsUpdate = true; x.instanceColor.needsUpdate = true; }
