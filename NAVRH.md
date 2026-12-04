@@ -111,3 +111,9 @@ Celý ostrov musí ležať v pásme 4 (`pasmo(x, z) === 4`), neprekrývať iné 
 | D3 | Juh – Zatopené ruiny (nové ostrovy) |
 | D4 | Západ – Opustené osady (nové ostrovy) |
 | D5 | More pásma 4: ostrovčeky v štýle útesov (stĺpy, čierny piesok), útesy a pena po celom kruhu, prechody medzi oblasťami |
+
+### Piráti a NPC – rozhodnutia (4. 12. 2026)
+- **Priateľské NPC (zajatí námorníci):** krátke vety v bubline + menu na E (obchod, oprava lode, rada). Žiadne dlhé dialógy.
+- **Pevnosť:** dá sa dobyť **útokom** (spredu, delá na hradbách, Strážna veža) aj **potichu** (v noci cez Pašerácku jaskyňu, fúkačka s uspávacími šípkami, obchádzanie stráží).
+- **Vzhľad:** ako postava hráča (rovnaké proporcie), ale **modely aj animácie z Blenderu** (kostra + animačné klipy v .glb, v hre `AnimationMixer`); piráti a námorníci sa líšia oblečením (šatka, klobúk, brada, vesta).
+- Rozdelenie S4: **S4a** ľudia z Blenderu, **S4b** stavby pevnosti, veže a jaskyne, **S4c** AI pirátov, krádež lode, hliadkové člny, kapitán, NPC (po S4a + S4b).
