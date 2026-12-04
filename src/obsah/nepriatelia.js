@@ -55,7 +55,7 @@ export const NEPRIATELIA = {
     slabe: { meno: 'oko (len keď otvorí papuľu)', tvar: 'gula', r: 0.34, farba: 0xfff040, nasobok: 2, omraci: 1.8, spredu: true, lenPri: ['klepeto', 'vypad'],
       body: [{ uzol: 'horna', poz: [0.215, 0.19, 0.18], zaloha: [0.17, 0.69, 1.06] }, { uzol: 'horna', poz: [-0.215, 0.19, 0.18], zaloha: [-0.17, 0.69, 1.06] }] },
     loot: [['srdce_strazcu_2', 1, 1, 1], ['nacrt', 1, 1, 1], ['krokodili_zub', 4, 4, 1], ['krokodilia_koza', 2, 2, 1]] },
-  kraken: { meno: 'Kraken', zdravie: 500, rychlost: [0, 0, 0], zbadaj: 42, utok: 9, napriah: 1.0, oddych: 1.2,
+  kraken: { meno: 'Kraken', zdravie: 850, rychlost: [0, 0, 0], zbadaj: 42, utok: 9, napriah: 1.0, oddych: 1.2,
     dmg: 32, knock: 16, utek: 0, pasmo: 4, noc: false, biom: null, max: 1, bar: [3, 0.3], vyska: 6,
     boss: true, scale: 3, polomer: 3.6, farba: 0xb070a0, staticky: true, voda: true, fazaHp: 0.5,
     dupot: { dosah: 11, napriah: 1.5, dmg: 30, knock: 22 },
