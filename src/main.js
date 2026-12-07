@@ -53,6 +53,7 @@ import { nastavOddych, nastavMokrotu } from './preziti.js';
 import { initVystroj } from './vystroj.js';
 import { aktualizujRuiny } from './ruiny_zona.js';
 import { initPoklad, aktualizujPoklad, ulozPoklad, nacitajPoklad } from './jaskyna_poklad.js';
+import { initPevnost, aktualizujPevnost, atmosferaPevnosti, ulozPevnost, nacitajPevnost, PEVNOST } from './pevnost.js';
 import { initTermal, aktualizujTermal, vPrameni, ponukaKalenia } from './termal.js';
 import { aktualizujFunkcne, najdiFunkcnu, obsluha, nastavDym } from './funkcne.js';
 import { ZDROJE } from './obsah/zdroje.js';
@@ -112,6 +113,7 @@ initDelo(scena, { zvuky, kam, kamera });             // dela a delove gule (delo
 initDeloLod(scena, { oznam: t => oznam(t), zvuky, kam, kamera });
 nastavTlak((x, z) => stopaLode(1, x, z, 0, 0, 0, 2.4, 2.4, 0.05, 0.5, 0.8, 4));
 initDielnu(scena, { oznam: t => oznam(t), kam, kamera, hrac });   // kovacska dielna predkov na Ohnivej hore (zelezo)
+initPevnost(scena, { oznam: t => oznam(t), hrac });   // piratska pevnost, Strazna veza, Paseracka jaskyna
 initZbrojnicu(scena, { oznam: t => oznam(t), kam, hrac });   // zbrojnica a sklad predkov na 2. terase dielne
 hrac.poz.set(start.hrac.x, vyskaTerenu(start.hrac.x, start.hrac.z), start.hrac.z);
 
@@ -156,6 +158,7 @@ try {
     opravZnacku();
     nacitajZbrojnicu(u.zbrojnica);
     nacitajPoklad(u.zatoka);
+    nacitajPevnost(u.pevnost);
     nacitajStaty(u.staty);
     nacitajHmlu(u);
     nacitajStrely(u.strely);
@@ -174,7 +177,7 @@ function uloz() {
   try {
     localStorage.setItem(KLUC, JSON.stringify({ hrac: hrac.poz.toArray(),
       lode: lode.map(l => ({ d: l.druh, x: +l.poz.x.toFixed(1), z: +l.poz.y.toFixed(1), s: +l.smer.toFixed(3), u: l.uroven, v: l.vyl, sk: l.sklad, tr: Math.round(l.trup), vo: +l.voda.toFixed(2) })), aktivna: lode.indexOf(kanoe), lodenice: ulozLodenice(),
-      ts: Date.now(), dielna: ulozDielnu(), zbrojnica: ulozZbrojnicu(), vKanoe, naPalube, objavene: [...objavene], zobrate: [...zobrate], inventar: sloty, cas, rastliny: stavRastlin(), preziti: ulozPreziti(), pocasie: ulozPocasie(), ohne: ulozOhne(), varenie: ulozVarenie(), fakle: ulozFakle(), stavby: ulozStavby(), ulohy: ulozUlohy(), majaky: ulozMajaky(), znacky: ulozZnacky(), hmla: ulozHmlu(), postel, staty: ulozStaty(), recepty: ulozRecepty(), zatoka: ulozPoklad(), strely: ulozStrely(), polozene: ulozPolozene() }));
+      ts: Date.now(), dielna: ulozDielnu(), zbrojnica: ulozZbrojnicu(), vKanoe, naPalube, objavene: [...objavene], zobrate: [...zobrate], inventar: sloty, cas, rastliny: stavRastlin(), preziti: ulozPreziti(), pocasie: ulozPocasie(), ohne: ulozOhne(), varenie: ulozVarenie(), fakle: ulozFakle(), stavby: ulozStavby(), ulohy: ulozUlohy(), majaky: ulozMajaky(), znacky: ulozZnacky(), hmla: ulozHmlu(), postel, staty: ulozStaty(), recepty: ulozRecepty(), zatoka: ulozPoklad(), pevnost: ulozPevnost(), strely: ulozStrely(), polozene: ulozPolozene() }));
     return true;
   } catch (e) { return false; /* ukladanie nedostupne */ }
 }
@@ -667,6 +670,7 @@ function aktualizuj(dt) {
   const tStavba = aktualizujStavby({ kamera, hlava: new THREE.Vector3(hrac.poz.x, hrac.poz.y + 1.55, hrac.poz.z), yaw: kam.yaw, t: cas, hrac: hrac.poz, aktivne: !vKanoe && !naPalube && zivy && !jeOtvoreny() });
   { const mj = aktualizujMajak(dt, cas, { hrac, tma: 1 - Math.min(1, poc?.svetlo ?? 1), pesi: !vKanoe && !naPalube && zivy && !jeOtvoreny() }); if (mj && !tStavba) napoveda = mj;
     const pk = aktualizujPoklad(dt, { hrac, pesi: !mj && !vKanoe && !naPalube && zivy && !jeOtvoreny() }); if (pk && !tStavba) napoveda = pk; }
+  { const pv = aktualizujPevnost(dt, cas, { stred: vKanoe || naPalube ? kanoe.model.position : hrac.poz, pesi: !vKanoe && !naPalube && zivy && !jeOtvoreny() }); if (pv && !tStavba) napoveda = pv; }
   { const rn = aktualizujRuiny(vKanoe || naPalube ? kanoe.model.position : hrac.poz, !vKanoe && !naPalube && zivy && !jeOtvoreny()); if (rn && !tStavba) napoveda = rn; }
   { const dn = aktualizujDielnu(dt, cas, { hrac: hrac.poz, pesi: !vKanoe && !naPalube && zivy && !jeOtvoreny() }); if (dn && !tStavba) napoveda = dn; }
   { const zb = aktualizujZbrojnicu(dt, cas, { hrac: hrac.poz, pesi: !vKanoe && !naPalube && zivy && !jeOtvoreny() }); if (zb && !tStavba) napoveda = zb; }
@@ -693,6 +697,7 @@ function aktualizuj(dt) {
   scena.fog.near = podVodou ? 0.5 : MLHA.near;
   scena.fog.far = podVodou ? 40 : MLHA.far;
   aktualizujHororovuZonu(cas, { scena, kamera, g, stred, podVodou });
+  atmosferaPevnosti({ scena, kamera, g, stred, podVodou });
   if (naznakTicha(stred)) oznam('Aké ticho… ani jeden vták.');
 
   ocean.aktualizuj(stred.x, stred.z, cas);
@@ -763,7 +768,7 @@ snimok();
 window.hra = {
   g, hrac, kamera, objavene, oznam, get kanoe() { return kanoe; }, lode, kam, scena, zobrate, sloty, stavPreziti,
   hodina: hodinaHry, bledi: () => stavBledych(), rezia: stavRezie, hluk, bledyZoz: zoznamBledych, bledyAI: v => (bledyNast.ai = v ?? !bledyNast.ai), bledySem: () => bledySem(hrac)?.id, vykuk: () => vykukniSem(hrac)?.id ?? 'nie je strom',
-  kraken: stavKraken, polozene: zoznamPolozenych, strely: stavStrely, vystrel: vystrelProjektil, harpuna: stavHarpuny,
+  pevnost: () => PEVNOST, kraken: stavKraken, polozene: zoznamPolozenych, strely: stavStrely, vystrel: vystrelProjektil, harpuna: stavHarpuny,
   nepriatelia: zoznamNepriatelov, spawn: druh => spawnPriHracovi(druh, hrac.poz),
   get vKanoe() { return vKanoe; },
   sim(sekundy, drz = [], stlac1 = []) {
