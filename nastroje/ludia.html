@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<title>Náhľad ľudí (piráti, námorníci)</title>
+<style>
+  body { margin: 0; overflow: hidden; background: #9fc4cf; font: 13px system-ui, sans-serif; }
+  #panel { position: fixed; top: 8px; left: 8px; right: 8px; display: flex; flex-wrap: wrap; gap: 4px; }
+  button { padding: 4px 9px; border: 1px solid #35606a; border-radius: 6px; background: #eef6f5; cursor: pointer; }
+  button.aktivny { background: #35606a; color: #fff; }
+  #info { position: fixed; bottom: 8px; left: 8px; color: #123; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="panel"></div>
+<div id="info">Ťahaj myšou = otáčanie, koliesko = priblíženie. Vľavo je postava hráča na porovnanie.</div>
+<script type="module">
+// ?klip=beh  ?pomaly=0.3  ?len=pirat1 (jeden clovek zblizka)
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { nacitajLudi, vytvorCloveka, VARIANTY, KLIPY } from '../src/ludia.js';
+import { postavModel } from '../src/postava.js';
+
+const q = new URLSearchParams(location.search);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(devicePixelRatio);
+renderer.shadowMap.enabled = true;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+document.body.appendChild(renderer.domElement);
+const scena = new THREE.Scene();
+scena.background = new THREE.Color(0x9fc4cf);
+const kamera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.1, 100);
+scena.add(new THREE.HemisphereLight(0xcfe8ff, 0x8a7350, 1.3));
+const slnko = new THREE.DirectionalLight(0xfff0d8, 2.4);
+slnko.position.set(3, 6, 5); slnko.castShadow = true;
+Object.assign(slnko.shadow.camera, { left: -6, right: 6, top: 4, bottom: -4 });
+slnko.shadow.mapSize.set(2048, 2048); slnko.shadow.normalBias = 0.02;
+scena.add(slnko);
+const zem = new THREE.Mesh(new THREE.CircleGeometry(12, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xcdb98c }));
+zem.receiveShadow = true;
+scena.add(zem);
+
+await nacitajLudi();
+const ludia = [];
+const len = q.get('len');
+const vsetci = Object.entries(VARIANTY).flatMap(([druh, z]) => z.map((_, variant) => ({ druh, variant })))
+  .filter(o => !len || o.druh + o.variant === len);
+const n = vsetci.length + 1;
+const mesto = k => (k - (n - 1) / 2) * 0.9;
+const J = postavModel();                                   // hrac na porovnanie
+J.telo.position.set(mesto(0), 0.95, 0); J.telo.rotation.y = Math.PI; scena.add(J.telo);
+vsetci.forEach((o, k) => {
+  const c = vytvorCloveka(o);
+  c.g.position.x = mesto(k + 1);
+  scena.add(c.g); ludia.push(c);
+});
+
+const d = len ? 4.5 : 11;
+kamera.position.set(0, 1.6, d);
+const ovl = new OrbitControls(kamera, renderer.domElement);
+ovl.target.set(0, 0.95, 0); ovl.update();
+
+const panel = document.getElementById('panel');
+function prepni(meno) {
+  ludia.forEach(c => c.hraj(meno, { znova: true }));
+  panel.querySelectorAll('button').forEach(b => b.classList.toggle('aktivny', b.textContent === meno));
+  cas = 0; klip = meno;
+}
+let cas = 0, klip = 'stoj';
+for (const meno of Object.keys(KLIPY)) {
+  const b = document.createElement('button');
+  b.textContent = meno; b.onclick = () => prepni(meno); panel.appendChild(b);
+}
+prepni(q.get('klip') || 'stoj');
+
+const hodiny = new THREE.Clock();
+let rychlost = +(q.get('pomaly') || 1);
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(0.05, hodiny.getDelta()) * rychlost;
+  cas += dt;
+  ludia.forEach(c => c.aktualizuj(dt));
+  if (!KLIPY[klip].slucka && cas > 3) { cas = 0; ludia.forEach(c => c.hraj(klip, { znova: true })); }   // jednorazove opakuj
+  ovl.update();
+  renderer.render(scena, kamera);
+});
+addEventListener('resize', () => { kamera.aspect = innerWidth / innerHeight; kamera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+// ladenie z konzoly: zastav cas v danom bode klipu
+window.nahlad = { ludia, kamera, ovl, scena, prepni, stoj(meno, t) { prepni(meno); rychlost = 0; ludia.forEach(c => { c.hraj(meno, { znova: true, prechod: 0 }); c.aktualizuj(t); }); } };
+</script>
+</body>
+</html>

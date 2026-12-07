@@ -1,6 +1,7 @@
 // Start hry a hlavna slucka: spaja grafiku, svet, hraca, kanoe, kameru, inventar, zvuk a HUD.
 import * as THREE from 'three';
 import { vytvorGrafiku, FARBA_HMLY } from './grafika.js';
+import { skuskaLudi } from './ludia.js';
 import { zasahni, aktualizujBoj, initBoj, stav as bojStav } from './boj.js';
 import { initHarpunu, pripojLano, aktualizujHarpunu, harpunaTaha, napovedaHarpuny, stavHarpuny } from './harpuna.js';
 import { initStrely, vstupStrely, aktualizujStrely, mieriSa, napovedaStrelby, najdiLeziace, zoberLeziace, ulozStrely, nacitajStrely, stavStrely, vystrelProjektil } from './strely.js';
@@ -765,6 +766,7 @@ window.hra = {
   hodina: hodinaHry, bledi: () => stavBledych(), rezia: stavRezie, hluk, bledyZoz: zoznamBledych, bledyAI: v => (bledyNast.ai = v ?? !bledyNast.ai), bledySem: () => bledySem(hrac)?.id, vykuk: () => vykukniSem(hrac)?.id ?? 'nie je strom',
   kraken: stavKraken, polozene: zoznamPolozenych, strely: stavStrely, vystrel: vystrelProjektil, harpuna: stavHarpuny,
   nepriatelia: zoznamNepriatelov, spawn: druh => spawnPriHracovi(druh, hrac.poz),
+  ludia: klip => skuskaLudi(scena, hrac.poz, vyskaTerenu, kam.yaw, klip),
   get vKanoe() { return vKanoe; },
   sim(sekundy, drz = [], stlac1 = []) {
     drz.forEach(k => klavesy.add(k));
