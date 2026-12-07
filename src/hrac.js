@@ -96,7 +96,7 @@ export function vytvorHraca(scena) {
         t.chx = -0.05 - beh * 0.22; t.chy = s * 0.12;
         t.ty = 0.95 + Math.abs(c) * 0.04 - beh * 0.04;
         // kroky (zvuk): pri zmene znamienka sinusu
-        if (Math.sign(s) !== poslednySin) { poslednySin = Math.sign(s); h.priKroku?.(); }
+        if (Math.sign(s) !== poslednySin) { poslednySin = Math.sign(s); if (!h.plizi) h.priKroku?.(); }
       } else if (stav === 'stoj') {
         t.chx = Math.sin(cas * 1.6) * 0.015;                          // dychanie
         t.hy = Math.sin(cas * 0.37) * 0.35 * Math.max(0, Math.sin(cas * 0.13));   // obcas sa rozhliadne
@@ -123,6 +123,8 @@ export function vytvorHraca(scena) {
         t.rL = 1.0 + Math.sin(padloFaza) * 0.45; t.rP = 1.0 - Math.sin(padloFaza) * 0.45; t.lL = t.lP = 0.7;
         t.rLz = -0.25; t.rPz = 0.25; t.chx = -0.1 + Math.cos(padloFaza) * 0.08;
       }
+      // zakradanie (C): drep, predklon
+      if (h.plizi && (stav === 'stoj' || stav === 'chodza')) { t.ty -= 0.24; t.chx -= 0.32; t.hx += 0.28; t.sL += 0.65; t.sP += 0.65; t.kL -= 1.15; t.kP -= 1.15; }
       // fakla: prava ruka ju drzi zdvihnutu pred telom (utoky a zdvihanie nizsie tuto pozu prepisu)
       if (vRuke && h.nesieFaklu && stav !== 'plavanie' && stav !== 'potapanie' && stav !== 'sedi') {
         t.rP = 0.72 + (stav === 'chodza' ? s * 0.07 : Math.sin(cas * 1.6) * 0.015); t.lP = 0.96; t.rPz = 0.55;
@@ -303,8 +305,9 @@ export function vytvorHraca(scena) {
       h.plava = Math.max(vyskaTerenu(h.poz.x, h.poz.z), vyskaPodlahy(h.poz.x, h.poz.z, h.poz.y), vyskaStrechy(h.poz.x, h.poz.z, h.poz.y), vyskaMosta(h.poz.x, h.poz.z, h.poz.y), vyskaPevnosti(h.poz.x, h.poz.z, h.poz.y)) < voda - 1.3;
       if (h.plava && !bolVoVode && h.vy < -2) h.priSplachu?.(Math.min(-h.vy / 8, 1));
       bolVoVode = h.plava;
-      const sprint = klavesy.has('ShiftLeft') && !h.mierenie;
-      const rychlost = (h.plava ? (sprint ? 4.5 : 3) : (sprint ? 8.5 : 4.6)) * (h.nasobok ?? 1) * (h.mierenie ? 0.55 : 1);
+      h.plizi = !h.plava && h.naZemi && klavesy.has('KeyC');          // zakradanie: pomaly a potichu (pirati.js)
+      const sprint = klavesy.has('ShiftLeft') && !h.mierenie && !h.plizi;
+      const rychlost = (h.plava ? (sprint ? 4.5 : 3) : (sprint ? 8.5 : h.plizi ? 2.2 : 4.6)) * (h.nasobok ?? 1) * (h.mierenie ? 0.55 : 1);
       const zrychl = h.naZemi || h.plava ? 12 : 3;                    // vo vzduchu sa smer meni pomaly
       h.rych.x = tlm(h.rych.x, mx * rychlost, zrychl, dt);
       h.rych.z = tlm(h.rych.z, mz * rychlost, zrychl, dt);

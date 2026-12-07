@@ -1,0 +1,14 @@
+/* Bublinky NPC, menu priatelskeho NPC a ukazovatel pacenia (npc.js). */
+.bublina { position: fixed; z-index: 6; transform: translate(-50%, -100%); max-width: 220px; padding: 6px 12px; border-radius: 14px; background: var(--pergamen); color: var(--atrament); font-weight: 800; font-size: 14px; line-height: 1.25; text-align: center; pointer-events: none; box-shadow: 0 3px 10px rgba(0,0,0,.35); }
+.bublina::after { content: ''; position: absolute; left: 50%; bottom: -7px; margin-left: -7px; border: 7px solid transparent; border-bottom: 0; border-top-color: var(--pergamen); }
+.bublina.zla { background: #ffd9cf; color: #7a1d10; }
+.bublina.zla::after { border-top-color: #ffd9cf; }
+#npc-menu { position: fixed; z-index: 30; left: 50%; bottom: 120px; transform: translateX(-50%); width: min(340px, 92vw); padding: 14px; border-radius: 18px; background: var(--sklo); border: 1px solid var(--okraj-skla); backdrop-filter: var(--rozmaz); color: var(--text-svetly); display: flex; flex-direction: column; gap: 8px; }
+#npc-menu[hidden] { display: none; }
+#npc-menu h4 { margin: 0; font-size: 18px; }
+#npc-menu p { margin: 0; font-size: 14px; min-height: 18px; color: var(--piesok); }
+#npc-menu button { font: inherit; font-weight: 800; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--okraj-skla); background: var(--sklo-svetle); color: inherit; cursor: pointer; text-align: left; }
+#npc-menu button:hover { background: var(--koral); color: #2a0f08; }
+#pacenie { position: fixed; z-index: 7; left: 50%; top: 58%; width: 180px; height: 10px; transform: translateX(-50%); border-radius: 6px; background: rgba(0,0,0,.5); overflow: hidden; }
+#pacenie[hidden] { display: none; }
+#pacenie b { display: block; height: 100%; background: var(--zlata); }

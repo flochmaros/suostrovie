@@ -80,7 +80,7 @@ export function vypalSalvu(lod, strana, dir) {
     pocetVystr++;
   }
   if (!pocetVystr) { ctx.oznam('Nemáš delové gule'); ctx.zvuky.cvak(); return false; }
-  n[strana] = NABIJANIE;
+  n[strana] = NABIJANIE * (lod.posadkaNamornikov ? 0.7 : 1);   // namornici nabijaju rychlejsie
   return true;
 }
 

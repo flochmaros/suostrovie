@@ -14,7 +14,7 @@ import { vzdialenostKJaskyni } from './horor_zona.js';
 import { plodVoSvete, zhodPlody, zatras } from './vegetacia.js';
 import { zoznamNepriatelov, udriNepriatela } from './nepriatelia.js';
 import { bledi, udriBledych, hluk } from './bledi.js';
-import { stav as bojStav, cislo } from './boj.js';
+import { stav as bojStav, cislo, cieleNavyse } from './boj.js';
 import { sloty, vybranyIndex, vybranyPredmet, pridaj, obnov, pocet, odober } from './inventar.js';
 import { vytvorCastice } from './castice.js';
 import { zvuky } from './zvuk.js';
@@ -102,6 +102,7 @@ export function vystrelProjektil({ typ, poz, smer, sila = 1, dmg, efekty, strele
     toc: new V3(R(1), R(0.4), R(1)).normalize(), tocR: 6 + rychlost * 0.4,
   };
   v.g.position.copy(v.poz);
+  if (strelec === 'hrac' && !v.efekty?.ticho) hluk(poz.x, poz.z, 7, 'vystrel');   // fukacka je ticha
   if (def.tvar === 'tyc') v.g.quaternion.setFromUnitVectors(HROT, t1.copy(v.rych).normalize());
   return pridajVec(v);
 }
@@ -124,6 +125,11 @@ function zasahNepriatela(p, r) {
     if (e.mrtvy || e.nepristupny) continue;
     const y0 = e.g.position.y, h = Math.max((e.def.vyska ?? 1.6) * (e.sc || 1) * 0.8, 0.8);
     if (p.y > y0 - r && p.y < y0 + h + r && Math.hypot(p.x - e.x, p.z - e.z) < (e.def.polomer || 0.4) + 0.2 + r) return { druh: 'nepriatel', e, y: y0 };
+  }
+  for (const e of cieleNavyse.zoznam()) {                // pirati
+    if (e.mrtvy || !e.g) continue;
+    const y0 = e.poz.y;
+    if (p.y > y0 - r && p.y < y0 + 1.9 + r && Math.hypot(p.x - e.x, p.z - e.z) < e.def.polomer + 0.15 + r) return { druh: 'pirat', e, y: y0 };
   }
   for (const b of bledi) {
     if (!b.g.visible || b.stav === 'mrtvy') continue;
@@ -246,12 +252,12 @@ function skontroluj(v, predosly, smer, dlzka) {
       const l = Math.hypot(v.rych.x, v.rych.z) || 1, fx = v.rych.x / l, fz = v.rych.z / l, dmg = Math.round(v.dmg * 10) / 10;
       const o = { dosah: 0.6, kuzel: -2, knock: 0.35 * def.hmotnost * (0.4 + v.sila), ...v.efekty,
         strela: { poz: p.clone(), rych: v.rych.clone() } };   // podla tohto nepriatelia.js zisti zasah slabeho miesta bossa
-      (n.druh === 'bledy' ? udriBledych : udriNepriatela)(n.e.x - fx * 0.25, n.e.z - fz * 0.25, fx, fz, v.dmg, o);
+      (n.druh === 'bledy' ? udriBledych : n.druh === 'pirat' ? cieleNavyse.udri : udriNepriatela)(n.e.x - fx * 0.25, n.e.z - fz * 0.25, fx, fz, v.dmg, o);
       cislo(n.e.x, p.y + 0.3, n.e.z, Math.round(dmg * (o.slabe || 1) * 10) / 10, v.sila > 0.85 || !!o.slabe);
       ciastocky(p, 14, [0xffe9a0, 0xffffff, 0xff6a50], 3.5, 3.5);
       if (!v.efekty?.ticho) { bojStav.hitstop = Math.max(bojStav.hitstop, 0.04 + 0.06 * v.sila); S.kam.zatras(0.015 + 0.03 * v.sila); zvuky.zasah(); }
       trafilZivy(v, { co: 'nepriatel', meno: n.e.def.meno ?? n.e.id ?? 'Bledý', dmg });
-      zasiahnute(v, [n.e]);
+      if (n.druh === 'pirat') odrazOdCiela(v); else zasiahnute(v, [n.e]);   // na animovanom cloveku by sip plaval
       return;
     }
     if (zasiahniZviera?.(p.x, p.y, p.z, def.polomer + 0.1, v.dmg, v.efekty)) {
@@ -302,7 +308,7 @@ function skontroluj(v, predosly, smer, dlzka) {
       zvuky.uder(material === 'list' ? 'list' : material);
       ciastocky(p, 10, material === 'kamen' ? [0x9a978f, 0xd0ccc0] : [0x8a6240, 0xb08a5a], 2.2, 2);
       posledny = { co: 'strom', strom: u.u.typ, typ: v.typ, poz: p.toArray().map(n => +n.toFixed(1)) };
-      hluk(p.x, p.z, 16, 'hod');
+      if (!v.efekty?.ticho) hluk(p.x, p.z, 16, 'hod');
       if (def.zapichne && material === 'drevo' && rychlost > 9) {
         if (skusZlomit(v)) return;
         zapichni(v, u.u);
@@ -338,7 +344,7 @@ function skontroluj(v, predosly, smer, dlzka) {
   const n = normalaTerenu(p.x, p.z, t3), vn = v.rych.dot(n);
   if (!v.naZemi && vn < -2.5) {                             // poriadny dopad (nie kotulanie)
     if (!v.voVode) dopadNaZem(p, rychlost);
-    hluk(p.x, p.z, 12, 'hod');
+    if (!v.efekty?.ticho) hluk(p.x, p.z, 12, 'hod');
     if (!v.zasiahol && !v.dopadol) posledny = { co: 'teren', typ: v.typ, poz: p.toArray().map(x => +x.toFixed(1)) };
     const prvy = !v.dopadol;
     v.dopadol = true;
@@ -462,7 +468,7 @@ function ukazPanel(z) {
 // zaciatok ruky, odkial vec vyleti
 function bodRuky(smerYaw, out) {
   const h = S.hrac.poz, fx = -Math.sin(smerYaw), fz = -Math.cos(smerYaw);
-  return out.set(h.x - fz * 0.34 + fx * 0.35, h.y + (sedi ? 1.25 : 1.72), h.z + fx * 0.34 + fz * 0.35);   // v kanoe sedis nizsie
+  return out.set(h.x - fz * 0.34 + fx * 0.35, h.y + (sedi ? 1.25 : S.hrac.plizi ? 1.38 : 1.72), h.z + fx * 0.34 + fz * 0.35);   // v kanoe sedis nizsie
 }
 // smer hodu: najdi, na co ukazuje stred obrazovky, a mier z ruky tam (+ maly nadhod, nech je obluk prirodzeny)
 function smerMierenia(out, ruka, strelivo = null) {
