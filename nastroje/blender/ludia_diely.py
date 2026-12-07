@@ -72,9 +72,12 @@ def dlan(D, s, st):
     # zatvorena past: drzadlo ide pozdlz z cez y = 0.84
     D.loft([(0.900, 0.020, 0.027, x, 0), (0.874, 0.024, 0.038, x + 0.008 * s, -0.004), (0.848, 0.025, 0.046, x + 0.018 * s, -0.008),
             (0.822, 0.020, 0.044, x + 0.016 * s, -0.008), (0.806, 0.012, 0.034, x + 0.006 * s, -0.008)], KOZA_S, v, K=9)
-    for z in (-0.036, -0.014, 0.008, 0.028):
-        D.rura([(x + 0.026 * s, 0.834, z, 0.0125), (x + 0.012 * s, 0.808, z, 0.0115), (x - 0.012 * s, 0.815, z, 0.0105),
-                (x - 0.018 * s, 0.834, z, 0.009)], KOZA_S, v, K=5, tien=lambda p: 0.93)
+    # prsty ako jeden ohnuty blok, medzery medzi prstami su len tienom
+    prsty = [(0.026, 0.836, 0.0125), (0.014, 0.808, 0.0120), (-0.010, 0.812, 0.0105), (-0.019, 0.834, 0.0085)]
+    D.plocha([[(x + px * s + dx * s, y + dy, z) for z in (-0.044, -0.026, -0.015, -0.004, 0.007, 0.018, 0.034)
+               for dx, dy in ((0, 0),)] for px, y, _ in prsty], KOZA_S, v, zavri=False,
+             tien=lambda p: 0.80 if min(abs(p.z + 0.026), abs(p.z + 0.004), abs(p.z - 0.018)) < 0.003 else 0.96)
+    D.plocha([[(x + (px - 0.016) * s, y + 0.008, z) for z in (-0.042, 0.032)] for px, y, _ in prsty], KOZA_T, v, zavri=False)
     D.rura([(x + 0.004 * s, 0.878, -0.024, 0.017), (x - 0.014 * s, 0.856, -0.047, 0.0135),
             (x - 0.024 * s, 0.832, -0.050, 0.010)], KOZA_S, v, K=6)
 
@@ -162,9 +165,10 @@ def telo():
         x, y = 0.046 * s, 0.121
         zo = tvar_z(x, y) + 0.006
         hg(D, (x, y, zo), (0.048, 0.037, 0.026), 0xe9e2d6, 10)
-        hg(D, (x - 0.002 * s, y - 0.001, zo - 0.0115), (0.026, 0.027, 0.009), 0x5c3a1c, 9)
-        hg(D, (x - 0.002 * s, y - 0.001, zo - 0.0148), (0.013, 0.014, 0.005), 0x0d0a08, 7)
-        hg(D, (x - 0.002 * s + 0.006, y + 0.007, zo - 0.0165), (0.007, 0.007, 0.004), 0xf6f0e6, 5)
+        for ox, oy, oz, rr, farba, n in ((-0.002 * s, -0.001, -0.0138, 0.0135, 0x5c3a1c, 9), (-0.002 * s, -0.001, -0.0150, 0.0068, 0x0d0a08, 7),
+                                         (0.006 - 0.002 * s, 0.007, -0.0160, 0.0036, 0xf6f0e6, 5)):
+            D.plocha([[H(x + ox + rr * k * math.cos(i / n * TAU), y + oy + rr * k * math.sin(i / n * TAU), zo + oz) for i in range(n)]
+                      for k in (1.0, 0.05)], farba, 'hlava', konce=(False, True))
         horne = [(x + s * dx, y + dy, zo + dz) for dx, dy, dz in
                  ((-0.026, -0.001, -0.004), (-0.010, 0.015, -0.014), (0.012, 0.015, -0.013), (0.028, 0.003, -0.002))]
         hr(D, [(px, py + 0.003, pz + 0.002, r) for (px, py, pz), r in zip(horne, (0.003, 0.0065, 0.0065, 0.003))], KOZA, K=5)
@@ -456,7 +460,7 @@ def vlasy():
     rnd = random.Random(11)
     D = diel('vlasy_kratke')
     ciapka_plocha(D, pramen_farba(VLASY, VLASY_S), 1.02, hranica)
-    for i in range(16):
+    for i in range(10):
         a = rnd.uniform(0, TAU)
         th = rnd.uniform(0.2, max(0.3, hranica(a) - 0.3))
         p = Vector(na_vlasoch(th, a, 1.04))
@@ -591,7 +595,118 @@ def pokryvky():
        ZLATO, K=4, konce=(False, False))
 
 
+# ---------- doplnkove diely pirátov ----------
+KABATIK = 0x3b3a39
+
+
+def gulicky(D, body, farba):                          # vrkoc: retaz striedavo vychylenych "oviek"
+    for i, (x, y, z, rr) in enumerate(body):
+        hg(D, (x + (0.006 if i % 2 else -0.006), y, z), (rr * 2.1, rr * 2.4, rr * 1.8), farba, 6)
+
+
+def hlava_navyse():
+    D = diel('vrkoc')
+    ciapka_plocha(D, pramen_farba(VLASY, VLASY_S), 1.025, hranica)
+    gulicky(D, [(0, 0.075, 0.138, 0.026), (0, 0.040, 0.146, 0.024), (0, 0.006, 0.150, 0.022), (0, -0.027, 0.153, 0.020),
+                (0, -0.058, 0.156, 0.017)], VLASY_S)
+    hr(D, [(0, -0.075, 0.157, 0.013), (0, -0.092, 0.158, 0.013)], KOZENA, K=6)
+    hr(D, [(0, -0.092, 0.158, 0.012), (0, -0.135, 0.162, 0.002)], VLASY, K=6)
+
+    D = diel('brada_zapletena')
+    celust(D, pramen_farba(VLASY, VLASY_S), 2.25, lambda v, a: 0.004 + 0.016 * math.sin(min(1, v * 1.1) * math.pi * 0.8), predlz=0.012)
+    fuz(D, VLASY, 1.4)
+    for s in (-1, 1):
+        gulicky(D, [(0.026 * s, -0.012, -0.120, 0.017), (0.031 * s, -0.036, -0.124, 0.015), (0.035 * s, -0.058, -0.123, 0.013)], VLASY_S)
+        hr(D, [(0.036 * s, -0.070, -0.122, 0.010), (0.037 * s, -0.082, -0.121, 0.010)], ZLATO, K=6)
+        hr(D, [(0.037 * s, -0.082, -0.121, 0.008), (0.040 * s, -0.108, -0.116, 0.001)], VLASY, K=5)
+
+    D = diel('jazva')                                  # cez prave obocie a lico
+    for body in (((0.030, 0.196), (0.046, 0.170), (0.052, 0.152)), ((0.058, 0.100), (0.068, 0.076), (0.062, 0.052))):
+        hr(D, [(*na_tvari(x, y, 0.0035), 0.0036) for x, y in body], 0xd29a86, K=4, na=2)
+        x, y = body[1]
+        for dy in (-0.008, 0.008):
+            hr(D, [(*na_tvari(x - 0.008, y + dy, 0.0035), 0.0018), (*na_tvari(x + 0.008, y + dy + 0.003, 0.0035), 0.0018)], 0x8a5040, K=3)
+
+
+def odev_navyse():
+    D = diel('kosela_bez')                             # bez rukavov, snurovana
+    ZAKL = 0x857a66
+    trup_loft(D, ZAKL, d=0.003, od=0.0, po=0.495)
+    vystrih(D, hlbka=0.37)
+    for s in (-1, 1):                                  # strapkane okraje prieramkov
+        D.rura([(s * (0.215 + 0.016 * math.sin(a)), 1.40 + 0.075 * math.cos(a), 0.075 * math.sin(a), 0.010)
+                for a in [i / 10 * TAU for i in range(11)]], zmiesaj(ZAKL, 0, 0.3), TRUP, K=4, konce=(False, False))
+
+    D = diel('kabatik')
+
+    def otvor(c):
+        return c.z < 0 and abs(c.x) < 0.048 + 0.2 * max(0, c.y - 1.30)
+
+    trup_loft(D, KABATIK, d=0.022, od=0.0, po=0.49, diera=otvor, konce=(False, False))
+    D.loft([(1.045, 0.203, 0.134, 0, 0), (0.965, 0.214, 0.146, 0, 0), (0.905, 0.220, 0.152, 0, 0)], KABATIK, 'boky', K=18,
+           konce=(False, False), diera=lambda c: c.z < 0 and abs(c.x) < 0.05)
+    rukavy(D, KABATIK, po=0.95, d=0.016)
+    for s, st in ((-1, 'L'), (1, 'P')):
+        D.rura([(RAM * s, y, 0, rr) for y, rr in ((1.01, 0.058), (0.97, 0.062), (0.945, 0.056))], KOZENA, RUKA(st), K=9)
+        D.rura([(*na_trupe(s * (0.056 + 0.2 * max(0, y - 0.27)), y, 0.028), 0.011) for y in (0.0, 0.15, 0.27, 0.37, 0.47)],
+               zmiesaj(KABATIK, 0, 0.35), TRUP, K=5)
+        for y in (0.12, 0.23):
+            D.gula(na_trupe(s * 0.085, y, 0.03), (0.024, 0.024, 0.013), KOV_T, TRUP, segm=6)
+
+    D = diel('nohavice_naberane')                      # siroke, zastrcene do vysokych cizem
+    FARBA = 0x4d453c
+    boky_loft(D, FARBA, d=0.004)
+    for s, st in ((-1, 'L'), (1, 'P')):
+        D.loft([(y, rr, rr, S * s, 0) for y, rr in ((0.945, 0.075), (0.86, 0.108), (0.72, 0.108), (0.58, 0.100), (0.50, 0.095),
+                                                   (0.455, 0.082), (0.42, 0.068))], FARBA, NOHA(st), K=10,
+               tien=lambda p: 0.9 + 0.14 * math.sin(math.atan2(p.x, p.z) * 7 + p.y * 20))
+
+    D = diel('cizmy_vysoke')
+    for s, st in ((-1, 'L'), (1, 'P')):
+        noha_rura(D, s, st, 0.47, 0.06, KOZENA_T, d=0.017)
+        chodidlo(D, s, st, KOZENA_T, d=0.009)
+        D.loft([(0.405, 0.084, 0.086, S * s, 0.006), (0.455, 0.096, 0.098, S * s, 0.0), (0.485, 0.090, 0.092, S * s, 0.0)],
+               KOZENA, NOHA(st), K=10, konce=(False, False))
+        D.kocka((S * s, 0.008, -0.052), (0.112, 0.016, 0.255), 0x1c140e, 'chodidlo_' + st)
+
+    D = diel('nohavice_trhane')
+    FARBA = 0x55524a
+
+    def diery(c):
+        return any((c - Vector(p)).length < rr for p, rr in (((-0.10, 0.50, -0.07), 0.055), ((0.17, 0.70, -0.02), 0.045),
+                                                           ((0.09, 0.30, 0.07), 0.045)))
+
+    boky_loft(D, FARBA)
+    for s, st in ((-1, 'L'), (1, 'P')):
+        po = 0.16 if s > 0 else 0.25
+        prof = [(y, rr + 0.014) for y, rr in NOHA_PROF if y >= po]
+        D.plocha([[(S * s + rr * math.sin(j / 9 * TAU),
+                    y + (0.05 * sum3((j * 0.9 * s, 0.2, 0.4), 1) if i == len(prof) - 1 else 0), -rr * math.cos(j / 9 * TAU))
+                   for j in range(9)] for i, (y, rr) in enumerate(prof)], FARBA, NOHA(st), konce=(True, False), diera=diery)
+        noha_rura(D, s, st, 0.78, po + 0.05, KOZA, d=-0.004, K=7)      # koza pod dierami
+    D.kocka((0.10, 0.62, -0.083), (0.075, 0.07, 0.012), 0x6b5236, NOHA('P'))
+
+    D = diel('drevena_noha')                           # namiesto laveho lytka (loader odreze povodne)
+    x = -S
+    D.rura([(x, 0.50, 0, 0.070), (x, 0.43, 0, 0.074), (x, 0.36, 0, 0.056)], KOZENA, 'koleno_L', K=10)
+    for y, rr in ((0.485, 0.074), (0.40, 0.071)):
+        D.rura([(x + rr * math.sin(a), y, -rr * math.cos(a), 0.009) for a in [i / 10 * TAU for i in range(11)]], KOV_T, 'koleno_L',
+               K=4, konce=(False, False))
+    D.rura([(x, 0.37, 0, 0.044), (x, 0.28, 0, 0.034), (x, 0.12, 0, 0.026), (x, 0.045, 0, 0.022)], DREVO, 'koleno_L', K=8,
+           tien=lambda p: 0.85 + 0.2 * math.sin(math.atan2(p.x - x, p.z) * 5))
+    D.rura([(x, 0.05, 0, 0.028), (x, 0.002, 0, 0.026)], KOV_T, 'koleno_L', K=8)
+
+    D = diel('hak')                                    # namiesto lavej dlane
+    x = -RAM
+    D.rura([(x, 0.945, 0, 0.040), (x, 0.90, 0, 0.037), (x, 0.865, 0, 0.026)], KOZENA_T, RUKA('L'), K=9)
+    D.rura([(x, 0.87, 0, 0.013), (x, 0.82, 0, 0.012), (x, 0.775, -0.012, 0.012), (x, 0.762, -0.045, 0.011),
+            (x, 0.780, -0.073, 0.009), (x, 0.812, -0.072, 0.002)], KOV, 'dlan_L', K=7, na=2)
+    D.gula((x, 0.868, 0), (0.05, 0.022, 0.05), KOV_T, 'dlan_L', segm=8)
+
+
 def vsetky():
+    hlava_navyse()
+    odev_navyse()
     telo()
     nohy()
     nohavice()
@@ -631,6 +746,25 @@ def zbrane():
     for y in (-0.12, -0.30, -0.45):
         D.rura([(0, y, -0.038, 0.027), (0, y - 0.022, -0.038, 0.027)], ZLATO, 'x', K=8)
     D.kocka((0.020, 0.0, -0.046), (0.012, 0.075, 0.03), KOV, 'x')
+
+    D = von['dyka'] = Diel('zbran_dyka')
+    D.rura([(0, 0, 0.065, 0.017), (0, 0, -0.035, 0.016)], KOZENA, 'x', K=7)
+    D.gula((0, 0, 0.073), (0.036, 0.036, 0.026), ZLATO, 'x', segm=7)
+    D.rura([(0, 0.045, -0.045, 0.008), (0, -0.045, -0.045, 0.008)], ZLATO, 'x', K=5)
+    D.plocha([[(0.0, h, z), (0.005, 0, z), (0.0, -h, z), (-0.005, 0, z)] for z, h in ((-0.05, 0.022), (-0.22, 0.019), (-0.31, 0.001))], KOV, 'x')
+
+    D = von['sekera'] = Diel('zbran_sekera')
+    D.rura([(0, 0, 0.10, 0.019), (0, 0, -0.46, 0.017)], DREVO, 'x', K=7)
+    D.kocka((0, 0.0, -0.42), (0.036, 0.07, 0.07), KOV_T, 'x')
+    D.plocha([[(0.012, y, z0), (0.0, y - 0.004, (z0 + z1) / 2), (-0.012, y, z1)] for y, z0, z1 in
+              ((-0.03, -0.395, -0.445), (-0.09, -0.375, -0.47), (-0.135, -0.35, -0.50))], KOV, 'x')
+
+    D = von['palica'] = Diel('zbran_palica')
+    D.rura([(0, 0, 0.09, 0.019), (0, 0, -0.10, 0.019), (0, 0, -0.30, 0.030), (0, 0, -0.50, 0.047), (0, 0, -0.56, 0.030)], DREVO, 'x', K=8,
+           tien=lambda p: 0.88 + 0.2 * math.sin(math.atan2(p.x, p.y) * 3 + p.z * 25))
+    for z in (-0.40, -0.49):
+        D.rura([(0.048 * math.cos(a), 0.048 * math.sin(a), z, 0.008) for a in [i / 8 * TAU for i in range(9)]], KOV_T, 'x', K=4,
+               konce=(False, False))
 
     D = von['kladivo'] = Diel('zbran_kladivo')
     D.rura([(0, 0, 0.09, 0.019), (0, 0, -0.24, 0.016)], DREVO, 'x', K=7)

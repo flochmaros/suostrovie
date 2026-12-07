@@ -21,7 +21,7 @@
 <div id="panel"></div>
 <div id="info">Ťahaj myšou = otáčanie, koliesko = priblíženie. Vľavo je postava hráča na porovnanie.</div>
 <script type="module">
-// ?klip=beh  ?pomaly=0.3  ?len=pirat1 (jeden clovek zblizka)
+// ?klip=beh  ?pomaly=0.3  ?len=pirat1 (jeden clovek zblizka)  ?dav (20 nahodnych piratov)
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { nacitajLudi, vytvorCloveka, VARIANTY, KLIPY } from '../src/ludia.js';
@@ -52,20 +52,25 @@ const ludia = [];
 const len = q.get('len');
 const vsetci = Object.entries(VARIANTY).flatMap(([druh, z]) => z.map((_, variant) => ({ druh, variant })))
   .filter(o => !len || o.druh + o.variant === len);
-const n = vsetci.length + 1;
-const mesto = k => (k - (n - 1) / 2) * 0.9;
 const J = postavModel();                                   // hrac na porovnanie
-J.telo.position.set(mesto(0), 0.95, 0); J.telo.rotation.y = Math.PI; scena.add(J.telo);
-vsetci.forEach((o, k) => {
-  const c = vytvorCloveka(o);
-  c.g.position.x = mesto(k + 1);
-  scena.add(c.g); ludia.push(c);
-});
-
-const d = len ? 4.5 : 11;
-kamera.position.set(0, 1.6, d);
+J.telo.rotation.y = Math.PI; scena.add(J.telo);
 const ovl = new OrbitControls(kamera, renderer.domElement);
-ovl.target.set(0, 0.95, 0); ovl.update();
+
+// rozostavi ludi do radov (kazdy dalsi rad vzadu, posunuty o pol miesta) a hraca da vlavo dopredu
+function postav(zoznam, vRade) {
+  ludia.splice(0).forEach(c => c.zrus());
+  const rady = Math.ceil(zoznam.length / vRade);
+  zoznam.forEach((o, k) => {
+    const c = vytvorCloveka(o), rad = Math.floor(k / vRade);
+    c.g.position.set((k % vRade - (vRade - 1) / 2 + (rad % 2) * 0.5) * 0.95, 0, ((rady - 1) / 2 - rad) * 1.6);
+    scena.add(c.g); ludia.push(c);
+  });
+  J.telo.position.set(-(vRade / 2 + 0.5) * 0.95, 0.95, (rady - 1) * 0.8);
+  const d = len ? 4.5 : Math.max(7, vRade * 1.35);
+  kamera.position.set(0, 1.2 + d * 0.13 * rady, d + rady * 0.5);
+  ovl.target.set(0, 0.85, 0); ovl.update();
+}
+const dav = () => postav(Array.from({ length: 20 }, () => ({ druh: 'pirat' })), 7);
 
 const panel = document.getElementById('panel');
 function prepni(meno) {
@@ -74,6 +79,12 @@ function prepni(meno) {
   cas = 0; klip = meno;
 }
 let cas = 0, klip = 'stoj';
+for (const [text, urob] of [['👥 náhodný dav', dav], ['všetky vzhľady', () => postav(vsetci, 8)]]) {
+  const b = document.createElement('button');
+  b.textContent = text; b.style.fontWeight = 'bold';
+  b.onclick = () => { urob(); prepni(klip); }; panel.appendChild(b);
+}
+if (q.has('dav')) dav(); else postav(vsetci, 8);
 for (const meno of Object.keys(KLIPY)) {
   const b = document.createElement('button');
   b.textContent = meno; b.onclick = () => prepni(meno); panel.appendChild(b);
@@ -92,7 +103,7 @@ renderer.setAnimationLoop(() => {
 });
 addEventListener('resize', () => { kamera.aspect = innerWidth / innerHeight; kamera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 // ladenie z konzoly: zastav cas v danom bode klipu
-window.nahlad = { ludia, kamera, ovl, scena, prepni, stoj(meno, t) { prepni(meno); rychlost = 0; ludia.forEach(c => { c.hraj(meno, { znova: true, prechod: 0 }); c.aktualizuj(t); }); } };
+window.nahlad = { ludia, kamera, ovl, scena, prepni, dav, postav, stoj(meno, t) { prepni(meno); rychlost = 0; ludia.forEach(c => { c.hraj(meno, { znova: true, prechod: 0 }); c.aktualizuj(t); }); } };
 </script>
 </body>
 </html>

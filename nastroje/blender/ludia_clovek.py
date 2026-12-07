@@ -16,9 +16,17 @@ arm = kostra()
 ludia_diely.vsetky()
 diely = list(Diel.vsetky.items())
 tri = {}
+# zjednodusenie siete (menej trojuholnikov), farby aj vahy ostavaju; tvar tela (tvar, oci) setrnejsie
+POMER = {'telo': 0.86, 'jazva': 1.0, 'obocie_zle': 1.0, 'obocie_smutne': 1.0, 'nausnica': 1.0, 'fuzy': 1.0}
 for meno, d in diely:
-    d.objekt(meno, mat, arm)
-    tri[meno] = sum(len(f) - 2 for f in d.f)
+    o = d.objekt(meno, mat, arm)
+    if POMER.get(meno, 0.8) < 1:
+        bpy.context.view_layer.objects.active = o
+        m = o.modifiers.new('menej', 'DECIMATE')
+        m.ratio = POMER.get(meno, 0.8)
+        bpy.ops.object.modifier_move_to_index(modifier='menej', index=0)
+        bpy.ops.object.modifier_apply(modifier='menej')
+    tri[meno] = sum(len(p.vertices) - 2 for p in o.data.polygons)
 for meno, d in ludia_diely.zbrane().items():
     d.objekt('zbran_' + meno, mat)
     tri['zbran_' + meno] = sum(len(f) - 2 for f in d.f)
