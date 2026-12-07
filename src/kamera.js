@@ -8,6 +8,7 @@ import { vzdialenostKZbrojnici } from './dielna_zbrojnica.js';
 import { vyskaVody } from './ocean.js';
 import { vzdialenostKJaskyni } from './horor_zona.js';
 import { tlmUhol } from './hrac.js';
+import { vzdialenostKPevnosti } from './pevnost.js';
 import { nastavenia } from './nastavenia.js';
 
 const tlm = THREE.MathUtils.damp;
@@ -48,6 +49,7 @@ export function vytvorKameru(kamera) {
     d = Math.min(d, Math.max(vzdialenostKStavbe(CIEL, SMER, d + 0.3) - 0.3, 0.6));
     d = Math.min(d, Math.max(vzdialenostKZbrojnici(CIEL, SMER, d + 0.3) - 0.3, 0.6));   // mury a strecha zbrojnice predkov
     d = Math.min(d, Math.max(vzdialenostKJaskyni(CIEL, SMER, d), 0.6));
+    d = Math.min(d, Math.max(vzdialenostKPevnosti(CIEL, SMER, d + 0.3) - 0.3, 0.6));     // piratska pevnost, veza, paseracka jaskyna
     k.akt = d < k.akt ? d : tlm(k.akt, d, 5, dt);           // priblizenie hned, oddialenie plynule
     kamera.position.set(
       CIEL.x + Math.sin(k.yaw) * Math.cos(pp) * k.akt,

@@ -53,6 +53,13 @@ Pásma (vzdialenosť od štartu, hranice zvlnené ±12 %): **1** Domovské ostro
 Cesta hráča: prístav → (cintorín, laguna: materiál) → veža alebo útesy → pevnosť (útokom spredu / potichu jaskyňou zozadu) → s ukradnutou loďou do kotla → maják 4 → Hmla.
 Útesy pod hladinou sú samostatné dáta v `src/utesy.js` (`utesPod(x, z)`).
 
+### Pevnosť, veža a jaskyňa (S4b, zatiaľ bez pirátov)
+- **Čierny zub:** hradby 112 × 96 m, 6 m vysoké, ochodza dookola (5 schodísk), 4 rohové veže, brána s dvoma vežami čelom k prístavu, 6 diel na hradbách. Vnútri krčma s ohniskom, kasárne (9 postelí), sklad koristi, väzenie so 4 klietkami, kapitánova veža (kajuta hore), kôlňa s poklopom, stany a kopy debien na schovávanie. Dole mólo s kotviacou pirátskou loďou.
+- **Strážna veža:** kamenná veža 10 m so schodmi dookola, hore signálny kôš (zhodiť = pevnosť nikto nevaruje), tábor a kotvisko.
+- **Pašerácka jaskyňa:** vpláva sa na kanoe (jednoduché kanoe sa v pásme 4 prevráti), vnútri sklad; páka zdvihne mrežu, dvere vedú chodbou pod morom k poklopu v pevnosti (krátke stmavenie).
+- **Útok:** Strážna veža → vjazd do prístavu (JZ) → brána rozstrieľaná loďou (4 zásahy) → hore cestou → nádvorie → kapitán.
+- **Potichu:** v noci zo severu do jaskyne → páka → dvere → poklop v tmavej kôlni → tieňmi k väzeniu / páke brány → dole na mólo k lodi.
+
 | # | Ostrov | Pásmo | Veľkosť | Len tu (výhradná surovina) | Ďalej | Príbeh / účel |
 |---|---|---|---|---|---|---|
 | 1 | **Ostrov Stroskotanca** | 1 | stredný | – | palmy, kokosy, palice, kamene, vlákno, pár mušlí | štart, vrak tvojej lode, 2 fľaše |
