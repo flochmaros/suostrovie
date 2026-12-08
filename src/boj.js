@@ -9,6 +9,9 @@ import { poskodenieNepriatela } from './nastroje.js';
 import { vytvorCastice } from './castice.js';
 import { ZIARE } from './obsah/modely_zbrani.js';
 
+// dalsie ciele okrem nepriatelov a zvierat (pirati.js sa sem prihlasi sam)
+export const cieleNavyse = { udri: null, zoznam: () => [] };
+
 export const stav = { hitstop: 0 };                 // sekundy, kym je hra spomalena (main.js ju spomali)
 
 // Poza = cielove uhly klbov: rP/rPz = prave rameno (dopredu / do strany), lP = pravy laket, zx = zapastie (otoci zbran v dlani,
@@ -154,7 +157,7 @@ export const KOMBO_OKNO = 0.55;                      // za kolko sekund po seku 
 export function autoUhol(hrac, yaw, dosah) {
   const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
   let naj = null, nd = dosah + 1.6;
-  for (const e of zoznamNepriatelov()) {
+  for (const e of [...zoznamNepriatelov(), ...cieleNavyse.zoznam()]) {
     if (e.mrtvy) continue;
     const dx = e.x - hrac.poz.x, dz = e.z - hrac.poz.z, l = Math.hypot(dx, dz) || 0.001, d = l - 0.3 - (e.def.polomer || 0);
     if (d > nd || (dx * fx + dz * fz) / l < 0.26) continue;
@@ -369,7 +372,7 @@ export function zasahni(hrac, info, nast, silaDev = 1) {
   const oo = { ...o, horenie: n.horenie || 0 };
   const zver = udriZvierata(cx, cz, info.fx, info.fz, dmg, { ...oo, typ: info.typ });   // zvierata na lov (zivocichy_lov.js)
   for (const e of zver) if (e.uskocila) cislo(e.x, e.g.position.y + 0.7, e.z, 'uskočila – chyť ju nožom', false, '#8ae8ff');
-  const hity = [...udriNepriatela(cx, cz, info.fx, info.fz, dmg, oo), ...udriBledych(cx, cz, info.fx, info.fz, dmg, oo), ...zver.filter(e => !e.uskocila)];   // + Bledi (bledi.js)
+  const hity = [...udriNepriatela(cx, cz, info.fx, info.fz, dmg, oo), ...udriBledych(cx, cz, info.fx, info.fz, dmg, oo), ...(cieleNavyse.udri?.(cx, cz, info.fx, info.fz, dmg, oo) ?? []), ...zver.filter(e => !e.uskocila)];   // + Bledi (bledi.js)
   if (!hity.length) return 0;
   const silne = info.silny || info.mult > 1.3, f = FARBY[info.typ];
   for (const e of hity) {

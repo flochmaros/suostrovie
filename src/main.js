@@ -55,6 +55,7 @@ import { initVystroj } from './vystroj.js';
 import { aktualizujRuiny } from './ruiny_zona.js';
 import { initPoklad, aktualizujPoklad, ulozPoklad, nacitajPoklad } from './jaskyna_poklad.js';
 import { initPevnost, aktualizujPevnost, atmosferaPevnosti, ulozPevnost, nacitajPevnost, PEVNOST } from './pevnost.js';
+import { initPirati, aktualizujPirati, ulozPirati, nacitajPirati, konzolaPiratov, jeNpcMenu } from './pirati.js';
 import { initTermal, aktualizujTermal, vPrameni, ponukaKalenia } from './termal.js';
 import { aktualizujFunkcne, najdiFunkcnu, obsluha, nastavDym } from './funkcne.js';
 import { ZDROJE } from './obsah/zdroje.js';
@@ -115,6 +116,8 @@ initDeloLod(scena, { oznam: t => oznam(t), zvuky, kam, kamera });
 nastavTlak((x, z) => stopaLode(1, x, z, 0, 0, 0, 2.4, 2.4, 0.05, 0.5, 0.8, 4));
 initDielnu(scena, { oznam: t => oznam(t), kam, kamera, hrac });   // kovacska dielna predkov na Ohnivej hore (zelezo)
 initPevnost(scena, { oznam: t => oznam(t), hrac });   // piratska pevnost, Strazna veza, Paseracka jaskyna
+initPirati(scena, { kamera, kam, hrac, lode: { find: f => lode.findLast(f) }, oznam: t => oznam(t), zamkni: () => zamkni(), kanoe: () => kanoe,   // pirati, namornici, delá a clny (pirati.js)
+  novaLod: (d, x, z) => novaLod(d, x, z), nastupNaLod: l => { kanoe = l; nastup(); } });
 initZbrojnicu(scena, { oznam: t => oznam(t), kam, hrac });   // zbrojnica a sklad predkov na 2. terase dielne
 hrac.poz.set(start.hrac.x, vyskaTerenu(start.hrac.x, start.hrac.z), start.hrac.z);
 
@@ -160,6 +163,7 @@ try {
     nacitajZbrojnicu(u.zbrojnica);
     nacitajPoklad(u.zatoka);
     nacitajPevnost(u.pevnost);
+    nacitajPirati(u.pirati);
     nacitajStaty(u.staty);
     nacitajHmlu(u);
     nacitajStrely(u.strely);
@@ -178,7 +182,7 @@ function uloz() {
   try {
     localStorage.setItem(KLUC, JSON.stringify({ hrac: hrac.poz.toArray(),
       lode: lode.map(l => ({ d: l.druh, x: +l.poz.x.toFixed(1), z: +l.poz.y.toFixed(1), s: +l.smer.toFixed(3), u: l.uroven, v: l.vyl, sk: l.sklad, tr: Math.round(l.trup), vo: +l.voda.toFixed(2) })), aktivna: lode.indexOf(kanoe), lodenice: ulozLodenice(),
-      ts: Date.now(), dielna: ulozDielnu(), zbrojnica: ulozZbrojnicu(), vKanoe, naPalube, objavene: [...objavene], zobrate: [...zobrate], inventar: sloty, cas, rastliny: stavRastlin(), preziti: ulozPreziti(), pocasie: ulozPocasie(), ohne: ulozOhne(), varenie: ulozVarenie(), fakle: ulozFakle(), stavby: ulozStavby(), ulohy: ulozUlohy(), majaky: ulozMajaky(), znacky: ulozZnacky(), hmla: ulozHmlu(), postel, staty: ulozStaty(), recepty: ulozRecepty(), zatoka: ulozPoklad(), pevnost: ulozPevnost(), strely: ulozStrely(), polozene: ulozPolozene() }));
+      ts: Date.now(), dielna: ulozDielnu(), zbrojnica: ulozZbrojnicu(), vKanoe, naPalube, objavene: [...objavene], zobrate: [...zobrate], inventar: sloty, cas, rastliny: stavRastlin(), preziti: ulozPreziti(), pocasie: ulozPocasie(), ohne: ulozOhne(), varenie: ulozVarenie(), fakle: ulozFakle(), stavby: ulozStavby(), ulohy: ulozUlohy(), majaky: ulozMajaky(), znacky: ulozZnacky(), hmla: ulozHmlu(), postel, staty: ulozStaty(), recepty: ulozRecepty(), zatoka: ulozPoklad(), pevnost: ulozPevnost(), pirati: ulozPirati(), strely: ulozStrely(), polozene: ulozPolozene() }));
     return true;
   } catch (e) { return false; /* ukladanie nedostupne */ }
 }
@@ -368,7 +372,7 @@ function otvorOkno(rezim, pole, nazov) { prepniBatoh(true, rezim, pole, nazov); 
 
 const platno = g.renderer.domElement;
 const zamkni = () => platno.requestPointerLock()?.catch?.(() => {});
-initVstup(platno, zamknuta => { $('start').style.display = zamknuta || jeOtvoreny() || jeDennik() || jeHrniec() || dialogOtvoreny() || dev.zapnuty || stavPreziti.mrtvy ? 'none' : 'flex'; });
+initVstup(platno, zamknuta => { $('start').style.display = zamknuta || jeOtvoreny() || jeDennik() || jeHrniec() || dialogOtvoreny() || jeNpcMenu() || dev.zapnuty || stavPreziti.mrtvy ? 'none' : 'flex'; });
 udalostiPreziti.priVarovani = t => oznam(t);
 udalostiPreziti.priSmrti = () => document.exitPointerLock();
 udalostiPreziti.priZobudeni = () => {
@@ -379,7 +383,7 @@ udalostiPreziti.priZobudeni = () => {
   zamkni();
 };
 initHororovaZona(scena, oznam);
-initDev({ platno, hrac, get kanoe() { return kanoe; }, spawnLod, spawnTerce, zrusTerce: zrusSkusobneTerce, skusPiratsku, kam, jeVKanoe: () => vKanoe, jeNaPalube: () => naPalube, vystup, oznam, posunCas: s => { cas += s; }, skokNaHodinu: h => { cas += sekundDoHodiny(cas, h); },
+initDev({ platno, hrac, get kanoe() { return kanoe; }, pirati: co => devPirati(co), spawnLod, spawnTerce, zrusTerce: zrusSkusobneTerce, skusPiratsku, kam, jeVKanoe: () => vKanoe, jeNaPalube: () => naPalube, vystup, oznam, posunCas: s => { cas += s; }, skokNaHodinu: h => { cas += sekundDoHodiny(cas, h); },
   mesiac: i => { nastavFazu(i, cas); return menoFazy(); }, pocasie: nastavPocasie, start: start.hrac, uloz, kluc: KLUC });
 const menu = initNastavenia(g, $('start'), { kluc: KLUC, uloz, menu: () => { uloz(); removeEventListener('beforeunload', uloz); location.reload(); } });
 $('start').addEventListener('click', initZvuk);      // zvuk smie zacat az po kliknuti
@@ -585,6 +589,8 @@ function aktualizuj(dt) {
   if (kanoe.hlaska) { if (vKanoe || naPalube) oznam(kanoe.hlaska); kanoe.hlaska = null; }      // divoke more (kanoe.js)
   if (kanoe.prevrat) { kanoe.prevrat = false; if (vKanoe || naPalube) vystupDoVody(); }
   let napoveda = '';
+  // pirati idu pred pohybom hraca, aby si E pri klietke / dele / namornikovi zobrali prvi
+  const pir = aktualizujPirati(dt, { kanoe, vKanoe, naPalube, hodina: hodinaHry(), zivy, otvorene: jeOtvoreny() || jeDennik() || jeHrniec() });
   vstupStrely(dt, zivy && (!vKanoe || !kanoe.dela) && !stavim() && !kujeSa() && !jeOtvoreny() && !jeDennik() && !jeHrniec(), vKanoe);   // pred pohybom hraca (z kanoe sa strieľa tiež, nie však z pirátskej lode s delami)
   kanoe.mieri = vKanoe && mieriSa();                         // pocas mierenia padlo stoji
   hrac.vLodi = vKanoe; hrac.smerLode = kanoe.smer;           // trup postavy sa pri strelbe otaca voci lodi
@@ -675,6 +681,7 @@ function aktualizuj(dt) {
   { const rn = aktualizujRuiny(vKanoe || naPalube ? kanoe.model.position : hrac.poz, !vKanoe && !naPalube && zivy && !jeOtvoreny()); if (rn && !tStavba) napoveda = rn; }
   { const dn = aktualizujDielnu(dt, cas, { hrac: hrac.poz, pesi: !vKanoe && !naPalube && zivy && !jeOtvoreny() }); if (dn && !tStavba) napoveda = dn; }
   { const zb = aktualizujZbrojnicu(dt, cas, { hrac: hrac.poz, pesi: !vKanoe && !naPalube && zivy && !jeOtvoreny() }); if (zb && !tStavba) napoveda = zb; }
+  if (pir && !tStavba) napoveda = pir;
   // dela: mierenie a salvy pri kormidle, potom let gul (aj cudzich)
   const strelba = aktualizujDeloLod(dt, cas, { lod: vKanoe && zivy && !jeOtvoreny() ? kanoe : null, vsetky: lode, yaw: kam.yaw, pitch: kam.pitch });
   if (strelba.aktivne && !napoveda.includes('breh')) napoveda = strelba.napoveda;
@@ -766,7 +773,22 @@ aktualizuj(1 / 60);                                   // prvy krok vzdy (kamera,
 snimok();
 
 // ---------- ladenie z konzoly: hra.sim(sekundy, ['KeyW'], ['Mys0']) odohra cas bez cakania na snimky ----------
+// F2 -> Piráti: teleporty a skratky
+function devPirati(co) {
+  const miesta = { veza: ['strazna_veza', -8, 20], jaskyna: ['paseracka_jaskyna', 0, 40], brana: ['cierny_zub', 0, 0], vazenie: ['cierny_zub', 0, 0], molo: ['cierny_zub', 0, 0] };
+  if (miesta[co]) {
+    if (vKanoe || naPalube) zlez();
+    const L = PEVNOST.lod, b = { brana: PEVNOST.hliadky.find(h => h.meno === 'brana_dole').body[0], vazenie: PEVNOST.klietky[0].dvere, molo: L.mostik }[co];
+    if (b) { hrac.poz.set(b.x, b.y + 0.1, b.z); hrac.rych.set(0, 0, 0); hrac.vy = 0; }
+    else window.hra.naOstrov(...miesta[co]);
+    return;
+  }
+  const k = konzolaPiratov();
+  k[co]?.();
+  oznam('Piráti: ' + co);
+}
 window.hra = {
+  pirati: () => konzolaPiratov(),
   g, hrac, kamera, objavene, oznam, get kanoe() { return kanoe; }, lode, kam, scena, zobrate, sloty, stavPreziti,
   hodina: hodinaHry, bledi: () => stavBledych(), rezia: stavRezie, hluk, bledyZoz: zoznamBledych, bledyAI: v => (bledyNast.ai = v ?? !bledyNast.ai), bledySem: () => bledySem(hrac)?.id, vykuk: () => vykukniSem(hrac)?.id ?? 'nie je strom',
   pevnost: () => PEVNOST, kraken: stavKraken, polozene: zoznamPolozenych, strely: stavStrely, vystrel: vystrelProjektil, harpuna: stavHarpuny,

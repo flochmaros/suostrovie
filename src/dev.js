@@ -69,7 +69,7 @@ const html = () => `
   <button class="zap" id="dev-zap" title="Dev režim (F2)">🛠 DEV</button>
   <span class="ot" hidden><span class="info" id="dev-info"></span></span>
   <span class="ot" hidden id="dev-tabs">
-    <button class="tab" data-t="pohyb">Pohyb</button><button class="tab" data-t="teleport">Teleport</button><button class="tab" data-t="predmety">Predmety</button><button class="tab" data-t="lode">Lode</button><button class="tab" data-t="svet">Svet</button><button class="tab" data-t="boj">Boj</button><button class="tab" data-t="bledi">Bledí</button><button class="tab" data-t="strach">Strach</button><button class="tab" data-t="konzola">Konzola</button>
+    <button class="tab" data-t="pohyb">Pohyb</button><button class="tab" data-t="teleport">Teleport</button><button class="tab" data-t="predmety">Predmety</button><button class="tab" data-t="lode">Lode</button><button class="tab" data-t="svet">Svet</button><button class="tab" data-t="boj">Boj</button><button class="tab" data-t="bledi">Bledí</button><button class="tab" data-t="strach">Strach</button><button class="tab" data-t="pirati">Piráti</button><button class="tab" data-t="konzola">Konzola</button>
   </span>
   <button class="ot" hidden data-a="hraj" title="Vrátiť myš do hry (alebo klik do scény / klávesa pod Esc)">▶ Hrať</button>
   <span class="ot rada" hidden id="dev-rada"></span>
@@ -95,6 +95,11 @@ const html = () => `
     ${[1, 10, 50, 100].map(n => `<button data-n="${n}">${n}</button>`).join('')}<small class="rada" id="dev-pred-info"></small></div>
   <div id="dev-zoznam" class="zoznam">${Object.entries(PREDMETY).map(([k, v]) => `<button class="pr" data-pred="${k}" data-hl="${(k + ' ' + (v.meno || '')).toLowerCase()}" title="${(v.meno || k).replace(/"/g, '')} (${k})"><span class="ikona">${v.ikona ?? '?'}</span><span class="nm">${v.meno || k}</span></button>`).join('')}</div>
   <div class="skup"><button data-a="nastroje">Všetky nástroje</button><button data-a="armor">Všetok armor</button><button data-a="recepty">Odomkni všetky recepty</button><button data-a="vyprazdni">Vyprázdni batoh</button></div>
+</div>
+<div class="obsah" data-t="pirati" hidden>
+  <div class="skup"><b>Teleport</b><button data-pir="veza">Strážna veža</button><button data-pir="jaskyna">Pašerácka jaskyňa</button><button data-pir="brana">Pred bránu</button><button data-pir="vazenie">Do väzenia</button><button data-pir="molo">Na mólo</button></div>
+  <div class="skup"><b>Poplach</b><button data-pir="poplach">Spustiť</button><button data-pir="upokoj">Upokojiť</button><button data-pir="obnov">Obnoviť posádku a delá</button></div>
+  <div class="skup"><b>Skratky</b><button data-pir="kluc">Daj kľúč</button><button data-pir="oslobod">Osloboď námorníkov</button><button data-pir="ukradni">Ukradni loď</button><button data-hod="0">Polnoc</button><button data-hod="12">Poludnie</button></div>
 </div>
 <div class="obsah" data-t="strach" hidden>
   <div class="skup"><b>Strach</b><input type="range" min="0" max="100" value="0" id="dev-strach"> <span id="dev-strach-v">0.00</span><button data-a="lak">Ľak +0.3</button></div>
@@ -247,6 +252,7 @@ export function initDev(c) {
     if (t.dataset.a === 'hraj') return zamkni();
     const { hrac, kanoe } = ctx;
     if (t.dataset.zvuk) return skusZvuk(t.dataset.zvuk);
+    if (t.dataset.pir) return ctx.pirati(t.dataset.pir);
     if (t.dataset.a === 'lak') return pridajStrach(0.3);
     const bp = BLEDI_AKCIE[t.dataset.a];
     if (bp) return ctx.oznam(bp());

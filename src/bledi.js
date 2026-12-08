@@ -130,6 +130,7 @@ export function initBledi(scena, renderer, kamera) {
 // ---------- sluch ----------
 // hlucna udalost vo svete (rubanie, udery, zapalenie ohna): kto je v dosahu, ide sa pozriet
 export function hluk(x, z, dosah, druh = 'hluk') {
+  dispatchEvent(new CustomEvent('hluk', { detail: { x, z, dosah, druh } }));   // pocuju aj pirati (pirati.js)
   for (const b of bledi) {
     const d = Math.hypot(b.x - x, b.z - z);
     if (d > dosah * (b.typ === 'matka' ? 1.3 : 1) || b.stav === 'mrtvy') continue;

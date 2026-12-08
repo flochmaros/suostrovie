@@ -200,6 +200,7 @@ export const PEVNOST = {
     ...MIESTA.signal,
     get stav() { return stav.signal; },                  // 'pripraveny' | 'hori' | 'zhodeny'
     zapal() { if (stav.signal !== 'pripraveny') return false; stav.signal = 'hori'; stav.poplach = true; return true; },
+    uhas() { if (stav.signal === 'hori') stav.signal = 'pripraveny'; },
     zhod() { stav.signal = 'zhodeny'; if (pohyb.kos) pohyb.kos.visible = false; veza.plan.kos.vyp = true; },
   },
   tajneDvere: {

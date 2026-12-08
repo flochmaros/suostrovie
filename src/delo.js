@@ -181,6 +181,7 @@ export function vystrel(poloha, smer, rychlost, vlastnik = null, { dmg = 25, ryc
   const gula = { p: poloha.clone(), v: s.clone().multiplyScalar(rychlost), vlastnik, dmg, vek: 0, zvysok: 0, stopa: 0 };
   if (rychNavyse) { gula.v.x += rychNavyse.x; gula.v.z += rychNavyse.z; }
   gule.push(gula);
+  if (vlastnik === 'hrac') dispatchEvent(new CustomEvent('hluk', { detail: { x: poloha.x, z: poloha.z, dosah: 250, druh: 'delo' } }));
   efektVystrelu(poloha, s, rychNavyse);
   if (!tichy) { zvuk('delo', poloha); otras(poloha, 0.03, 70); }
   return gula;
