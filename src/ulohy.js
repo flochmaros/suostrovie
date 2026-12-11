@@ -18,7 +18,8 @@ let t = 0;
 
 const vsetky = KAPITOLY.flatMap(k => k.ulohy);
 const kapHotova = k => k.ulohy.every(u => hotove.has(u.id));
-const kapOdomknuta = i => i === 0 || KAPITOLY[i].volna || kapHotova(KAPITOLY[i - 1]);   // `volna` kapitola je dostupna hned (vedla hlavneho pribehu)
+const odhalena = k => !k.odhal || !!udal['odhal:' + k.id];   // skryta kapitola (Piratska pevnost) sa ukaze az na mieste
+const kapOdomknuta = i => odhalena(KAPITOLY[i]) && (i === 0 || KAPITOLY[i].volna || kapHotova(KAPITOLY[i - 1]));   // `volna` kapitola je dostupna hned (vedla hlavneho pribehu)
 
 // postup ulohy: [aktualne, cielove]
 function postup(u) {
@@ -31,7 +32,8 @@ function postup(u) {
     case 'sprava': return [precitane.size, n];
     case 'majak_blizko': { const m = polohaMajaka(u.ciel), p = ctx.poz(); return [m && Math.hypot(m.x - p.x, m.z - p.z) < 30 ? 1 : 0, 1]; }
     case 'majak': return [jeZapaleny(u.ciel) ? 1 : 0, 1];
-    case 'uloven': case 'uspi': return [udal[u.typ + ':' + u.ciel] || 0, n];
+    case 'blizko': { const [x, z, r] = u.ciel, p = ctx.poz(); return [Math.hypot(x - p.x, z - p.z) < r ? 1 : 0, 1]; }
+    case 'uloven': case 'uspi': case 'pevnost': return [udal[u.typ + ':' + u.ciel] || 0, n];
     case 'zabi': return [udal['zabi:' + u.ciel] || 0, n];
     case 'vyrob': return [udal['vyrob:' + u.ciel] || 0, n];
     default: return [udal[u.typ] || 0, n];   // ohen, upec, zjedz
@@ -84,8 +86,8 @@ export function skontroluj() {
 }
 
 // prva nesplnena uloha vo volnej kapitole (Lovec) - ukazuje sa v HUD pod hlavnou
-function aktualnaVolna() {
-  for (const k of KAPITOLY) if (k.volna) { const u = k.ulohy.find(x => !hotove.has(x.id)); if (u) return { u, kap: k }; }
+function aktualnaVolna() {   // odhalena miestna kapitola (odhal) ma prednost pred Lovcom
+  for (const k of [...KAPITOLY].sort((a, b) => !!b.odhal - !!a.odhal)) if (k.volna && odhalena(k)) { const u = k.ulohy.find(x => !hotove.has(x.id)); if (u) return { u, kap: k }; }
   return null;
 }
 
@@ -208,10 +210,23 @@ export function prepniOkno(stav = !otvorene) {
   return otvorene;
 }
 
+// skryte kapitoly: ked hrac priplava blizko, objavia sa v Denniku
+function odhalKapitoly() {
+  const p = ctx.poz();
+  for (const k of KAPITOLY) {
+    if (!k.odhal || udal['odhal:' + k.id] || Math.hypot(k.odhal.x - p.x, k.odhal.z - p.z) > k.odhal.r) continue;
+    udal['odhal:' + k.id] = 1;
+    ctx.zvuk();
+    ctx.oznam(`${UI.dennik} Nová kapitola v denníku: ${k.meno} (J)`);
+    vykresliHud();
+  }
+}
+
 export function aktualizujUlohy(dt) {            // volat kazdy snimok; kontrola 2x za sekundu
   t += dt;
   if (t < 0.5) return;
   t = 0;
+  odhalKapitoly();
   skontroluj();
   vykresliHud();
   if (otvorene && klucOkna() !== kluc) vykresliOkno();

@@ -15,6 +15,9 @@
 //   'majak'  - zapal maják pasma `ciel`
 //   'uloven' - ulov / chyt `pocet` zvierat druhu `ciel` (id z obsah/zivocichy.js); 'uspi' - uspi zviera druhu `ciel` fukackou
 //   'kokos_hod' (zhod kokos z palmy), 'slabe_miesto' (trafi slabe miesto bossa), 'zaba_noz' (chyt zabku nozom), 'harpuna_plav' (harpunou pritiahni sud/drevo)
+//   'pevnost' - udalost z piratskej pevnosti `ciel`: 'dnu', 'oslobod', 'lod' (hlasi pevnost.js, npc.js, pirati.js)
+//   'blizko' - dostan sa na miesto `ciel` = [x, z, polomer]
+// kapitola s `odhal: { x, z, r }` je skryta, kym hrac nepripava do r metrov od x, z
 // kapitola s `volna: true` je dostupna hned a netreba dokoncit predosle (Lovec bezi vedla hlavneho pribehu)
 // Nezname id predmetu v odmene sa preskoci (nespadne).
 export const KAPITOLY = [
@@ -64,5 +67,21 @@ export const KAPITOLY = [
     { id: 'k4_zaba', text: 'Chyť jedovú žabku nožom', tip: 'Krokodílí močiar. Holou rukou ťa otrávi – nôž do ruky a E.', typ: 'zaba_noz', pocet: 1, odmena: [['bambus', 4]] },
     { id: 'k4_prasa', text: 'Uspi divé prasa fúkačkou', tip: 'Fúkačka a uspávacia šípka (jed + kvet). Prasa v Džungli predkov po zásahu zaútočí.', typ: 'uspi', ciel: 'prasa', pocet: 1, odmena: [['sipka', 6]] },
     { id: 'k4_harpuna', text: 'Harpúnou pritiahni sud alebo drevo z mora', tip: 'Lanová harpúna (železo z dielne predkov). Ľavé = navíjať, X = pustiť lano.', typ: 'harpuna_plav', pocet: 1, odmena: [['lano', 2]] },
+  ] },
+  // skryta kapitola: objavi sa v Denniku, az ked hrac priplava k Ciernemu zubu (`odhal` = stred a polomer v metroch)
+  { id: 'k5', meno: 'Pirátska pevnosť', volna: true, odhal: { x: 5280, z: -780, r: 950 },
+    popis: 'Na Čiernom zube sedia piráti – lupiči vrakov. V prístave kotví ich veľká loď s delami a v klietkach držia zajatých námorníkov. ' +
+      'S tou loďou a posádkou by sa dalo postaviť krakenovi.<br><br>' +
+      '<b>Dve cesty dnu:</b><br>' +
+      '⚔ <b>Útokom</b> – spredu z mora cez bránu. Najprv Strážna veža na západe: ak ťa zbadá, zapáli signál a pevnosť dostane posily (kôš so signálom sa dá zhodiť do mora, E). ' +
+      'Delá na hradbách strieľajú na loď – rozbi ich guľou alebo zaklin (E). Bránu otvorí páka zvnútra alebo 4 zásahy z diel.<br>' +
+      '🌙 <b>Potichu</b> – v noci kanoe do Pašeráckej jaskyne na severe, chodbou k mreži (páka) a tajným poklopom priamo do pevnosti. ' +
+      'Zakrádaj sa (C), drž sa v tieni mimo fakieľ, stráže uspávaj fúkačkou alebo omráč úderom zozadu.',
+    ulohy: [
+    { id: 'k5_dnu', text: 'Dostaň sa do pevnosti', tip: 'Útokom cez bránu z mora, alebo v noci potichu cez Pašerácku jaskyňu na severe ostrova (vplávaš kanoe).', typ: 'pevnost', ciel: 'dnu', pocet: 1, odmena: [['sipka', 6]] },
+    { id: 'k5_namornici', text: 'Osloboď zajatých námorníkov', tip: 'Klietky sú vo väzení vzadu na nádvorí. Kľúč nosí kapitán: potichu mu ho vezmi, keď spí alebo je uspaný (E), alebo ho porazíš a vzdá sa. Zámok sa dá aj vypáčiť (drž E) – ale robí to hluk.', typ: 'pevnost', ciel: 'oslobod', pocet: 2, odmena: [['delova_gula', 6]] },
+    { id: 'k5_lod', text: 'Ukradni pirátsku loď', tip: 'Oslobodení námorníci bežia k móle. Keď sú pri lodi aspoň dvaja, nastúp na palubu.', typ: 'pevnost', ciel: 'lod', pocet: 1, odmena: [['delova_gula', 10], ['zlata_minca', 5]] },
+    { id: 'k5_kotol', text: 'Vyplávaj do Krakenovho kotla', tip: 'Laguna asi 1,6 km južne od pevnosti. Kraken spí v jej strede.', typ: 'blizko', ciel: [5450, 800, 350], pocet: 1, odmena: [['delova_gula', 6]] },
+    { id: 'k5_kraken', text: 'Poraz krakena', tip: 'Posádka obsluhuje delá: najprv chápadlá, potom hlava. Pri víre drž loď mimo stredu.', typ: 'zabi', ciel: 'kraken', pocet: 1, odmena: [['zlata_minca', 15]] },
   ] },
 ];

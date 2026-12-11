@@ -110,6 +110,7 @@ export function oslobod(i, hned = false) {
   if (hned) Object.assign(n.poz, miestoPriLodi(i));
   povedz(n, vyber(VETY.volny));
   zvuky.cink();
+  dispatchEvent(new CustomEvent('lov', { detail: { typ: 'pevnost', id: 'oslobod' } }));   // uloha v Denniku
   return true;
 }
 

@@ -334,6 +334,7 @@ function plamen(x, y, w, sirka, sila, pocet) {
   }
 }
 
+let bolDnu = false;
 // `pesi` = hrac chodi pesky (moze pouzivat E); vrati text napovedy alebo null
 export function aktualizujPevnost(dt, cas, { stred, pesi }) {
   let niekde = false;
@@ -341,6 +342,10 @@ export function aktualizujPevnost(dt, cas, { stred, pesi }) {
     const d = Math.hypot(stred.x - z.X, stred.z - z.Z);
     if (!z.skupina && d < 900) postav(z);
     if (z.skupina) { z.skupina.visible = d < 1300; niekde ||= d < 400; }
+  }
+  // uloha v Denniku: hrac pesky na nadvori za hradbami (raz za hru, pocitadlo v ulohy.js)
+  if (pesi && !bolDnu && stred.y > TY - 1.5 && Math.hypot(stred.x - PEVNOST.stred.x, stred.z - PEVNOST.stred.z) < 30) {
+    bolDnu = true; dispatchEvent(new CustomEvent('lov', { detail: { typ: 'pevnost', id: 'dnu' } }));
   }
   const tma = Math.max(tmaNoci(), vJaskyni(stred.x, stred.z) ? 0.9 : 0);
   // ziariace body: cez den takmer nevidno

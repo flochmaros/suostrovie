@@ -628,6 +628,7 @@ export function ukradniLod() {
   naPalubuLode(lod);
   S.nastupNaLod(lod);
   S.oznam('⚓ Loď je tvoja! Posádka sa chystá k delám.');
+  dispatchEvent(new CustomEvent('lov', { detail: { typ: 'pevnost', id: 'lod' } }));   // uloha v Denniku
   poplach(S.hrac.poz, true);
   return true;
 }
