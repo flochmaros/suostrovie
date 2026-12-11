@@ -334,6 +334,27 @@ kocka((0, 0.25, 0), (0.5, 0.5, 0.8), KAMEN2, skos=0.06)
 for x in (-0.14, 0.14):
     kocka((x, 0.55, 0), (0.08, 0.24, 0.45), ZELEZO2, skos=0.02)
 
+# ---------- NOVE: pristavne mesto z vrakov ----------
+modul('trup')                                   # obrateny trup lode ako strecha: obluk dlzky 1 (z) x sirky 1 (x) x vysky 1 (y), spodok otvoreny
+for i, a in enumerate([k * 0.28 - 1.4 for k in range(11)]):
+    x, y = 0.5 * math.sin(a), math.cos(a)
+    fi = math.atan2(-math.sin(a), 0.5 * math.cos(a))             # sklon dosky podla oblúka
+    kocka((x, y, 0), (0.24, 0.035, 1.0), C(0xe8e4de) if i % 3 else C(0xd8d2c8), rot=(0, 0, fi), skos=0.01, sum=0.006, k=0.12)
+for z in (-0.4, 0.0, 0.4):                                       # rebra pod strechou
+    tyc([(0.5 * math.sin(a), math.cos(a) - 0.04, z) for a in (-1.4, -0.7, 0.0, 0.7, 1.4)], [0.025] * 5, DREVO2, 4)
+kocka((0, 1.0, 0), (0.09, 0.06, 1.06), DREVO2, skos=0.01)       # kyl navrchu
+kocka((0, 0.9, -0.5), (0.2, 0.3, 0.06), DREVO2)                  # zvysok predku / zadku
+kocka((0, 0.9, 0.5), (0.2, 0.3, 0.06), DREVO2)
+
+modul('stojan')                                 # stojan na zbrane 1.8 x 1.6, zbrane smeruju hore (pistole, muskety, sable)
+for x in (-0.85, 0.85):
+    kocka((x, 0.78, 0), (0.1, 1.55, 0.1), DREVO2, skos=0.02)
+for y in (0.55, 1.45):
+    kocka((0, y, 0), (1.8, 0.09, 0.12), DREVO2, skos=0.02)
+for i, x in enumerate((-0.55, -0.2, 0.15, 0.5)):
+    valec((x, 0.4, 0.02), (x, 1.75, 0.02), 0.03, ZELEZO2, 0.028, 6)
+    kocka((x, 0.62, 0.02), (0.09, 0.5, 0.09), DREVO, skos=0.02)
+
 hotovo()
 VON = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'modely', 'pevnost')
 os.makedirs(VON, exist_ok=True)

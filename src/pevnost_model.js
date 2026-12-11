@@ -60,6 +60,7 @@ function zKodu(meno) {
   switch (meno) {
     case 'blok': case 'doska': B(0.97, 0.98, 0.98, 0, 0, 0, 0xeeeae4); break;
     case 'kol': V(0.47, 0.52, 1, 0, 0, 0, 0xeadfd0); break;
+    case 'sudl': V(0.4, 0.4, 1.12, 0, 0.56, 0, DREVO, 8); V(0.45, 0.45, 0.07, 0, 0.3, 0, KOV, 8); V(0.45, 0.45, 0.07, 0, 0.85, 0, KOV, 8); break;
     case 'skala': farbi(new THREE.IcosahedronGeometry(0.62, 0), 0xe8e6e8); break;
     case 'sud': V(0.4, 0.4, 1.12, 0, 0.56, 0, DREVO, 10); V(0.48, 0.48, 0.08, 0, 0.3, 0, KOV, 10); V(0.48, 0.48, 0.08, 0, 0.85, 0, KOV, 10); break;
     case 'debna': B(0.94, 0.94, 0.94, 0, 0.5, 0, 0x94693f); B(1, 0.12, 1, 0, 0.94, 0, TMAVE); B(1, 0.12, 1, 0, 0.06, 0, TMAVE); break;
@@ -91,6 +92,20 @@ function zKodu(meno) {
     case 'dvere_klietky': for (let i = 0; i < 8; i++) V(0.032, 0.032, 2.55, 0.06 + i * 0.21, 1.32, 0, KOV, 5); for (const y of [0.1, 1.3, 2.55]) B(1.62, 0.1, 0.09, 0.8, y, 0, KOV); break;
     case 'paka': V(0.055, 0.055, 1.05, 0, 0.52, 0, KOV); B(0.2, 0.2, 0.2, 0, 1.12, 0, 0x8c2f26); break;
     case 'podstavec_paky': B(0.5, 0.5, 0.8, 0, 0.25, 0, 0x55535a); break;
+    case 'trup': {                                           // obrateny trup lode ako strecha: oblúk dlzky 1 (z), sirky 1 (x), vysky 1 (y), spodok otvoreny
+      const g = new THREE.CylinderGeometry(0.5, 0.5, 1, 14, 1, true, -Math.PI / 2, Math.PI), p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i), p.getZ(i) * 2, p.getY(i));      // os valca -> z, obluk hore
+      farbi(g, 0xe8e4de);
+      for (const a of [-1.05, -0.62, 0.62, 1.05]) B(0.035, 0.035, 1.02, 0.5 * Math.sin(a) * 1.01, Math.cos(a) * 1.01, 0, 0x8c887e);   // lajsny po boku
+      B(0.07, 0.05, 1.04, 0, 1.0, 0, 0x6a665e);                                                // kýl navrchu
+      for (const z of [-0.35, 0, 0.35]) B(1.0, 0.035, 0.05, 0, 0.02, z, 0x7a7168);              // rebra pod strechou
+      break;
+    }
+    case 'stojan':                                           // stojan na zbrane: ram so zbranami (siroky 1.8, vysoky 1.6)
+      for (const x of [-0.85, 0.85]) B(0.1, 1.55, 0.1, x, 0.78, 0, TMAVE);
+      B(1.8, 0.09, 0.12, 0, 1.45, 0, TMAVE); B(1.8, 0.09, 0.12, 0, 0.55, 0, TMAVE);
+      for (const x of [-0.55, -0.2, 0.15, 0.5]) { B(0.06, 1.35, 0.06, x, 0.9, 0.02, KOV); B(0.09, 0.45, 0.09, x, 0.5, 0.02, DREVO); }
+      break;
     default: B(1, 1, 1, 0, 0.5, 0, 0xff00ff);
   }
   return tvar(mergeGeometries(casti.map(g => g.index ? g.toNonIndexed() : g)));

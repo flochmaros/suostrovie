@@ -18,6 +18,7 @@
 <script type="module">
 // Nahlad rucne navrhnuteho ostrova zhora (bez Three.js): ?id=<id ostrova>  alebo  ?id=vsetky (cela mapa pasiem 1-3)
 // Farby: more podla hlbky, piesok, trava podla vysky, skala na strmych svahoch; bodky = zony vegetacie; znacky = majak/flase/start.
+import '../src/svet.js';   // najprv svet.js (kruhovy import s ostrovy/index.js sa inak nevyriesi)
 import { OSTROVY } from '../src/ostrovy/index.js';
 import * as P from '../src/ostrovy/pomoc.js';
 import * as THREE from 'three';

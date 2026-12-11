@@ -85,6 +85,17 @@
         "PORT": "8140"
       },
       "port": 8140
+    },
+    {
+      "name": "hra-osada",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "server.py"
+      ],
+      "env": {
+        "PORT": "8161"
+      },
+      "port": 8161
     }
   ]
 }

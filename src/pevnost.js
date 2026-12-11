@@ -1,11 +1,12 @@
-// PIRATSKA PEVNOST na Ciernom zube + Strazna veza + Paseracka jaskyna za behu: stavby, kolizie (mury, schody, ochodza),
-// fakle a svetla, tma v jaskyni, brana, tajna chodba, signalny ohen, kotviaca piratska lod a DATA PRE AI (export PEVNOST).
-// Rozlozenie (cisla) je v ostrovy/pevnost_plan.js, modely v pevnost_model.js. Pirati zatial nie su (S4c).
+// PRISTAVNE MESTO Z VRAKOV na Ciernom zube (mola, sklady, domy, krcma, vazenie, sidlo kapitana na skale, mosty) + Strazna veza +
+// Paseracka jaskyna za behu: stavby, kolizie (mriezka kvadrov), fakle a svetla, tma v jaskyni, brana sidla, tajna chodba,
+// signalny ohen, kotviaca piratska lod a DATA PRE AI (export PEVNOST).
+// Rozlozenie (cisla) je v ostrovy/pevnost_plan.js, modely v pevnost_model.js. Zona 'pevnost' = cely ostrov (u = x, v = z lokalne).
 // Smer (`smer`) vsade ako u lode a postavy: dopredu = (-sin smer, -cos smer). Vsetko v PEVNOST su SVETOVE suradnice.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import './kanoe.js';                                    // musi byt pred lod_piratska.js (importuju sa navzajom)
-import { ZONY, AI, LOD, MOLO, F, TY, OY, CHODBA, STROP_OD, STROP_Y, KONIEC, DVERE, PAKA, naChodbe, sirkaJaskyne, naOstrov, doZony } from './ostrovy/pevnost_plan.js';
+import { ZONY, AI, LOD, MOLO, SIDLO, F, TY, OY, CHODBA, STROP_OD, STROP_Y, KONIEC, DVERE, PAKA, naChodbe, sirkaJaskyne, naOstrov, doZony } from './ostrovy/pevnost_plan.js';
 import { OSTROVY } from './ostrovy/index.js';
 import { zluc, dielec } from './pevnost_model.js';
 import { postavPirata, PIRAT } from './lod_piratska.js';
@@ -26,8 +27,28 @@ const [pevnost, veza, jaskyna] = zony;
 const doSveta = (z, u, v, y) => [z.X + u * z.cos + v * z.sin, y, z.Z - u * z.sin + v * z.cos];
 const zoSveta = (z, x, w) => { const dx = x - z.X, dz = w - z.Z; return [dx * z.cos - dz * z.sin, dx * z.sin + dz * z.cos]; };
 const smerZ = (z, du, dv) => Math.atan2(-(du * z.cos + dv * z.sin), -(-du * z.sin + dv * z.cos));
-const DOSAH_ZONY = 175;                                  // dalej od stredu zony sa kolizie neriesia
-const blizkaZona = (x, w, navyse = 0) => zony.find(z => Math.abs(x - z.X) < DOSAH_ZONY + navyse && Math.abs(w - z.Z) < DOSAH_ZONY + navyse);
+const DOSAH_ZONY = 175;                                  // dalej od stredu zony sa kolizie neriesia (zona pevnost ma vlastny `dosah`)
+const blizkaZona = (x, w, navyse = 0) => zony.find(z => { const d = (z.dosah || DOSAH_ZONY) + navyse; return Math.abs(x - z.X) < d && Math.abs(w - z.Z) < d; });
+
+// ---------- mriezka kvadrov: kolizie nehladaju v tisicoch kvadrov, len v okoli ----------
+const CELA = 16;
+function mriezka(z) {
+  const g = new Map();
+  for (const k of z.K) for (let i = Math.floor(k.u0 / CELA); i <= Math.floor(k.u1 / CELA); i++) for (let j = Math.floor(k.v0 / CELA); j <= Math.floor(k.v1 / CELA); j++) {
+    const kl = i * 10000 + j; let l = g.get(kl); if (!l) g.set(kl, l = []); l.push(k);
+  }
+  z.grid = g;
+}
+let znacka = 0;
+function kvadry(z, u0, u1, v0, v1) {                     // kvadre, ktore mozu pretat obdlzbnik (bez duplikatov)
+  if (!z.grid) mriezka(z);
+  const out = [], id = ++znacka;
+  for (let i = Math.floor(u0 / CELA); i <= Math.floor(u1 / CELA); i++) for (let j = Math.floor(v0 / CELA); j <= Math.floor(v1 / CELA); j++) {
+    const l = z.grid.get(i * 10000 + j);
+    if (l) for (const k of l) if (k.zn !== id) { k.zn = id; out.push(k); }
+  }
+  return out;
+}
 
 // ---------- kolizie ----------
 const R = 0.35, VYSKA = 1.6, KROK = 0.7;                 // polomer a vyska postavy, na kolko vysoky schod vyjde
@@ -52,7 +73,7 @@ export function vyskaPevnosti(x, w, y) {
   if (!z) return -Infinity;
   let naj = -Infinity;
   const [u, v] = zoSveta(z, x, w);
-  for (const k of z.K) {
+  for (const k of kvadry(z, u - 0.05, u + 0.05, v - 0.05, v + 0.05)) {
     if (k.vyp || u < k.u0 - 0.04 || u > k.u1 + 0.04 || v < k.v0 - 0.04 || v > k.v1 + 0.04) continue;
     const t = vrch(k, u, v);
     if (y >= t - KROK && t > naj) naj = t;
@@ -66,7 +87,8 @@ export function odtlacOdPevnosti(poz) {
   const z = blizkaZona(poz.x, poz.z);
   if (!z) return;
   let [u, v] = zoSveta(z, poz.x, poz.z), posunute = false;
-  for (let kolo = 0; kolo < 2; kolo++) for (const k of z.K) {
+  const blizko = kvadry(z, u - 2, u + 2, v - 2, v + 2);
+  for (let kolo = 0; kolo < 2; kolo++) for (const k of blizko) {
     if (k.vyp || u <= k.u0 - R || u >= k.u1 + R || v <= k.v0 - R || v >= k.v1 + R) continue;
     const t = vrch(k, u, v);
     if (poz.y >= t - KROK || poz.y + VYSKA <= spodok(k, t)) continue;
@@ -92,7 +114,7 @@ const jeVBode = (z, u, v, y, zoz) => zoz.some(k => {
 // najblizsie kvadre pozdlz usecky (u, v) -> mensi zoznam na krokovanie
 function okolo(z, a, b, min = 0) {
   const u0 = Math.min(a[0], b[0]) - 0.5, u1 = Math.max(a[0], b[0]) + 0.5, v0 = Math.min(a[1], b[1]) - 0.5, v1 = Math.max(a[1], b[1]) + 0.5;
-  return z.K.filter(k => !k.vyp && k.u1 > u0 && k.u0 < u1 && k.v1 > v0 && k.v0 < v1 && Math.min(k.u1 - k.u0, k.v1 - k.v0) >= min);
+  return kvadry(z, u0, u1, v0, v1).filter(k => !k.vyp && k.u1 > u0 && k.u0 < u1 && k.v1 > v0 && k.v0 < v1 && Math.min(k.u1 - k.u0, k.v1 - k.v0) >= min);
 }
 // kamera: kolko metrov od `ciel` v smere `smer` je volnych
 export function vzdialenostKPevnosti(ciel, smer, max) {
@@ -148,7 +170,7 @@ let scena = null, oznam = () => {}, hracRef = null, terc = null;
 let pool = [], mesiac = null, oci = null, plamene, dym, signalSvetlo = null;
 const pohyb = {};                                        // pohyblive meshe
 const lodK = { u0: LOD.u - 2.5, u1: LOD.u + 2.5, v0: LOD.v - 7.4, v1: LOD.v + 7.4, y0: -2, a: 1.66, b: 1.66 };   // paluba kotviacej lode
-const branaK = { u0: -4, u1: 4, v0: 47.8, v1: 48.2, y0: TY - 1, a: 18.4, b: 18.4 };
+const branaK = { u0: AI.brana.u0, u1: AI.brana.u1, v0: AI.brana.v - 0.2, v1: AI.brana.v + 0.2, y0: AI.brana.y0, a: AI.brana.vrch, b: AI.brana.vrch };
 pevnost.K.push(lodK, branaK);
 
 const bod = (z, u, v, y) => { const [x, , w] = doSveta(z, u, v, y); return { x, y, z: w }; };
@@ -160,12 +182,13 @@ const MIESTA = {
 };
 
 // ---------- DATA PRE AI (S4c) ----------
+const [SU, SV] = [SIDLO.u, SIDLO.v];
 export const PEVNOST = {
-  stred: bod(pevnost, 0, 0, TY), nadvorieY: TY, ochodzaY: OY,
+  stred: bod(pevnost, SU, SV, TY), nadvorieY: TY, ochodzaY: OY,          // stred = nadvorie Kapitanovho sidla na skale
   get poplach() { return stav.poplach; },
   set poplach(v) { stav.poplach = !!v; },
   brana: {
-    ...bod(pevnost, 0, 48, TY), sirka: 8, paka: MIESTA.pakaBrany,
+    ...bod(pevnost, SU, AI.brana.v, TY), sirka: 8, paka: MIESTA.pakaBrany,
     get stav() { return stav.brana; },
     otvor() { nastavBranu('otvorena'); }, zavri() { nastavBranu('zavreta'); }, znic() { nastavBranu('znicena'); },
   },
@@ -175,14 +198,16 @@ export const PEVNOST = {
     ...veza.plan.straze.map(([u, v, y, s]) => ({ ...bod(veza, u, v, y), smer: s, miesto: 'veza' })),
     ...jaskyna.plan.straze.map(([u, v, y, s]) => ({ ...bod(jaskyna, u, v, y), smer: s, miesto: 'jaskyna' })),
   ],
-  postele: pevnost.plan.postele.map(([u, v, y]) => bod(pevnost, u, v, y)),
+  postele: AI.postele.map(([u, v, y]) => bod(pevnost, u, v, y)),
   dela: pevnost.plan.dela.map(([u, v, y, ry]) => {
     const du = Math.sin(ry), dv = Math.cos(ry);
     return { ...bod(pevnost, u, v, y), ustie: bod(pevnost, u + du * 1.3, v + dv * 1.3, y + 0.78), smer: smerZ(pevnost, du, dv), rozsah: 0.62,
       obsluha: bod(pevnost, u - du * 1.4, v - dv * 1.4, y) };
   }),
   lod: {
-    ...bod(pevnost, LOD.u, LOD.v, 0), smer: smerZ(pevnost, 0, 1), mostik: bod(pevnost, MOLO.u - 0.6, LOD.v, 1.8), kormidlo: bod(pevnost, LOD.u, LOD.v - 6.75, 1.62),
+    ...bod(pevnost, LOD.u, LOD.v, 0), smer: smerZ(pevnost, 0, 1), mostik: bod(pevnost, MOLO.u + 2.6, LOD.v, 1.8), kormidlo: bod(pevnost, LOD.u, LOD.v - 6.75, 1.62),
+    lana: AI.lana.map(([u, v, y]) => bod(pevnost, u, v, y)),          // 2 laná: odviazať (E) pri móle
+    kotva: bod(pevnost, ...AI.kotva),                                   // kotva na prove lode: zdvihnúť (E)
     vyplavanie: [...AI.vyplavanie.map(([u, v]) => { const [x, , w] = doSveta(pevnost, u, v, 0); return { x, z: w }; }),
       ...OSTROV.cierny_zub.def.pevnost.vjazd.slice(1).map(([x, w]) => ({ x: OSTROV.cierny_zub.x + x, z: OSTROV.cierny_zub.z + w }))],
     model: null,
@@ -191,7 +216,7 @@ export const PEVNOST = {
     odstran(uzly = []) { stav.lodPrec = true; lodK.vyp = true; if (this.model) this.model.visible = false; for (const u of uzly) if (u.lodPevnosti) u.zniceny = true; },
   },
   klietky: pevnost.plan.klietky.map((k, i) => ({
-    ...bod(pevnost, k.u, k.v, k.y), dvere: bod(pevnost, k.pant[0] - 0.8, k.pant[1] + 0.8, k.y),
+    ...bod(pevnost, k.u, k.v, k.y), dvere: bod(pevnost, k.pant[0] + 0.8, k.pant[1] + 0.9, k.y),    // dvere = miesto pred zámkom (vonku)
     get otvorena() { return stav.klietky[i]; },
     otvor() { stav.klietky[i] = true; k.dvere.vyp = true; },
   })),
@@ -213,6 +238,17 @@ export const PEVNOST = {
   truhly: pevnost.plan.truhly.map(([u, v, y]) => bod(pevnost, u, v, y)),
   // po porazke krakena: priatelsky pristav
   pristav: Object.fromEntries(Object.entries(AI.pristav).map(([k, [u, v, y]]) => [k, bod(pevnost, u, v, y)])),
+  // --- nove (osada z vrakov) ---
+  uzly: Object.fromEntries(Object.entries(AI.uzly).map(([zona, l]) => [zona, l.map(([u, v, y]) => bod(zona === 'pevnost' ? pevnost : zona === 'veza' ? veza : jaskyna, u, v, y))])),
+  hrany: AI.hrany,                                         // [[i, j]] indexy do uzly[zona]; navrh, AI si ich overi priechodne()
+  uzlyMena: AI.uzlyMena,                                   // meno uzla -> index v uzly.pevnost
+  miesta: AI.miesta.map(m => ({ typ: m.typ, ...bod(pevnost, m.u, m.v, m.y), smer: smerZ(pevnost, m.smer[0], m.smer[1]) })),
+  zbrojnica: { ...bod(pevnost, AI.zbrojnica.u, AI.zbrojnica.v, AI.zbrojnica.y), stojany: AI.zbrojnica.stojany.map(s => ({ ...bod(pevnost, s.u, s.v, s.y), zbran: s.zbran })) },
+  get pocty() {                                             // prehlad pre konzolu hra.pevnost().pocty
+    const typy = {}; for (const m of this.miesta) typy[m.typ] = (typy[m.typ] || 0) + 1;
+    return { miesta: this.miesta.length, miestaTypy: typy, uzly: this.uzly.pevnost.length, hrany: this.hrany.pevnost.length, straze: this.straze.length, postele: this.postele.length,
+      dela: this.dela.length, klietky: this.klietky.length, stojany: this.zbrojnica.stojany.length, truhly: this.truhly.length, ukryty: this.ukryty.length, svetla: this.svetla.length, K: pevnost.K.length, D: pevnost.D.length };
+  },
   svetloV, vidno,
 };
 
@@ -226,9 +262,9 @@ function nastavBranu(s) {
   if (s === 'znicena' && pohyb.kridla) pohyb.kridla.forEach(k => (k.visible = false));
 }
 function pridajBranu() {
-  const [x, , w] = doSveta(pevnost, 0, 48.4, 0);
+  const [x, , w] = doSveta(pevnost, SU, AI.brana.v + 0.4, 0);
   terc = pridajTerc({
-    poloha: new THREE.Vector3(x, 16.2, w), polomer: 3.4, vlastnik: 'pevnost',
+    poloha: new THREE.Vector3(x, TY + 2.2, w), polomer: 3.4, vlastnik: 'pevnost',
     zasah(dmg) {
       stav.branaHp -= dmg;
       vybuchDreva(this.poloha, 1.2);
@@ -287,20 +323,23 @@ function postav(z) {
     pohyb.kos = pridaj(dielec('kos'), 0.6, 0.6, 36);
     pohyb.kos.visible = stav.signal !== 'zhodeny';
   }
-  g.add(zluc(staticke));
+  const kusy = new Map();                                // delime na kusy 70 m (orezavanie mimo pohladu)
+  for (const d of staticke) { const kl = Math.floor(d[1] / 70) + ',' + Math.floor(d[2] / 70); (kusy.get(kl) || kusy.set(kl, []).get(kl)).push(d); }
+  for (const l of kusy.values()) g.add(zluc(l));
   z.zeravie = textSvetiel(z); g.add(z.zeravie);
   if (z === pevnost) {
-    pohyb.kridla = [pridaj(dielec('brana_kridlo'), -4, 48, TY), pridaj(dielec('brana_kridlo'), 4, 48, TY, Math.PI)];
+    const [[pu0, pv0], [pu1, pv1]] = AI.brana.pant;
+    pohyb.kridla = [pridaj(dielec('brana_kridlo'), pu0, pv0, TY), pridaj(dielec('brana_kridlo'), pu1, pv1, TY, Math.PI)];
     if (stav.brana === 'znicena') pohyb.kridla.forEach(k => (k.visible = false));
     else if (stav.brana === 'otvorena') { pohyb.kridla[0].rotation.y = 1.75; pohyb.kridla[1].rotation.y = Math.PI - 1.75; }
-    pohyb.dvereKlietok = z.plan.klietky.map(k => pridaj(dielec('dvere_klietky'), k.pant[0], k.pant[1], TY, -Math.PI / 2));
+    pohyb.dvereKlietok = z.plan.klietky.map((k, i) => pridaj(dielec('dvere_klietky'), k.pant[0], k.pant[1], k.y, stav.klietky[i] ? -1.65 : 0));
     pohyb.pakaBrany = pridaj(dielec('paka'), AI.pakaBrany[0], AI.pakaBrany[1], TY + 0.45);
     // kotviaca piratska lod so zvinutymi plachtami
     const lod = new THREE.Group(), m = postavPirata(PIRAT);
     lod.add(...m.objekty);
     for (let i = 0; i < 40; i++) m.animujPlachty(0.1, 0, 0, { uhlRych: 0 });
     zlucPodlaMaterialu(lod);                             // stoji na mieste: stovky dielov -> par meshov
-    pridaj(lod, LOD.u, LOD.v, 0, Math.PI);               // predok lode (-z) mieri von (v+)
+    pridaj(lod, LOD.u, LOD.v, 0, Math.PI);               // predok lode (-z) mieri na juh (v+), k vjazdu do pristavu
     lod.visible = !stav.lodPrec;
     PEVNOST.lod.model = lod;
   }
@@ -388,7 +427,7 @@ export function aktualizujPevnost(dt, cas, { stred, pesi }) {
     pohyb.kridla[1].rotation.y = THREE.MathUtils.damp(pohyb.kridla[1].rotation.y, Math.PI - u, 3, dt);
     pohyb.pakaBrany.rotation.x = THREE.MathUtils.damp(pohyb.pakaBrany.rotation.x, u ? 0.7 : -0.7, 8, dt);
   }
-  pohyb.dvereKlietok?.forEach((m, i) => (m.rotation.y = THREE.MathUtils.damp(m.rotation.y, -Math.PI / 2 - (stav.klietky[i] ? 1.6 : 0), 4, dt)));
+  pohyb.dvereKlietok?.forEach((m, i) => (m.rotation.y = THREE.MathUtils.damp(m.rotation.y, stav.klietky[i] ? -1.65 : 0, 4, dt)));
   if (pohyb.mreza) {
     pohyb.mreza.position.y = THREE.MathUtils.damp(pohyb.mreza.position.y, stav.mreza ? 4.2 : 0.9, 1.6, dt);
     pohyb.pakaMreze.rotation.x = THREE.MathUtils.damp(pohyb.pakaMreze.rotation.x, stav.mreza ? 0.7 : -0.7, 8, dt);
@@ -441,7 +480,7 @@ export function atmosferaPevnosti({ scena: s, kamera, g, stred, podVodou }) {
   oci.position.set(stred.x, stred.y + 2.2, stred.z);
   // mesacny svit pri stavbach: v noci musi byt vidno obrysy hradieb (aj za novu)
   const z = blizkaZona(stred.x, stred.z);
-  mesiac.intensity = z ? 2.4 * tmaNoci() * (1 - k) * smooth(DOSAH_ZONY, 90, Math.hypot(stred.x - z.X, stred.z - z.Z)) : 0;
+  mesiac.intensity = z ? 2.4 * tmaNoci() * (1 - k) * smooth(z.dosah || DOSAH_ZONY, (z.dosah || DOSAH_ZONY) - 85, Math.hypot(stred.x - z.X, stred.z - z.Z)) : 0;
   if (!k) return;
   g.hemi.intensity = THREE.MathUtils.lerp(g.hemi.intensity, 0.3, k);
   g.slnko.intensity *= 1 - k;
