@@ -70,6 +70,8 @@ const s = i => ({ co: 'straz', i });
 const d = i => ({ co: 'delo', i });
 const sed = (u, v, du, dv, y = TY) => ({ co: 'sedi', u, v, y, du, dv });
 const spi = i => ({ co: 'spi', i });
+// zivot: pirat chodi medzi miestami cinnosti (typy z PEVNOST.miesta: ohen, kocky, krcma, sklad, oprava, molo_ryby, postel...)
+const zv = (typy, rola = null) => ({ co: 'zivot', typy, rola });
 export const POSADKA = [
   { zona: 'pevnost', den: h('ochodza', 0) }, { zona: 'pevnost', den: h('ochodza', 3), noc: spi(0) },
   { zona: 'pevnost', den: h('nadvorie', 0) }, { zona: 'pevnost', den: h('nadvorie', 3), noc: spi(1) },
@@ -79,13 +81,18 @@ export const POSADKA = [
   { zona: 'pevnost', den: s(4) }, { zona: 'pevnost', den: s(5) }, { zona: 'pevnost', den: s(7), noc: sed(30, -20, 1, 0) },
   { zona: 'pevnost', den: s(8) }, { zona: 'pevnost', den: s(10), zbran: 'musketa' },
   { zona: 'pevnost', den: d(1), noc: spi(4) }, { zona: 'pevnost', den: d(2) },
-  { zona: 'pevnost', den: sed(-37.15, 14, 1, 0), noc: spi(5) }, { zona: 'pevnost', den: sed(-34.35, 21, -1, 0), noc: spi(6) },
-  { zona: 'pevnost', den: sed(-8, 13.4, 0, -1), noc: sed(-4.8, 10, -1, 0) },
-  { zona: 'pevnost', den: { co: 'praca', u: 32.1, v: 18, y: TY, du: 1, dv: 0 }, noc: spi(7), zbran: 'kladivo' },
+  { zona: 'pevnost', den: zv(['krcma', 'kocky']), noc: spi(5) }, { zona: 'pevnost', den: zv(['kocky', 'krcma']), noc: spi(6) },
+  { zona: 'pevnost', den: zv(['ohen', 'krcma']), noc: zv(['ohen']) },
+  { zona: 'pevnost', den: zv(['oprava', 'sklad']), noc: spi(7), zbran: 'kladivo' },
   { zona: 'pevnost', den: spi(8) },
   { zona: 'veza', den: s(11), zbran: 'musketa', veza: true }, { zona: 'veza', den: s(12), veza: true },
   { zona: 'veza', den: s(13) }, { zona: 'veza', den: s(14) },
   { zona: 'jaskyna', den: s(15) },
+  // dalsi, co len zijú (id 26+; v noci su hore len dvaja-traja)
+  { zona: 'pevnost', den: zv(['molo_ryby']), noc: zv(['ohen', 'krcma']) },
+  { zona: 'pevnost', den: zv(['sklad', 'oprava'], 'nosic'), noc: zv(['krcma']) },
+  { zona: 'pevnost', den: zv(['ohen', 'kocky', 'krcma']), noc: zv(['krcma']) },
+  { zona: 'pevnost', den: zv(['sklad', 'oprava'], 'nosic'), noc: zv(['ohen']) },
 ];
 export const KAPITAN_POSTEL = { u: 3.4, v: -37.2, y: 18.55, du: 0, dv: 1 };
 // kde sa objavia posily (kasarne, pristav)
@@ -120,6 +127,23 @@ export const UZLY = {
 };
 
 // ---------- namornici ----------
+// ---------- taktika, strach, život, námorníci, útek k lodi ----------
+export const TAKTIKA = { blizko: 2, blizkoVela: 3, velaPiratov: 6, kruh: 5.5, strelecMin: 6.5, strelecOdstup: 12, kryt: 14, bok: 0.9, krikPauza: 10 };
+export const STRACH = { hp: 0.25, vzda: 0.5, rozpyl: 0.5, vratenie: 100, utekT: 30 };
+export const ZIVOT = {
+  cinnost: { ohen: [25, 50], kocky: [25, 55], krcma: [30, 60], sklad: [4, 8], oprava: [14, 26], molo_ryby: [40, 80], postel: [60, 120], stoj_straz: [30, 60], zachod: [6, 12] },
+  rozhovor: 3.6,           // m: do akej vzdialenosti sa dvaja rozpravaju
+};
+export const NAMORNIK = {
+  hp: 34, beh: 4.7, detekcia: 12, caka: 6, odstup: 3.2, zbrane: ['sabla', 'pistol', 'sabla', 'pistol'],
+  sabla: { dmg: 6, dosah: 1.9, pauza: 1.4 }, pistol: { dmg: 10, dosah: 15, nabijanie: 4.5 },
+};
+export const SCENA = {
+  lano: 1.8, kotva: 4.5, dosah: 2.3,       // s drzania E, m od bodu
+  vlny: [[0.5, 2], [9, 2], [18, 3]],       // [s od prveho lana, pocet pirátov]
+  odplavba: 14, rychlost: 2.2,             // s a m/s pomalej odplavby
+};
+
 export const NAMORNICI = [
   { meno: 'Bartoloméj', variant: 0 }, { meno: 'Janko Plachta', variant: 1 }, { meno: 'Starý Kormidelník', variant: 2 }, { meno: 'Malý Filip', variant: 1 },
 ];
@@ -128,6 +152,24 @@ export const MIN_POSADKA = 2;             // tolko namornikov treba na ukradnuti
 export const GULE_V_LODI = 60;
 
 export const VETY = {
+  zivot: {
+    ohen: ['Ten králik je skoro hotový.', 'Pridaj drevo, nech sa to nepodpáli.', 'Kto ukradol soľ?'],
+    kocky: ['Šestka! Platíš!', 'Tie kocky sú falošné!', 'Ešte jedno kolo.', 'Tentoraz vyhrám ja.'],
+    krcma: ['Nalej, kamarát!', 'Znova ten istý rum…', 'Spievajme o kraken!', 'Za kapitána!'],
+    sklad: ['Ťažký sud…', 'Kam s tým?', 'Položím ho tu.'],
+    oprava: ['Treba zabiť ešte jeden klinec.', 'Táto loď sa rozpadá.', 'Podaj kladivo.'],
+    molo_ryby: ['Nič neberie.', 'Mám jednu! … Nie, stará čižma.', 'Ryby dnes spia.'],
+    odpoved: ['Hm.', 'Aj ja si myslím.', 'Haha, to si povedal!', 'Drž hubu a hraj.', 'Presne tak.'],
+  },
+  vzdal: ['Vzdávam sa! Nestrieľaj!', 'Mier! Mier!', 'Ruky hore! Nechaj ma žiť!'],
+  utek: ['Idem preč!', 'Toto nie je moja vojna!', 'Zachráňte sa!'],
+  rozpyl: ['Kapitán padol! Utekajte!', 'Je po nás!', 'K člnom!'],
+  namorniciBoj: ['Za slobodu!', 'Dostanete to späť!', 'Drž sa!', 'Hajde na nich!'],
+  namorniciZbroj: ['Konečne zbraň!', 'Šabľa! Teraz sa to otočí.', 'Poďme to dokončiť.'],
+  namorniciZran: ['Aaach…', 'Padol som… pomôž mi!', 'Zdvihni ma…'],
+  namorniciCaka: ['Dobre, počkám tu.', 'Strážim.'],
+  namorniciZa: ['Idem za tebou!', 'Vedie ma, kapitán!'],
+  scena: ['Rýchlo, odviaž laná!', 'Držíme mólo!', 'Ďalší idú! Braňte loď!'],
   klietka: ['Pomoc! Pusti nás!', 'Psst… sem!', 'Kapitán má kľúč!', 'Nenechaj nás tu…', 'Ten zámok je starý, vypáčiš ho.'],
   volny: ['Ďakujeme! Bežíme k lodi.', 'Konečne na slobode!', 'Stretneme sa na móle!'],
   caka: ['Nasadni na loď, ideme!', 'Sme pripravení.', 'Ponáhľaj sa, kapitán!'],

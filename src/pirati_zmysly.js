@@ -75,7 +75,9 @@ const siet = {};                                  // zona -> { uzly, hrany: Map,
 function sietZony(zona) {
   let s = siet[zona];
   const brana = PEVNOST.brana.stav !== 'zavreta';
-  if (!s) s = siet[zona] = { uzly: (UZLY[zona] || []).map(([u, v, y]) => svet(zona, u, v, y)), hrany: new Map(), brana };
+  // PEVNOST.uzly[zona] (nová osada): pole {x,y,z} alebo [u,v,y]; inak staré UZLY z obsah/pirati.js
+  const nove = PEVNOST.uzly?.[zona];
+  if (!s) s = siet[zona] = { uzly: (nove?.length ? nove : UZLY[zona] || []).map(b => (Array.isArray(b) ? svet(zona, b[0], b[1], b[2]) : { x: b.x, y: b.y, z: b.z })), hrany: new Map(), brana };
   if (s.brana !== brana) { s.brana = brana; s.hrany.clear(); }
   return s;
 }

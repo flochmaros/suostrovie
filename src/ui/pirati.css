@@ -9,6 +9,6 @@
 #npc-menu p { margin: 0; font-size: 14px; min-height: 18px; color: var(--piesok); }
 #npc-menu button { font: inherit; font-weight: 800; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--okraj-skla); background: var(--sklo-svetle); color: inherit; cursor: pointer; text-align: left; }
 #npc-menu button:hover { background: var(--koral); color: #2a0f08; }
-#pacenie { position: fixed; z-index: 7; left: 50%; top: 58%; width: 180px; height: 10px; transform: translateX(-50%); border-radius: 6px; background: rgba(0,0,0,.5); overflow: hidden; }
-#pacenie[hidden] { display: none; }
-#pacenie b { display: block; height: 100%; background: var(--zlata); }
+#pacenie, #scena-pasik { position: fixed; z-index: 7; left: 50%; top: 58%; width: 180px; height: 10px; transform: translateX(-50%); border-radius: 6px; background: rgba(0,0,0,.5); overflow: hidden; }
+#pacenie[hidden], #scena-pasik[hidden] { display: none; }
+#pacenie b, #scena-pasik b { display: block; height: 100%; background: var(--zlata); }
