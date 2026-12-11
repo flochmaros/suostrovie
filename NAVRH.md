@@ -117,3 +117,40 @@ Celý ostrov musí ležať v pásme 4 (`pasmo(x, z) === 4`), neprekrývať iné 
 - **Pevnosť:** dá sa dobyť **útokom** (spredu, delá na hradbách, Strážna veža) aj **potichu** (v noci cez Pašerácku jaskyňu, fúkačka s uspávacími šípkami, obchádzanie stráží).
 - **Vzhľad:** ako postava hráča (rovnaké proporcie), ale **modely aj animácie z Blenderu** (kostra + animačné klipy v .glb, v hre `AnimationMixer`); piráti a námorníci sa líšia oblečením (šatka, klobúk, brada, vesta).
 - Rozdelenie S4: **S4a** ľudia z Blenderu, **S4b** stavby pevnosti, veže a jaskyne, **S4c** AI pirátov, krádež lode, hliadkové člny, kapitán, NPC (po S4a + S4b).
+
+## Piráti 2.0 (návrh 11. 12. 2026)
+Spätná väzba po hraní S4: AI je strnulá, súboj o pevnosť je „divný“ (hlavne po oslobodení námorníkov), pevnosť je malá a kompaktná, chýbajú ukradnuteľné strelné zbrane a nie je jasné, čo bude ďalej.
+**Čo je dnes zle:** oslobodení námorníci bežia bez zbraní k mólu, piráti si ich nevšímajú, kto je ďaleko, ten sa **teleportne** k lodi (`caka` + `miestoPriLodi`), krádež lode je okamžitá (nástup = hotovo).
+
+### Rozhodnutia používateľa
+- **Osada nanovo: prístavné mesto z vrakov** na celom Čiernom zube (`ext` 520, R 300). Kompaktná kamenná pevnosť zmizne.
+  - **Prístavná štvrť dole:** mólá a lávky na kôloch nad vodou, kotvisko pirátskej lode, sklady vrakov (trosky, sudy, železo), dielňa na opravu lodí.
+  - **Domy a chatrče z trosiek lodí** (trupy ako strechy, sťažne ako stĺpy) po svahoch, krčma (pirátska), kuchyňa s ohniskom, väzenie s klietkami, zbrojnica.
+  - **Visuté mosty a lávky** cez rokliny a medzi skalami: veľa vertikálnosti a viac ciest (aj obchádzky pre tichý prístup).
+  - **Kapitánovo sídlo hore na skale** (opevnené, delá smerom k moru, signálny oheň/zvon), **strážne posty na kopcoch** (výhľad, lampáše).
+  - Strážna veža a Pašerácka jaskyňa ostávajú. Tajná chodba z jaskyne vyjde v novej osade (napr. pod skladom), veža naďalej hlási poplach.
+- **AI pirátov:**
+  - **Život cez deň:** práca (nosia korisť z vrakov do skladov, opravujú, rybárčia na móle), jedlo pri ohni, kocky a spev v krčme, spánok. Rozprávajú sa medzi sebou v bublinách. Noc = menej ľudí hore, viac spáčov.
+  - **Tímová taktika:** obchádzanie z bokov, strelci držia odstup a kryjú sa, na posily volá jeden, nehrnú sa všetci naraz (najviac 2–3 útočia nablízko, ostatní čakajú v kruhu / mieria).
+  - **Strach a vzdanie sa:** zranený pirát (pod ~25 % HP) uteká alebo sa vzdá (ruky hore, odhodí zbraň). Keď padne kapitán alebo väčšina posádky, ostatní sa rozpŕchnu k člnom.
+- **Námorníci po oslobodení: vyzbroja sa a bojujú.** Najprv bežia do zbrojnice (šable, pištole), potom idú s hráčom (za ním, nie pred ním) a bojujú s pirátmi; piráti bojujú aj proti nim. Padnutý námorník je len **zranený**: leží, kým ho hráč nezdvihne (E). **Žiadne teleporty.**
+- **Útek k lodi ako scéna:** pri lodi treba **odviazať laná** (2 body, E) a **zdvihnúť kotvu**, kým námorníci bránia mólo pred vlnou pirátov. Potom loď pomaly vypláva pod paľbou delových batérií z kapitánovho sídla a za ňou vyrazia hliadkové člny (už existujú v `pirati_more.js`).
+- **Strelné zbrane (pištoľ, mušketa): silné, pomalé, hlučné.** Zdroje: padnutý alebo vzdaný pirát (zostane ležať zbraň), stojan v zbrojnici (potichu, E), truhlice. Strelivo = **olovené/železné guľky + pušný prach** (oboje u pirátov a v skladoch; guľky sa dajú neskôr odliať v Kováčskej dielni zo železa, prach z drveného dreveného uhlia + síry zo Sírnych prameňov). Nabíjanie 3 s (pištoľ) / 5,5 s (mušketa), počas neho sa nedá bežať. Výstrel = udalosť `hluk` s veľkým dosahom (stráže pribehnú), dym z hlavne. V daždi alebo vo vode môže zlyhať (vlhký prach).
+- **Prístav postupne:**
+  1. **Po oslobodení (pred krakenom):** námorníci, ktorí neidú na loď, si spravia **tajný tábor v Pašeráckej jaskyni** (oheň, rady, oprava lode, výmena).
+  2. **Po krakenovi:** kapitán ujde do Hmly, zvyšní piráti sa vzdajú alebo odplávajú. Osada sa zmení na **priateľský prístav**: obchodník (výmena za mince z vrakov), **lodiar** (učí stavať veľkú loď na koniec hry: náčrty a diely), krčma s fámami o Hmle (rady k pásmu 5) a úlohy (vyčistiť útesy, nájsť stratených námorníkov v pásme 4, priviesť zásoby).
+  3. Hráč s nimi do konca hry nezostáva. Lodiar je mostík k záverečnej vlastnej lodi.
+
+### Rozhranie medzi časťami (dohoda pre sub-sessions)
+- **Plán osady = jediný zdroj polôh.** `src/ostrovy/pevnost_plan.js` (vlastní ho P2-B) okrem `K/D/L` exportuje pre AI: navigačné body a hrany zón (`AI.uzly`), **miesta činností** `AI.miesta` = `[{ typ: 'ohen'|'kocky'|'sklad'|'molo_ryby'|'oprava'|'krcma'|'stoj_straz'|'postel'|'zachod'…, u, v, y, smer }]`, posty stráží, delá, klietky, **zbrojnica** (`stojany` so zbraňami, bod pre námorníkov), kotvisko lode s bodmi **lán a kotvy**. `src/pevnost.js` to vystaví ako `PEVNOST.uzly[zona]`, `PEVNOST.miesta`, `PEVNOST.zbrojnica`, `PEVNOST.lod.lana`, `PEVNOST.lod.kotva` (ostatné polia `PEVNOST` zostávajú s rovnakým tvarom).
+- **AI (P2-A)** číta polohy len z `PEVNOST` (ak `PEVNOST.uzly` / `miesta` chýba, použije staré `UZLY` z `obsah/pirati.js`). `POSADKA` sa odvoláva na typy miest, nie na súradnice.
+- **Zbrane (P2-C)** pridajú predmety a typy striel. Do `pirati.js` len jeden háčik: pri smrti/vzdaní pirát s pištoľou/muškétou nechá na zemi zbraň + trochu streliva (cez `polozene.js` `vyhod`-like API alebo vlastnú funkciu z `strely.js`).
+
+### Rozdelenie práce (sub-sessions, Sonnet, vlastné vetvy)
+| Session | Čo | Súbory | Čaká na |
+|---|---|---|---|
+| **P2-A AI a boj** | život cez deň, taktika, strach/vzdanie, námorníci sa vyzbroja a bojujú, zranený námorník, útek k lodi (laná, kotva, obrana móla), bez teleportov | `pirati.js`, `pirati_zmysly.js`, `pirati_more.js`, `npc.js`, `obsah/pirati.js`, `ui/pirati.css` | – |
+| **P2-B Osada z vrakov** | nový pôdorys celého Čierneho zuba, terén, kolízie, Blender stavebnica z trosiek, napojenie jaskyne, dáta pre AI | `ostrovy/pevnost_plan.js`, `ostrovy/cierny_zub.js`, `pevnost.js`, `pevnost_model.js`, `nastroje/blender/pevnost*.py`, `modely/pevnost/` | – |
+| **P2-C Strelné zbrane** | pištoľ, mušketa, guľky, pušný prach, nabíjanie, hluk, zlyhanie, modely, recepty (odlievanie guliek) | `strely.js`, `obsah/strelne.js`, `hrac_strelba.js`, `obsah/modely_strelnych.js`, `obsah/predmety.js`, `obsah/recepty.js`, `obsah/dielna.js` | – |
+| **P2-D Prístav a príbeh** | tajný tábor v jaskyni, premena na prístav po krakenovi, obchodník, lodiar, krčma, úlohy v Denníku | `npc.js` (menu), `obsah/ulohy.js`, nový `pristav.js` | A + B zlúčené |
+| **P2-E Integrácia** (ak treba) | dorovnať AI na novú osadu, prejsť celý priebeh útokom aj potichu | podľa potreby | A + B + C |
