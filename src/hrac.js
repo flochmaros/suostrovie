@@ -307,7 +307,7 @@ export function vytvorHraca(scena) {
       bolVoVode = h.plava;
       h.plizi = !h.plava && h.naZemi && klavesy.has('KeyC');          // zakradanie: pomaly a potichu (pirati.js)
       const sprint = klavesy.has('ShiftLeft') && !h.mierenie && !h.plizi;
-      const rychlost = (h.plava ? (sprint ? 4.5 : 3) : (sprint ? 8.5 : h.plizi ? 2.2 : 4.6)) * (h.nasobok ?? 1) * (h.mierenie ? 0.55 : 1);
+      const rychlost = (h.plava ? (sprint ? 4.5 : 3) : (sprint ? 8.5 : h.plizi ? 2.2 : 4.6)) * (h.nasobok ?? 1) * (h.mierenie ? 0.55 : 1) * (h.nabijaSa ? 0.6 : 1);
       const zrychl = h.naZemi || h.plava ? 12 : 3;                    // vo vzduchu sa smer meni pomaly
       h.rych.x = tlm(h.rych.x, mx * rychlost, zrychl, dt);
       h.rych.z = tlm(h.rych.z, mz * rychlost, zrychl, dt);

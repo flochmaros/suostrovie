@@ -3,7 +3,7 @@
 // (zivaZbran), ktorej sa pri natahovani ohyba luk / napina guma.
 // Suradnice zivej zbrane: pociatok = uchop (dlan), smer strelby = -z, hore = +y, tetiva sa taha k +z.
 import * as THREE from 'three';
-import { tvar, dokonci, lano, fbm, smooth, stylMat, naZem, ao } from './styl.js';
+import { tvar, dokonci, lano, fbm, smooth, stylMat, naZem, ao, jednofarebna } from './styl.js';
 import { tuba, krivka } from './modely_predmetov.js';
 
 const MAT = stylMat({ roughness: 0.78 });
@@ -216,4 +216,60 @@ function zivaFukacka() {
   return g;
 }
 
-export const zivaZbran = druh => (druh === 'luk' ? zivyLuk() : druh === 'fukacka' ? zivaFukacka() : zivyPrak());
+// ---------- pistol a musketa: drevo + tmavy kov + trochu mosadze (os -z = smer strelby, uchop v pociatku) ----------
+const DR_T = 0x6a4a2e, DR_S = 0x4a3420, KOV = 0x383b40, KOV_S = 0x5a5d63, MOS = 0xa8864a;
+const valZ = (r0, z0, z1, hex, y = 0, r1 = r0) => jednofarebna(new THREE.CylinderGeometry(r1, r0, z1 - z0, 10).rotateX(Math.PI / 2).translate(0, y, (z0 + z1) / 2), hex);
+const kocka = (sx, sy, sz, x, y, z, hex, rx = 0) => jednofarebna(new THREE.BoxGeometry(sx, sy, sz).rotateX(rx).translate(x, y, z), hex);
+const kohutik = hex => jednofarebna(new THREE.BoxGeometry(0.014, 0.05, 0.022).translate(0, 0.025, 0), hex);   // pivot dole
+
+const pistolDiely = () => [
+  valZ(0.0125, -0.30, 0.03, KOV, 0.05, 0.0135), valZ(0.0165, -0.31, -0.285, MOS, 0.05), valZ(0.016, -0.1, -0.085, MOS, 0.05),
+  kocka(0.038, 0.052, 0.15, 0, 0.034, 0.07, KOV_S), kocka(0.026, 0.02, 0.05, 0.02, 0.07, 0.03, MOS),              // zamok + panvicka
+  kocka(0.034, 0.125, 0.052, 0, -0.035, 0.145, DR_T, -0.38), kocka(0.037, 0.018, 0.06, 0, -0.1, 0.178, MOS, -0.38),   // rukovat + mosadzna patka
+  kocka(0.01, 0.022, 0.06, 0, -0.005, 0.07, KOV), valZ(0.006, -0.27, 0.0, DR_S, 0.012, 0.007),                    // spusta + vyciera pod hlavnou
+];
+export function modelPistol() {                              // staticky: lezi na boku, dlzka pozdlz x
+  const g = dokonci(...pistolDiely(), kohutik(KOV).rotateX(0.5).translate(0, 0.06, 0.03)).translate(0, 0, 0.12).rotateY(Math.PI / 2).rotateX(Math.PI / 2);
+  return [ao(naZem(g), 0.03, 0.3), MAT];
+}
+const musketaDiely = () => [
+  valZ(0.0145, -0.84, 0.2, KOV, 0.05, 0.0195),
+  ...[-0.82, -0.5, -0.2, 0.08].map(z => valZ(0.0215, z, z + 0.014, MOS, 0.05)),
+  kocka(0.04, 0.05, 0.78, 0, -0.01, -0.17, DR_T),                                                                // predpazba
+  kocka(0.04, 0.085, 0.22, 0, -0.03, 0.31, DR_T, -0.1), kocka(0.037, 0.15, 0.09, 0, -0.07, 0.465, DR_S, -0.16),   // zapastie + pazba
+  kocka(0.039, 0.148, 0.012, 0, -0.075, 0.515, MOS, -0.16),
+  kocka(0.012, 0.045, 0.12, 0.023, 0.028, 0.14, KOV_S), kocka(0.02, 0.016, 0.05, 0.018, 0.062, 0.1, MOS),        // zamok + panvicka
+  kocka(0.008, 0.026, 0.11, 0, -0.065, 0.25, MOS), kocka(0.01, 0.034, 0.008, 0, -0.045, 0.2, KOV),               // chranic spusta, spust
+];
+const prutik = () => valZ(0.0065, -0.8, -0.01, 0xb0966a, -0.043);
+export function modelMusketa() {
+  const g = dokonci(...musketaDiely(), prutik(), kohutik(KOV).rotateX(0.5).translate(0.028, 0.06, 0.12)).translate(0, 0, -0.1).rotateY(Math.PI / 2).rotateX(Math.PI / 2);
+  return [ao(naZem(g), 0.03, 0.3), MAT];
+}
+
+function zivaPrachova(druh) {
+  const mus = druh === 'musketa', g = new THREE.Group();
+  const telo = new THREE.Mesh(dokonci(...(mus ? musketaDiely() : pistolDiely())), MAT);
+  telo.castShadow = true; g.add(telo);
+  const koh = new THREE.Mesh(kohutik(KOV), MAT), kx = mus ? 0.028 : 0, kz = mus ? 0.12 : 0.03;
+  koh.position.set(kx, 0.06, kz); g.add(koh);
+  const prut = mus ? new THREE.Mesh(prutik(), MAT) : null;
+  if (prut) g.add(prut);
+  const stred = new THREE.Vector3(0, mus ? -0.07 : -0.03, mus ? 0.3 : 0.1);   // kde drzi prava ruka (zapastie / rukovat)
+  // k = postup nabijania 0..1, druh = 'nabite' ked je zbran pripravena na vystrel
+  g.userData.natiahni = (k, stav) => {
+    const n = stav === 'nabite';
+    koh.rotation.x = n ? 0.75 : (k > 0.8 ? 0.75 * smooth(0.8, 0.92, k) : 0.05);
+    if (prut) {                                              // prutik sa vytiahne, zasunie do hlavne a vrati
+      const u = smooth(0.18, 0.4, k) - smooth(0.72, 0.9, k), tlac = k > 0.42 && k < 0.7 ? Math.sin((k - 0.42) * 70) * 0.04 : 0;
+      prut.position.set(0, 0.11 * u, 0.3 * u + tlac * u);
+      prut.rotation.x = -0.35 * u;
+    }
+  };
+  g.userData.tah = () => stred;
+  g.userData.hrotSipu = out => g.localToWorld(out.set(0, 0.05, mus ? -0.88 : -0.34));   // ustie hlavne (odtial vyleti gulka a dym)
+  g.userData.natiahni(0, null);
+  return g;
+}
+
+export const zivaZbran = druh => (druh === 'luk' ? zivyLuk() : druh === 'fukacka' ? zivaFukacka() : druh === 'pistol' || druh === 'musketa' ? zivaPrachova(druh) : zivyPrak());

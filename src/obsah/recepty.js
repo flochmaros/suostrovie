@@ -38,6 +38,11 @@ recept({ id: 'sip_kamenny', kluc: 'pierko', skupina: N, vysledok: ['sip_kamenny'
 recept({ id: 'sip_obsidianovy', kluc: 'obsidian', skupina: N, vysledok: ['sip_obsidianovy', 4], suroviny: [['palica', 1], ['obsidian', 1], ['pierko', 1]] });
 // fukacka (bambus + vlakno), sipky z bambusu a pierka; jed zo zabky odomkne jedovu aj uspavaciu sipku (jed + kvet)
 recept({ id: 'fukacka', kluc: 'bambus', skupina: N, vysledok: ['fukacka', 1], suroviny: [['bambus', 2], ['vlakno', 2]] });
+// prachove zbrane (pistol, musketa) ukradnes pirátom; strelivo si vyrobis: guľky odlej vo výhni zo železa, prach z dreveného uhlia a síry
+recept({ id: 'drevene_uhlie', stanica: 'vyhen', skupina: N, vysledok: ['drevene_uhlie', 2], suroviny: [['drevo', 3]] });
+recept({ id: 'pusny_prach', kluc: 'sira', stanica: 'ponk', skupina: N, vysledok: ['pusny_prach', 4], suroviny: [['drevene_uhlie', 2], ['sira', 1]] });
+recept({ id: 'gulka_z_vrakov', kluc: 'zelezo_z_vrakov', stanica: 'vyhen', skupina: N, vysledok: ['gulka', 8], suroviny: [['zelezo_z_vrakov', 1]] });
+recept({ id: 'gulka_z_hrudy', kluc: 'zelezna_hruda', stanica: 'vyhen', skupina: N, vysledok: ['gulka', 14], suroviny: [['zelezna_hruda', 1]] });
 recept({ id: 'sipka', kluc: 'bambus', skupina: N, vysledok: ['sipka', 6], suroviny: [['bambus', 1], ['pierko', 1]] });
 recept({ id: 'sipka_jed', kluc: 'jed', skupina: N, vysledok: ['sipka_jed', 4], suroviny: [['sipka', 4], ['jed', 1]] });
 recept({ id: 'sipka_spanok', kluc: 'jed', skupina: N, vysledok: ['sipka_spanok', 4], suroviny: [['sipka', 4], ['jed', 1], ['kvet', 1]] });

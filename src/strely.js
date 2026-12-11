@@ -7,6 +7,7 @@ import { STRELNE } from './obsah/strelne.js';
 import { PREDMETY } from './obsah/predmety.js';
 import { klavesy, stlacene, mys } from './vstup.js';
 import { vyskaTerenu, uzlyPri } from './svet.js';
+import { polozPredmet } from './polozene.js';
 import { vyskaVody } from './ocean.js';
 import { vzdialenostKStavbe } from './stavba.js';
 import { vzdialenostKZbrojnici } from './dielna_zbrojnica.js';
@@ -32,6 +33,7 @@ const veci = [];                                           // projektily: stav '
 let S = null;                                              // { scena, hrac, kamera, kam, oznam }
 const zvolene = {};                                        // druh zbrane -> hracom vybrane strelivo
 let plamene, svetlo, panel, panelText = '', plamenT = 0;
+let dym, zablesk, zblT = 0, dymT = 0, kopanie = 0, kopSpat = 0;      // prachove zbrane: dym z hlavne, zablesk, spatny ras kamery
 let castice, bodky, kruh, kriz, mier = null, cakajuci = null, oddych = 0, posledny = null, sedi = false;
 
 const R = (a = 1) => (Math.random() - 0.5) * 2 * a;
@@ -54,7 +56,12 @@ export function initStrely(scena, sluzby) {
   plamene = vytvorCastice(scena, { pocet: 220, velkost: 0.1 });
   svetlo = new THREE.PointLight(0xff8a30, 0, 11, 1.8);      // jedno spolocne svetlo ohniveho sipu (stale v scene)
   scena.add(svetlo);
+  dym = vytvorCastice(scena, { pocet: 160, velkost: 0.55, nepriehladnost: 0.5 });
+  zablesk = new THREE.PointLight(0xffb464, 0, 16, 1.7);
+  scena.add(zablesk);
   initZapichnute(scena, pustiZTela);
+  // padnuty / vzdany pirat pusti zbran (udalost posiela pirati.js): zbran + par gulek a prachu pri nom
+  addEventListener('piratZbran', e => dropZbrane(e.detail));
 }
 
 // ---------- model ----------
@@ -102,7 +109,7 @@ export function vystrelProjektil({ typ, poz, smer, sila = 1, dmg, efekty, strele
     toc: new V3(R(1), R(0.4), R(1)).normalize(), tocR: 6 + rychlost * 0.4,
   };
   v.g.position.copy(v.poz);
-  if (strelec === 'hrac' && !v.efekty?.ticho) hluk(poz.x, poz.z, 7, 'vystrel');   // fukacka je ticha
+  if (strelec === 'hrac' && !v.efekty?.ticho) hluk(poz.x, poz.z, def.hluk ?? 7, 'vystrel');   // fukacka je ticha, pistol a musketa maju velky dosah (def.hluk)
   if (def.tvar === 'tyc') v.g.quaternion.setFromUnitVectors(HROT, t1.copy(v.rych).normalize());
   return pridajVec(v);
 }
@@ -308,6 +315,7 @@ function skontroluj(v, predosly, smer, dlzka) {
       zvuky.uder(material === 'list' ? 'list' : material);
       ciastocky(p, 10, material === 'kamen' ? [0x9a978f, 0xd0ccc0] : [0x8a6240, 0xb08a5a], 2.2, 2);
       posledny = { co: 'strom', strom: u.u.typ, typ: v.typ, poz: p.toArray().map(n => +n.toFixed(1)) };
+      if (def.hluk) { zmaz(v); return; }
       if (!v.efekty?.ticho) hluk(p.x, p.z, 16, 'hod');
       if (def.zapichne && material === 'drevo' && rychlost > 9) {
         if (skusZlomit(v)) return;
@@ -345,6 +353,7 @@ function skontroluj(v, predosly, smer, dlzka) {
   if (!v.naZemi && vn < -2.5) {                             // poriadny dopad (nie kotulanie)
     if (!v.voVode) dopadNaZem(p, rychlost);
     if (!v.efekty?.ticho) hluk(p.x, p.z, 12, 'hod');
+    if (def.hluk) { zmaz(v); return; }                       // gulka sa po dopade nekotula
     if (!v.zasiahol && !v.dopadol) posledny = { co: 'teren', typ: v.typ, poz: p.toArray().map(x => +x.toFixed(1)) };
     const prvy = !v.dopadol;
     v.dopadol = true;
@@ -394,13 +403,98 @@ const strelnaVRuke = () => { const d = vybranyPredmet(); return d?.strelna ? d :
 const maStrelivo = Z => Z.municia.filter(id => pocet(id) > 0);               // v poradi od najlepsieho
 const vybraneStrelivo = Z => { const m = maStrelivo(Z); return m.includes(zvolene[Z.druh]) ? zvolene[Z.druh] : m[0] ?? null; };
 const SIP_MODEL = { sip_kamenny: 'kamenny', sip_obsidianovy: 'obsidian', sip_ohnivy: 'ohnivy', kamen: 'kamen', sipka: 'obycajna', sipka_jed: 'jedova', sipka_spanok: 'uspavacia' };
-const CHYBA_STRELIVA = { luk: 'Nemáš šípy – vyrob si ich z palice, kameňa a pierka', fukacka: 'Nemáš šípky – vyrob si ich z bambusu a pierka', prak: 'Nemáš kamene' };
+const CHYBA_STRELIVA = { pistol: 'Nemáš guľky', musketa: 'Nemáš guľky', luk: 'Nemáš šípy – vyrob si ich z palice, kameňa a pierka', fukacka: 'Nemáš šípky – vyrob si ich z bambusu a pierka', prak: 'Nemáš kamene' };
 const ZVUK_ZBRANE = { luk: 'tetiva', fukacka: 'fukacka', prak: 'guma' };
 const rozptyl = (Z, nab, tras) => THREE.MathUtils.lerp(Z.rozptyl[0], Z.rozptyl[1], nab) + tras * 0.012;
+
+// ---------- pistol a musketa: nabijanie (3 s / 5,5 s), okamzity vystrel, zlyhanie vo vlhku ----------
+const PR = {};                                              // druh zbrane -> { nabite, bezi, t, krok }
+const stavZbrane = Z => (PR[Z.druh] ??= { nabite: false, bezi: false, t: 0, krok: 0 });
+
+function zacniNabijat(Z, st) {
+  if (pocet(Z.municia[0]) <= 0) { S.oznam(CHYBA_STRELIVA[Z.druh]); return false; }
+  if (pocet(Z.prach) <= 0) { S.oznam('Nemáš pušný prach'); return false; }
+  odober(Z.municia[0], 1); odober(Z.prach, 1); obnov();     // spotreba hned, pri nabijani
+  Object.assign(st, { bezi: true, t: 0, krok: 0 });
+  return true;
+}
+// sanca na zlyhanie: dazd a burka (podla sily) + brod / voda
+function sancaZlyhania() {
+  const dz = S.dazd?.() ?? 0, h = S.hrac.poz;
+  const brod = !sedi && vyskaVody(h.x, h.z, S.cas) > h.y + 0.6;
+  return Math.min(0.92, (dz > 0.25 ? 0.18 + dz * 0.5 : 0) + (brod ? 0.7 : 0));
+}
+const rozptylG = Z => { const r = S.hrac.rych, v = r ? Math.min(1, Math.hypot(r.x, r.z) / 4.5) : 0; return THREE.MathUtils.lerp(Z.rozptyl[0], Z.rozptyl[1], v); };
+
+function vstupPraskom(dt, z) {
+  const Z = z.strelna, h = S.hrac, st = stavZbrane(Z);
+  if (mier && mier.zbran !== z) mier = null;
+  if (!klavesy.has('Mys2')) mier = null;
+  else if (!mier && stlacene('Mys2')) mier = { zbran: z, nab: 0, drzi: 0, tras: 0, ox: 0, oy: 0, smer: new V3(0, 0, -1) };
+  if (!st.nabite && !st.bezi && !oddych && ((mier && stlacene('Mys0')) || (!sedi && stlacene('KeyR')))) {
+    if (zacniNabijat(Z, st)) zvuky.nabijaj(0);
+  }
+  if (st.bezi) {                                            // postup nabijania: sypanie prachu -> gulka -> pchanie -> kohutik
+    st.t += dt;
+    const k = Math.min(1, st.t / Z.nabijanie), krok = k < 0.3 ? 0 : k < 0.6 ? 1 : k < 0.9 ? 2 : 3;
+    if (krok !== st.krok) { st.krok = krok; zvuky.nabijaj(krok); }
+    if (st.t >= Z.nabijanie) { st.bezi = false; st.nabite = true; zvuky.nabijaj(4); }
+  }
+  h.nabijaSa = st.bezi;                                     // hrac.js: pomalsia chodza pocas nabijania
+  if (!mier) return;
+  mier.def = STRELNE[Z.projektil.gulka];
+  mier.nab = st.nabite ? 1 : st.bezi ? st.t / Z.nabijanie : 0;
+  if (st.nabite && !oddych && stlacene('Mys0')) vystrelPraskom(Z, st, h);
+}
+
+function vystrelPraskom(Z, st, h) {
+  const ustie = h.ruka?.userData.hrotSipu;
+  oddych = Z.oddych;
+  if (Math.random() < sancaZlyhania()) {                    // zvlhnuty prach: cvak a oblacik, gulka sa vrati, prach je fuc
+    st.nabite = false;
+    zvuky.cvak();
+    if (ustie) { ustie(t1); dym.vypust(t1.x, t1.y, t1.z, R(0.3), 0.4, R(0.3), 0xcfcbc2, 1.1, -0.1); }
+    pridaj(Z.municia[0], 1); obnov();
+    S.oznam('💧 Prach zvlhol – cvak! Zbraň treba nabiť znova');
+    return;
+  }
+  st.nabite = false;
+  cakajuci = { cas: 0, typ: Z.projektil.gulka, sila: 1, slot: null, zbran: Z, chyba: rozptylG(Z), ox: mier.ox, oy: mier.oy };
+  h.vystrelZbranou();
+  (Z.druh === 'musketa' ? zvuky.vystrelMusketa : zvuky.vystrelPistol)();
+  kopanie += Z.ras; kopSpat += Z.ras * 0.45;                 // spatny ras: kamera vyskoci a pomaly sa vrati
+  S.kam.zatras(Z.ras * 0.5);
+}
+
+// zablesk, plamen a dym z ustia hlavne (volane v okamihu, ked gulka opusti zbran)
+function efektVystrelu(Z, ustie, smer) {
+  const mus = Z.druh === 'musketa';
+  zblT = 1;
+  zablesk.position.copy(ustie);
+  for (let i = 0; i < (mus ? 18 : 12); i++) plamene.vypust(ustie.x, ustie.y, ustie.z, smer.x * (5 + Math.random() * 9) + R(1.6), smer.y * (5 + Math.random() * 9) + R(1.6), smer.z * (5 + Math.random() * 9) + R(1.6), PLAMEN[i % 4], 0.07 + Math.random() * 0.1, 0);
+  for (let i = 0; i < (mus ? 34 : 22); i++) dym.vypust(ustie.x + smer.x * 0.15, ustie.y, ustie.z + smer.z * 0.15, smer.x * (0.6 + Math.random() * (mus ? 3.2 : 2.2)) + R(0.5), smer.y * 1.5 + 0.25 + Math.random() * 0.5, smer.z * (0.6 + Math.random() * (mus ? 3.2 : 2.2)) + R(0.5), i % 3 ? 0xd9d5cc : 0xa9a59d, 1.3 + Math.random() * 1.5, -0.12);
+  dymT = mus ? 2.2 : 1.3;
+}
+
+// pirat zomrel / vzdal sa a pusti zbran (udalost `piratZbran` { x, y, z, zbran })
+const ALIAS = { pistol: 'pistol', pistole: 'pistol', pistola: 'pistol', musketa: 'musketa', musket: 'musketa', muskety: 'musketa' };
+function dropZbrane(d) {
+  const id = ALIAS[String(d?.zbran ?? '').toLowerCase()];
+  if (!id || !Number.isFinite(d.x) || !Number.isFinite(d.z)) return;
+  const cas = S?.cas ?? 0, o = () => R(0.5);
+  polozPredmet(id, 1, d.x, d.z, cas);
+  polozPredmet('gulka', 2 + Math.floor(Math.random() * 3), d.x + o(), d.z + o(), cas);
+  polozPredmet('pusny_prach', 2 + Math.floor(Math.random() * 3), d.x + o(), d.z + o(), cas);
+}
 
 // text do spodnej napovedy (prazdny = v ruke nie je nic na hadzanie ani strielanie)
 export function napovedaStrelby() {
   const z = strelnaVRuke();
+  if (z?.strelna.prask) {
+    const st = PR[z.strelna.druh];
+    if (st?.nabite) return mier ? '<kbd>ľavé</kbd> vystreliť' : '<kbd>pravé tlačidlo</kbd> mieriť · zbraň je nabitá';
+    return st?.bezi ? 'Nabíjaš… (pomalšia chôdza)' : '<kbd>R</kbd> alebo <kbd>ľavé pri mierení</kbd> nabiť (guľka + prach)';
+  }
   if (z) return mier ? `<kbd>drž ľavé</kbd> natiahnuť · <kbd>pusť</kbd> vystreliť${maStrelivo(z.strelna).length > 1 ? ' · <kbd>Q</kbd>/<kbd>koliesko</kbd> iný šíp' : ''}` : '<kbd>pravé tlačidlo</kbd> mieriť';
   if (hadzatelne()) return mier ? '<kbd>drž ľavé</kbd> nabiť · <kbd>pusť</kbd> hodiť' : '<kbd>pravé tlačidlo</kbd> mieriť a hádzať';
   return '';
@@ -416,6 +510,7 @@ function prepniStrelivo(Z, smer) {
 
 // prak a luk: pravym mieris, lavym natahujes
 function vstupZbrane(dt, z) {
+  if (z.strelna.prask) return vstupPraskom(dt, z);
   const Z = z.strelna, h = S.hrac;
   if (mier && mier.zbran !== z) mier = null;
   if (!klavesy.has('Mys2')) mier = null;
@@ -452,7 +547,11 @@ function vstupZbrane(dt, z) {
 
 function ukazPanel(z) {
   let html = '';
-  if (z) {
+  if (z?.strelna.prask) {
+    const Z = z.strelna, st = stavZbrane(Z), g = Z.municia[0], pr = Z.prach, k = st.nabite ? 1 : st.bezi ? st.t / Z.nabijanie : 0;
+    html = `<span title="${PREDMETY[g].meno}"><i>${PREDMETY[g].ikona}</i><b>${pocet(g)}</b></span><span title="${PREDMETY[pr].meno}"><i>${PREDMETY[pr].ikona}</i><b>${pocet(pr)}</b></span>`
+      + `<small class="${st.nabite ? 'hotova' : ''}">${st.nabite ? 'Nabitá' : st.bezi ? 'Nabíjam…' : 'Nenabitá'}<u><s style="width:${Math.round(k * 100)}%"></s></u></small>`;
+  } else if (z) {
     const Z = z.strelna, typ = vybraneStrelivo(Z), mam = maStrelivo(Z);
     html = mam.length
       ? mam.map(id => `<span class="${id === typ ? 'vybrane' : ''}" title="${PREDMETY[id].meno}"><i>${PREDMETY[id].ikona}</i><b>${pocet(id)}</b></span>`).join('')
@@ -473,7 +572,7 @@ function bodRuky(smerYaw, out) {
 // smer hodu: najdi, na co ukazuje stred obrazovky, a mier z ruky tam (+ maly nadhod, nech je obluk prirodzeny)
 function smerMierenia(out, ruka, strelivo = null) {
   const C = S.kamera.position, F = S.kamera.getWorldDirection(new V3()), p = new V3();
-  const od = C.distanceTo(S.hrac.poz) + 0.6, max = strelivo ? 60 : 34, krok = strelivo ? 0.25 : 0.35;
+  const od = C.distanceTo(S.hrac.poz) + 0.6, max = strelivo ? (strelivo.dosah ?? 60) : 34, krok = strelivo ? ((strelivo.dosah ?? 60) > 60 ? 0.5 : 0.25) : 0.35;
   let ciel = max;
   for (let d = od; d < max; d += krok) {
     p.copy(C).addScaledVector(F, d);
@@ -497,6 +596,7 @@ export function vstupStrely(dt, povolene, sediDoLode = false) {
   sedi = sediDoLode;
   const h = S.hrac, plava = h.plava && !sediDoLode, def = povolene && !plava ? hadzatelne() : null, z = povolene && !plava ? strelnaVRuke() : null;   // v kanoe sa plavanie z predosleho stavu nepocita
   oddych = Math.max(0, oddych - dt);
+  h.nabijaSa = false;
   ukazPanel(z);
   if (z) { vstupZbrane(dt, z); h.mierenie = stavPostavy(); return; }
   if (mier?.zbran) mier = null;
@@ -529,6 +629,7 @@ function stavPostavy() {
   if (mier.zbran) {
     const typ = vybraneStrelivo(mier.zbran.strelna);
     Object.assign(m, { zbran: mier.zbran.strelna.druh, sip: typ && oddych < 0.28 ? SIP_MODEL[typ] : null, tras: mier.tras });
+    if (mier.zbran.strelna.prask) m.sip = stavZbrane(mier.zbran.strelna).nabite ? 'nabite' : null;
   }
   return m;
 }
@@ -584,6 +685,7 @@ export function aktualizujStrely(dt, cas) {
       zatrasSmer(smer, cakajuci.ox + Math.cos(a) * o, cakajuci.oy + Math.sin(a) * o);
     }
     const pv = vystrelProjektil({ typ: cakajuci.typ, poz: ruka, smer, sila: cakajuci.sila, slot: cakajuci.slot });
+    if (Z?.prask) efektVystrelu(Z, ruka, smer);
     S.priVystrele?.(cakajuci.sila, smer, pv);                // main.js: kolisanie lode, lano harpuny
     cakajuci = null;
   }
@@ -634,9 +736,28 @@ export function aktualizujStrely(dt, cas) {
     }
   }
   aktualizujZapichnute(dt);
+  prachoveEfekty(dt);
   horenie(dt, cas);
   castice.aktualizuj(dt);
   plamene.aktualizuj(dt);
+  dym.aktualizuj(dt);
+}
+
+// zablesk dozneva, dym sa este chvilu vali z hlavne, kamera po vystrele vyskoci a vrati sa
+function prachoveEfekty(dt) {
+  zblT = Math.max(0, zblT - dt * 12);
+  zablesk.intensity = zblT * zblT * 45;
+  const r = S.hrac.ruka;
+  if (dymT > 0 && r?.userData.hrotSipu) {
+    dymT -= dt;
+    if (Math.random() < dt * 28) {
+      r.updateWorldMatrix(true, true);
+      r.userData.hrotSipu(t1);
+      dym.vypust(t1.x, t1.y, t1.z, R(0.25), 0.35 + Math.random() * 0.3, R(0.25), 0xd9d5cc, 1.4 + Math.random(), -0.1);
+    }
+  }
+  if (kopanie > 0.0004) { const d = kopanie * (1 - Math.exp(-dt * 24)); S.kam.pitch += d; S.kam.yaw += R(0.12) * d; kopanie -= d; }
+  else if (kopSpat > 0.0004) { const d = kopSpat * (1 - Math.exp(-dt * 4.5)); S.kam.pitch -= d; kopSpat -= d; }
 }
 
 // ---------- ohnive sipy: plamene, svetlo, zhasnutie vo vode ----------
@@ -727,4 +848,5 @@ export const stavStrely = () => ({
   poslednyZasah: posledny,
   vTele: stavZapichnutych(),
   zvierataNapojene: !!zasiahniZviera,
+  prask: Object.fromEntries(Object.entries(PR).map(([k, v]) => [k, { nabite: v.nabite, bezi: v.bezi, t: +v.t.toFixed(2) }])),
 });
