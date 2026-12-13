@@ -153,7 +153,8 @@ Spätná väzba po hraní S4: AI je strnulá, súboj o pevnosť je „divný“ 
 | **P2-B Osada z vrakov** | nový pôdorys celého Čierneho zuba, terén, kolízie, Blender stavebnica z trosiek, napojenie jaskyne, dáta pre AI | `ostrovy/pevnost_plan.js`, `ostrovy/cierny_zub.js`, `pevnost.js`, `pevnost_model.js`, `nastroje/blender/pevnost*.py`, `modely/pevnost/` | – |
 | **P2-C Strelné zbrane** | pištoľ, mušketa, guľky, pušný prach, nabíjanie, hluk, zlyhanie, modely, recepty (odlievanie guliek) | `strely.js`, `obsah/strelne.js`, `hrac_strelba.js`, `obsah/modely_strelnych.js`, `obsah/predmety.js`, `obsah/recepty.js`, `obsah/dielna.js` | – |
 | **P2-D Prístav a príbeh** | tajný tábor v jaskyni, premena na prístav po krakenovi, obchodník, lodiar, krčma, úlohy v Denníku | `npc.js` (menu), `obsah/ulohy.js`, nový `pristav.js` | A + B zlúčené |
-| **P2-E Integrácia** (ak treba) | dorovnať AI na novú osadu, prejsť celý priebeh útokom aj potichu | podľa potreby | A + B + C |
+| **P2-E Integrácia** | dorovnať AI na novú osadu (`PEVNOST.uzly/hrany`), stojany zbraní, prejsť celý priebeh útokom aj potichu | `pirati*.js`, `npc.js`, `obsah/pirati.js` | A + B + C ✅ zlúčené |
+| **P2-F Piráti na mori** (= M4) | hliadkové člny v pirátskych vodách a na Búrkovom prstenci: zbadajú, prenasledujú, hodia hák a pritiahnu loď (boj na palube); uhnúť, ujsť s vetrom/prúdom, prerezať lano. Falošné svetlá: v noci a v búrke ohne na skalných poliach lákajú loď na skaly, dajú sa zhasiť. Viď „More…“ (M4). Moduly M1–M3 (`prudNa`, skaly, vietor) **len číta** | `pirati_more.js`, nový `falosne_svetla.js` | P2-E, M1–M3 |
 
 ## More: prúdy, skalné polia, vietor a počasie (návrh 13. 12. 2026)
 
