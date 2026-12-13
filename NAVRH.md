@@ -154,3 +154,55 @@ Spätná väzba po hraní S4: AI je strnulá, súboj o pevnosť je „divný“ 
 | **P2-C Strelné zbrane** | pištoľ, mušketa, guľky, pušný prach, nabíjanie, hluk, zlyhanie, modely, recepty (odlievanie guliek) | `strely.js`, `obsah/strelne.js`, `hrac_strelba.js`, `obsah/modely_strelnych.js`, `obsah/predmety.js`, `obsah/recepty.js`, `obsah/dielna.js` | – |
 | **P2-D Prístav a príbeh** | tajný tábor v jaskyni, premena na prístav po krakenovi, obchodník, lodiar, krčma, úlohy v Denníku | `npc.js` (menu), `obsah/ulohy.js`, nový `pristav.js` | A + B zlúčené |
 | **P2-E Integrácia** (ak treba) | dorovnať AI na novú osadu, prejsť celý priebeh útokom aj potichu | podľa potreby | A + B + C |
+
+## More: prúdy, skalné polia, vietor a počasie (návrh 13. 12. 2026)
+
+**Cieľ:** plavba je hra sama osebe. Pásmo 4 je búrlivé a ťažké na navigáciu, ale prežiteľné. Pásma 1–3 sú pokojnejšie a učia, ako more funguje. Prúdy vedú tam, kam hráč chodí po suroviny, a nebezpečenstvo leží hneď vedľa rýchlych ciest.
+
+### Rozhodnutia
+- **Ťažkosť pásma 4:** strašidelné, ale prežiteľné. Chyba stojí trup, náklad a čas, nie celú hru.
+- **Po zapálení majáka 4** sa more upokojí: prúdy v pásme 4 ×0,6, búrky zriedka, menšie vlny, vír v Kotle po krakenovi zoslabne.
+- **Bez navigačných nástrojov.** Hráč číta more očami: pena a pruhy ukazujú smer prúdu, lámajúce sa vlny prezrádzajú skaly, tyrkysová voda je plytká, tmavá hlboká.
+- **Námornícka mapa:** prúd sa na mape (šípky) objaví, keď ním hráč preplává. Ukladá sa. Pašerácky kanál je skrytý, kým ho hráč nenájde.
+- **Vietor:** pasát fúka **z východu**. Von do pásma 4 sa ide proti vetru (pomáha Brána búrok), domov po vetre. Plachtu treba **natáčať**. Priamo proti vetru (asi ±40°) loď nejde, treba križovať. Kanoe s veslom vietor skoro necíti, prúd áno.
+- **Počasie ako cyklus:** jasno → vietor silnie → búrkový front je vidno na obzore (tmavá stena, blesky, prichádza z jednej strany) → búrka (vlny, nárazy vetra, dážď, horšia viditeľnosť, prúdy ×1,5) → vyjasnenie. V pásme 4 sú búrky časté, v pásme 1 zriedka a slabé.
+- **Skalné polia:** viditeľné zhluky skál, stĺpov a príboja v mori (nie ostrovy) s prielivmi medzi nimi. Pásmo 4 husto, pásmo 3 pár zhlukov, pásma 1–2 takmer nič. Hustejšie popri okrajoch prúdov a na bariérach. Podvodné útesy (`utesy.js`) ostávajú, skaly ich oznamujú.
+- **Piráti na mori** (cez Piráti 2.0): hliadkové člny hodia hák a pritiahnu loď (dá sa uhnúť, ujsť, prerezať lano). V noci a v búrke svietia **falošné svetlá** na skalných poliach a lákajú loď na skaly; dajú sa zhasiť.
+
+### Sieť prúdov (svetové súradnice x, z; štart je 260, 260)
+Body sú približné. Sub-session ich posunie tak, aby prúd viedol vodou aspoň 150 m od pobrežia. Rýchlosť je pridaná k lodi (m/s), šírka okolo 120–250 m, okraje mäkké.
+
+| # | Prúd | Trasa (body) | Rýchlosť | Prečo (gameplay) |
+|---|---|---|---|---|
+| 1 | **Domovský kolotoč** (P1, v smere hodín) | (700,-450) → (1150,-100) → (1450,450) → (1000,1000) → (400,1350) → (-250,1050) → (-700,600) → (-750,-150) → (-200,-700) → späť | 0,8 | spája Šumivý háj (bambus), Strážnu skalu (maják 1), Hlinisko (hlina), Záhradu (ovocie), Perlový atol (mušle); učí, že prúdy existujú |
+| 2 | **Živičná stopa** (von) | (300,-700) → (500,-1150) | 1,5 | domov → Džungľa predkov (živica) |
+| 3 | **Živičný návrat** | (850,-1300) → (1000,-600) → do kolotoča | 1,5 | džungľa → domov |
+| 4 | **Mangrovový ťah** | (-700,700) → (-1150,650) | 1,5 | Záhrada → Krokodílí močiar (ruda, maják 2) |
+| 5 | **Mangrovový návrat** | (-1200,350) → (-750,0) → atol | 1,5 | močiar → domov |
+| 6 | **Železná cesta** | (-1350,200) → (-600,-850) → (500,-950) → (1500,-800) → (2400,-650) → (2650,-600) | 2,5 | **ruda z močiara do dielne** na Ohnivej hore (najčastejšia cesta v hre) |
+| 7 | **Sírny návrat** | (2750,400) → (2000,700) → (1500,900) → (1000,1000) → (300,1450) → (-400,1300) → (-1100,1000) → (-1350,850) | 2,0 | Sírne pramene → domov → močiar (okružná linka s č. 6) |
+| 8 | **Teplý prieliv** | (3050,-250) → (3080,100) | 1,5 | dielňa → kalenie v Sírnych prameňoch; teplá voda, para |
+| 9 | **Tichý prúd** | (700,1350) → (1500,1900) → (2150,2250) | 1,0 | ticho a nenápadne nesie k Tichej zátoke (horor) |
+| 10 | **Zátocký návrat** | (2550,2100) → (2900,1200) → (3050,650) | 1,5 | Tichá zátoka → Sírne pramene |
+| 11 | **Brána búrok** | (3350,380) → (4150,550) | 3,0 | vstup do pásma 4 → Prístav stroskotancov (proti vetru) |
+| 12 | **Dlhá cesta domov** | (4000,-1000) → (3300,-1100) → (2200,-1500) → (1300,-1500) → (900,-450) | 2,5 | z pásma 4 (Perlová laguna, Strážna veža) domov, sever od Ohnivej hory |
+| 13 | **Perlová spojka** | (4400,250) → (4350,-500) → (4300,-850) | 1,5 | Prístav → Perlová laguna (perly, maják 4) |
+| 14 | **Zubatá skratka** | (4750,450) → (4940,0) → (5200,-500) | 3,5 | rýchla, ale nebezpečná cesta k Čiernemu zubu cez Zubaté útesy, plná skál |
+| 15 | **Pašerácky kanál** (skrytý) | (5300,-1480) → popri brehu → (5300,-1050) | 2,0 | cesta pirátskych člnov; hráč sa ním môže nepozorovane prikradnúť k pevnosti |
+| 16 | **Vrakový ťah** (pasca) | z prstenca (5300,1500) → (4750,1450) na vonkajšie skaly Cintorína | 3,0 (v búrke ×1,5) | prečo je na Cintoríne toľko vrakov; z Prístavu je cesta na Cintorín bezpečná |
+| 17 | **Vír Kotla** | stred (5450,800), polomer asi 250 | krúti a ťahá dnu | Krakenov kotol; po krakenovi slabne |
+| 18 | **Búrkový prstenec** (v smere hodín) | okolo celého pásma 4, asi 4600 m od štartu, ohýba sa okolo ostrovov | 3,0 | diaľnica medzi 4 oblasťami; vonkajší okraj tlačí na bariérové skaly (`polomerRetaze`) |
+| 19 | **Protiprúd** (proti smeru hodín) | vnútorný pruh asi 4100 m od štartu, od prstenca ho delí reťaz skál s priechodmi | 1,5 | cesta opačným smerom |
+| 20 | **Severná brána** | (560,-1950) → (450,-3000) → (200,-3600) | 3,0 | Džungľa predkov → Vtáčie útesy (Hniezdna stena) |
+| 21 | **Západný návrat** | (-4100,200) → (-2800,450) → (-1900,600) | 2,5 | Opustené osady → Krokodílí močiar |
+| 22 | **Južný návrat** | (420,4300) → (1200,3300) → (2200,2700) | 2,5 | Zatopené ruiny (Nahára) → Tichá zátoka |
+
+Každý ostrov pásma 4 má byť do 300 m od niektorého prúdu.
+
+### Rozdelenie práce (Sonnet, vlastné vetvy, žiadne spoločné súbory)
+| Session | Súbory | Čo |
+|---|---|---|
+| **M1 Prúdy** | nový `src/prudy.js`, `src/hmla.js` / kreslenie mapy, `main.js` (len háčik a `hra.prudy()`) | dáta prúdov, `prudNa(x,z)` → vektor, unášanie lode a plávajúceho hráča, vizuál (pruhy peny, plávajúce riasy a drevo, šum), vír Kotla, mapa a objavovanie, slabnutie po majáku 4 a krakenovi. `kanoe.js` nemení |
+| **M2 Skalné polia** | `src/utesy.js`, `src/ostrovceky_utesy.js`, nový `src/skaly_more.js` | viditeľné zhluky skál, príboj a pena, náraz lode cez existujúci `narazUtesu`, rozmiestnenie podľa tabuľky prúdov, výkon (instancing, sektory) |
+| **M3 Vietor, plachta, počasie** | `src/kanoe.js`, `src/pocasie.js`, `src/ocean.js`, nový HUD vetra | pasát z východu, natáčanie plachty, križovanie, nárazy vetra, cyklus počasia s viditeľným frontom, búrky podľa pásma, upokojenie po majáku 4 |
+| **M4 Piráti na mori** | `src/pirati_more.js` (cez sub-hub Piráti 2.0, až po P2-E) | hliadky s hákom, falošné svetlá |
