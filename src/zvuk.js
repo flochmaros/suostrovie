@@ -283,6 +283,26 @@ export const zvuky = {
   // luk a prak: skripanie napinanej tetivy / gumy, brnknutie pri vypusteni + svist sipu
   tetivaNatah: () => { for (let i = 0; i < 6; i++) setTimeout(() => burst(0.035, 'bandpass', 520 + i * 90 + Math.random() * 120, 0.07, 6), i * 95 + Math.random() * 35); },
   tetiva: (sila = 1) => { ton(150 + 70 * sila, 0.28, 0.12 + 0.14 * sila, 92); ton(310 + 150 * sila, 0.14, 0.05, 190); burst(0.05, 'bandpass', 1900, 0.18 + 0.1 * sila, 2); burst(0.28, 'bandpass', 2600 + 1200 * sila, 0.05 + 0.08 * sila, 0.8); },
+  // pistol a musketa: ostre prasknutie + uder do brucha + rachot a ozvena (cez kompresor ako delo, nech to "buchne")
+  vystrelPistol: () => {
+    const z = delaZbernica(); if (!z) return;
+    burst(0.05, 'highpass', 1800, 0.7, 1, z); burst(0.22, 'bandpass', 900, 0.6, 0.8, z); ton(170, 0.2, 0.7, 45, z);
+    burst(0.5, 'lowpass', 520, 0.45, 0.8, z); setTimeout(() => burst(0.5, 'lowpass', 380, 0.12, 0.7, z), 140);
+  },
+  vystrelMusketa: () => {
+    const z = delaZbernica(); if (!z) return;
+    burst(0.07, 'highpass', 1500, 0.85, 1, z); burst(0.3, 'bandpass', 700, 0.75, 0.7, z); ton(120, 0.34, 0.9, 34, z); ton(70, 0.5, 0.5, 28, z);
+    burst(0.85, 'lowpass', 460, 0.65, 0.8, z); setTimeout(() => burst(0.9, 'lowpass', 330, 0.2, 0.7, z), 170); setTimeout(() => burst(1.1, 'lowpass', 260, 0.1, 0.7, z), 420);
+  },
+  cvak: () => { burst(0.03, 'bandpass', 3200, 0.3, 4); ton(900, 0.03, 0.06, 500); setTimeout(() => burst(0.35, 'highpass', 4000, 0.04), 40); },   // zvlhnuty prach: len cvaknutie a pssst
+  // nabijanie: 0 sypanie prachu, 1 vlozenie gulky, 2 pchanie prutikom, 3 kohutik napnuty, 4 hotovo (cvaknutie zamku)
+  nabijaj: krok => {
+    if (krok === 0) { for (let i = 0; i < 7; i++) setTimeout(() => burst(0.05, 'highpass', 4200, 0.05, 0.8), i * 38); }
+    else if (krok === 1) { ton(1500, 0.05, 0.08, 1100); burst(0.05, 'bandpass', 2600, 0.12, 3); }
+    else if (krok === 2) { for (let i = 0; i < 3; i++) setTimeout(() => { burst(0.09, 'bandpass', 700, 0.14, 2); ton(220, 0.08, 0.12, 120); }, i * 240); }
+    else if (krok === 3) { burst(0.04, 'bandpass', 2800, 0.16, 4); ton(520, 0.05, 0.08, 380); }
+    else { burst(0.04, 'bandpass', 3400, 0.22, 4); ton(780, 0.06, 0.1, 520); setTimeout(() => ton(1040, 0.05, 0.06, 840), 70); }
+  },
   fukacka: (sila = 1) => { burst(0.07, 'highpass', 3400, 0.05 + 0.04 * sila, 0.7); burst(0.11, 'bandpass', 2300, 0.03 + 0.03 * sila, 1.2); },   // tichy "fft"
   nadych: () => { burst(0.28, 'bandpass', 900, 0.035, 0.9); },
   guma: (sila = 1) => { ton(230, 0.1, 0.1 + 0.12 * sila, 85); burst(0.06, 'lowpass', 1500, 0.2 + 0.15 * sila); burst(0.2, 'bandpass', 2000, 0.04 + 0.05 * sila, 0.8); },

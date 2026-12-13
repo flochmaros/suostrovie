@@ -108,6 +108,14 @@ predmet('fakla', { meno: 'Fakľa', ikonaSklon: -0.75, ikona: ik('wood-stick', '#
 predmet('delova_gula', { meno: 'Delová guľa', ikona: ik('rock', '#4a4e57'), kopa: 50, popis: 'Ťažká železná guľa do lodného dela.',
   model: [new THREE.SphereGeometry(0.12, 14, 10).translate(0, 0.12, 0), mat(0x25282c, { roughness: 0.4, metalness: 0.7 })] });
 
+// ---- strelny prach a gulky do pistole a musket (obsah/strelne.js): suroviny na vyrobu su v recepty.js ----
+predmet('gulka', { meno: 'Olovená guľka', ikona: ik('gulka', '#8a8f98'), kopa: 40, popis: 'Ťažká guľka do pištole a mušety. Odlej ju vo výhni zo železa (alebo ju nájdeš u pirátov).',
+  model: [mergeGeometries([new THREE.SphereGeometry(0.035, 10, 8).translate(-0.04, 0.035, 0), new THREE.SphereGeometry(0.035, 10, 8).translate(0.04, 0.035, 0.02), new THREE.SphereGeometry(0.035, 10, 8).translate(0, 0.035, -0.045)]), mat(0x6c7078, { roughness: 0.35, metalness: 0.7 })] });
+predmet('pusny_prach', { meno: 'Pušný prach', ikona: ik('prach', '#4a4640'), kopa: 40, popis: 'Čierny prach v koženom mechúriku. Vo vlhku a v daždi sa zničí. Vyrobíš ho z dreveného uhlia a síry.',
+  model: [mergeGeometries([new THREE.SphereGeometry(0.1, 10, 8).scale(1, 0.85, 1).translate(0, 0.085, 0), new THREE.CylinderGeometry(0.03, 0.045, 0.06, 8).translate(0, 0.19, 0)]), mat(0x5a4632)] });
+predmet('drevene_uhlie', { meno: 'Drevené uhlie', ikona: ik('rock', '#2a2a2e'), kopa: 40, popis: 'Čierne ľahké uhlie z vypáleného dreva. Na pušný prach.',
+  model: [mergeGeometries([new THREE.DodecahedronGeometry(0.07, 0).translate(0, 0.06, 0), new THREE.DodecahedronGeometry(0.05, 0).translate(0.09, 0.045, 0.03)]), mat(0x25252a, { roughness: 0.95 })] });
+
 // ---- nacrt: vzacny zvitok, po zobrati sa hned precita a nauci recept (recepty_odomknute.js) ----
 predmet('nacrt', { meno: 'Starý náčrt', ikona: ik('spiral-shell', '#e8d6a8'), kopa: 10, popis: 'Zvitok s nákresom. Naučí ťa vzácny recept.',
   model: [mergeGeometries([new THREE.CylinderGeometry(0.07, 0.07, 0.34, 10).rotateZ(Math.PI / 2).translate(0, 0.075, 0),

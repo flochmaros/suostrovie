@@ -2,7 +2,7 @@
 // Su nezavisle od nahravania ostrovov (svet.js) -> nezmiznu, ked sa vzdialis, a ukladaju sa (ulozPolozene / nacitajPolozene).
 // Limit: najviac MAX veci naraz (najstarsia zmizne) a kazda vec po VYDRZ sekundach hry zmizne –
 //   inak by sa po hodinach hry nahromadili stovky meshov a ulozenie by rastlo donekonecna.
-// API: initPolozene(scena), vyhod(slot, x, z, ody, doy) -> mesh, najdiPolozene(x, z, d), zdvihni(mesh) -> slot | null,
+// API: initPolozene(scena), polozPredmet(typ, pocet, x, z, cas?) -> mesh (rovno na zem), vyhod(slot, x, z, ody, doy) -> mesh, najdiPolozene(x, z, d), zdvihni(mesh) -> slot | null,
 //      vratZvysok(mesh, kusov), aktualizujPolozene(dt, cas, hracPoz), ulozPolozene(), nacitajPolozene(zoznam), zoznamPolozenych()
 import * as THREE from 'three';
 import { PREDMETY } from './obsah/predmety.js';
@@ -16,7 +16,7 @@ const DOSAH_VIDITELNOSTI = 140;   // dalej od hraca sa mesh skryje (setri vykon)
 let scena = null;
 const veci = [];                                   // { typ, pocet, trv, kaleny, x, z, t0, mesh, y, plava, anim }
 const zalozny = [new THREE.BoxGeometry(0.25, 0.25, 0.25), new THREE.MeshStandardMaterial({ color: 0xaa8855 })];
-let idc = 0;
+let idc = 0, casHry = 0;
 
 export function initPolozene(s) { scena = s; }
 export const zoznamPolozenych = () => veci;
@@ -65,6 +65,11 @@ export function vyhod(slot, x, z, ruka, cas) {
   return v.mesh;
 }
 
+// polozi vec rovno na zem na (x, z) bez letu z ruky (loot z padnuteho pirata, stojan...): polozPredmet(typ, pocet, x, z, cas?)
+export function polozPredmet(typ, pocet, x, z, cas = casHry) {
+  const v = pridajVec({ typ, pocet, x, z, t0: cas }, cas);
+  return v ? v.mesh : null;
+}
 const vecPreMesh = m => veci.find(v => v.mesh === m);
 
 export function najdiPolozene(x, z, d = 2.0) {
@@ -96,6 +101,7 @@ export function vratZvysok(slot, kusov, x, z, cas) {
 
 const tmp = new THREE.Vector3();
 export function aktualizujPolozene(dt, cas, hrac) {
+  casHry = cas;
   for (let i = veci.length - 1; i >= 0; i--) {
     const v = veci[i];
     if (cas - v.t0 > VYDRZ) { odstran(v); continue; }

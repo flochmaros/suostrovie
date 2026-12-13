@@ -28,7 +28,7 @@ function ruka(rameno, laket, ciel, pol, vaha) {
 export function vytvorStrelbuPostavy(model, J) {
   let vaha = 0, popusti = -1, cas = 0;
   const smer = new V3(0, 0, -1), prava = new V3(), hore = new V3(), kotva = new V3(), uchop = new V3(), rameno = new V3(), ciel = new V3(), pol = new V3();
-  let druh = null;
+  let druh = null, ras = 0;
 
   return {
     vystrel() { popusti = 0; },
@@ -43,8 +43,8 @@ export function vytvorStrelbuPostavy(model, J) {
     // upravi cielovu pozu tela (trup bokom, hlava k cielu, rozkrocenie); vrati true ak sa striela
     poza(t, m, stoji) {
       if (!(m?.zbran || popusti >= 0)) return false;
-      const luk = druh === 'luk', fuk = druh === 'fukacka', y = THREE.MathUtils.clamp(smer.y, -0.6, 0.75);
-      Object.assign(t, { chy: luk ? -0.95 : fuk ? -0.3 : -0.55, chx: y * 0.22, hy: luk ? 0.8 : fuk ? 0.22 : 0.48, hx: y * 0.45 });   // fukacka: skoro celom k cielu, hlava rovno
+      const luk = druh === 'luk', fuk = druh === 'fukacka', gun = druh === 'pistol' || druh === 'musketa', y = THREE.MathUtils.clamp(smer.y, -0.6, 0.75);
+      Object.assign(t, { chy: luk ? -0.95 : fuk ? -0.3 : gun ? -0.38 : -0.55, chx: y * 0.22, hy: luk ? 0.8 : fuk ? 0.22 : gun ? 0.3 : 0.48, hx: y * 0.45 });   // fukacka: skoro celom k cielu, hlava rovno
       if (stoji) Object.assign(t, { sL: 0.28, kL: -0.18, sP: -0.24, kP: -0.12, ty: 0.93 });
       return true;
     },
@@ -69,16 +69,22 @@ export function vytvorStrelbuPostavy(model, J) {
       model.updateWorldMatrix(true, true);
       prava.crossVectors(smer, HORE).normalize();
       hore.crossVectors(prava, smer);
-      const luk = druh === 'luk', fuk = druh === 'fukacka', tras = (m?.tras ?? 0) * 0.008;
+      const luk = druh === 'luk', fuk = druh === 'fukacka', gun = druh === 'pistol' || druh === 'musketa', mus = druh === 'musketa', tras = (m?.tras ?? 0) * 0.008;
       // kotva = bod pri brade, kam sa dotahuje tetiva / lozko praku
       J.hlava.getWorldPosition(kotva).addScaledVector(HORE, 0.075).addScaledVector(prava, 0.1).addScaledVector(smer, 0.09);
-      uchop.copy(kotva).addScaledVector(smer, luk ? 0.47 : fuk ? 0.33 : 0.37).addScaledVector(hore, luk ? -0.012 : fuk ? -0.03 : -0.2);   // fukacka: ustie trubice pri brade
+      uchop.copy(kotva).addScaledVector(smer, luk ? 0.47 : fuk ? 0.33 : mus ? 0.5 : gun ? 0.5 : 0.37).addScaledVector(hore, luk ? -0.012 : fuk ? -0.03 : mus ? -0.05 : gun ? -0.07 : -0.2);   // fukacka: ustie trubice pri brade
       uchop.addScaledVector(hore, Math.sin(cas * 41) * tras).addScaledVector(prava, Math.sin(cas * 33) * tras);
+      if (gun && popusti >= 0 && popusti < 0.4) {            // spatny ras: zbran skoci dozadu a hore, hlaven sa zdvihne
+        const r = Math.exp(-popusti * 11);
+        uchop.addScaledVector(smer, -(mus ? 0.16 : 0.11) * r).addScaledVector(hore, (mus ? 0.035 : 0.05) * r);
+        ras = (mus ? 0.1 : 0.17) * r;
+      } else ras = 0;
       J.rL.getWorldPosition(rameno);
       if (uchop.distanceTo(rameno) > 0.6) uchop.sub(rameno).setLength(0.6).add(rameno);
       // zbran: -z v smere strely, mierne naklonena
       mt.makeBasis(prava, hore, ciel.copy(smer).negate());
       q1.setFromRotationMatrix(mt).premultiply(q2.setFromAxisAngle(smer, luk ? 0.2 : 0.06));
+      if (ras) q1.premultiply(q2.setFromAxisAngle(prava, ras));
       if (zbran.parent !== model) model.add(zbran);
       model.getWorldQuaternion(qp).invert();
       zbran.quaternion.copy(qp).multiply(q1);
@@ -86,7 +92,7 @@ export function vytvorStrelbuPostavy(model, J) {
       zbran.updateWorldMatrix(false, true);
       ruka(J.rL, J.lL, uchop, pol.copy(HORE).negate().addScaledVector(prava, -0.7), vaha);
       zbran.localToWorld(ciel.copy(zbran.userData.tah()));
-      if (popusti >= 0 && popusti < 0.4 && !(m?.nab > 0)) ciel.copy(kotva).addScaledVector(smer, -0.11).addScaledVector(prava, 0.05);   // ruka po vypusteni odskoci dozadu
+      if (!gun && popusti >= 0 && popusti < 0.4 && !(m?.nab > 0)) ciel.copy(kotva).addScaledVector(smer, -0.11).addScaledVector(prava, 0.05);   // ruka po vypusteni odskoci dozadu
       ruka(J.rP, J.lP, ciel, pol.copy(prava).addScaledVector(smer, -0.5).addScaledVector(HORE, -0.15), vaha);
     },
   };

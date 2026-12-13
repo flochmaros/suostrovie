@@ -105,7 +105,7 @@ initStavba(scena, { oznam: t => oznam(t), pad: () => zvuky.pad(),   // stavanie:
 let poc = null;                                   // posledny stav pocasia (hodina, svetlo, dazd...)
 const kam = vytvorKameru(kamera);
 initPolozene(scena);                               // vyhodene veci z batohu (src/polozene.js)
-initStrely(scena, { hrac, kamera, kam, oznam: t => oznam(t),     // mierenie a hadzanie (src/strely.js)
+initStrely(scena, { hrac, kamera, kam, oznam: t => oznam(t), dazd: () => poc?.dazd ?? 0,     // mierenie a hadzanie (src/strely.js)
   priVystrele: (sila, smer, v) => {                                // spatny ras kolise kanoe; harpuna dostane lano
     if (vKanoe && kanoe) { const s = Math.sin(kanoe.smer), c = Math.cos(kanoe.smer); kanoe.vRoll -= (smer.x * c - smer.z * s) * (0.3 + 0.9 * sila); kanoe.vPitch += (smer.x * -s + smer.z * -c) * 0.25 * sila; }
     if (v?.def.lano) pripojLano(v);
