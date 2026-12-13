@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import './kanoe.js';                                    // musi byt pred lod_piratska.js (importuju sa navzajom)
 import { ZONY, AI, LOD, MOLO, SIDLO, F, TY, OY, CHODBA, STROP_OD, STROP_Y, KONIEC, DVERE, PAKA, naChodbe, sirkaJaskyne, naOstrov, doZony } from './ostrovy/pevnost_plan.js';
+import { BUDOVY } from './ostrovy/osada_teren.js';
 import { OSTROVY } from './ostrovy/index.js';
 import { zluc, dielec } from './pevnost_model.js';
 import { postavPirata, PIRAT } from './lod_piratska.js';
@@ -15,6 +16,7 @@ import { pridajTerc, odoberTerc, vybuchDreva } from './delo.js';
 import { stlacene, spotrebuj } from './vstup.js';
 import { tmaNoci } from './pocasie.js';
 import { smooth } from './ostrovy/pomoc.js';
+import { initDvere, postavDvere, aktualizujDvere, akcieDvere, ulozDvere, nacitajDvere, DVERE as DVERE_API, najdiDvere } from './osada_dvere.js';
 
 const OSTROV = Object.fromEntries(OSTROVY.map(o => [o.id, o]));
 const zony = Object.values(ZONY).map(Z => {
@@ -169,12 +171,13 @@ const stav = { brana: 'zavreta', branaHp: 100, mreza: false, signal: 'pripraveny
 let scena = null, oznam = () => {}, hracRef = null, terc = null;
 let pool = [], mesiac = null, oci = null, plamene, dym, signalSvetlo = null;
 const pohyb = {};                                        // pohyblive meshe
-const lodK = { u0: LOD.u - 2.5, u1: LOD.u + 2.5, v0: LOD.v - 7.4, v1: LOD.v + 7.4, y0: -2, a: 1.66, b: 1.66 };   // paluba kotviacej lode
-const branaK = { u0: AI.brana.u0, u1: AI.brana.u1, v0: AI.brana.v - 0.2, v1: AI.brana.v + 0.2, y0: AI.brana.y0, a: AI.brana.vrch, b: AI.brana.vrch };
-pevnost.K.push(lodK, branaK);
+const lodK = { u0: LOD.u - 7.4, u1: LOD.u + 7.4, v0: LOD.v - 2.5, v1: LOD.v + 2.5, y0: -2, a: 1.66, b: 1.66 };   // paluba kotviacej lode
+const branaD = AI.brana.dvere, branaK = branaD.k;                  // kolizia branu je v plane (otvor v hradbe citadely)
+pevnost.K.push(lodK);
 
 const bod = (z, u, v, y) => { const [x, , w] = doSveta(z, u, v, y); return { x, y, z: w }; };
 const [dx, dz] = DVERE;
+const SU = 237, SV = 0;
 const MIESTA = {
   pakaBrany: bod(pevnost, ...AI.pakaBrany), poklop: bod(pevnost, ...AI.poklop), zaPoklopom: bod(pevnost, ...AI.vstupZaPoklopom),
   pakaMreze: bod(jaskyna, PAKA[0], PAKA[1], 0.9), dvere: bod(jaskyna, dx, dz + 3, 0.9), zaDverami: bod(jaskyna, dx, dz + 2, 0.9),
@@ -182,13 +185,12 @@ const MIESTA = {
 };
 
 // ---------- DATA PRE AI (S4c) ----------
-const [SU, SV] = [SIDLO.u, SIDLO.v];
 export const PEVNOST = {
   stred: bod(pevnost, SU, SV, TY), nadvorieY: TY, ochodzaY: OY,          // stred = nadvorie Kapitanovho sidla na skale
   get poplach() { return stav.poplach; },
   set poplach(v) { stav.poplach = !!v; },
   brana: {
-    ...bod(pevnost, SU, AI.brana.v, TY), sirka: 8, paka: MIESTA.pakaBrany,
+    ...bod(pevnost, branaD.u, branaD.v, TY), sirka: branaD.dl, paka: MIESTA.pakaBrany,
     get stav() { return stav.brana; },
     otvor() { nastavBranu('otvorena'); }, zavri() { nastavBranu('zavreta'); }, znic() { nastavBranu('znicena'); },
   },
@@ -205,7 +207,7 @@ export const PEVNOST = {
       obsluha: bod(pevnost, u - du * 1.4, v - dv * 1.4, y) };
   }),
   lod: {
-    ...bod(pevnost, LOD.u, LOD.v, 0), smer: smerZ(pevnost, 0, 1), mostik: bod(pevnost, MOLO.u + 2.6, LOD.v, 1.8), kormidlo: bod(pevnost, LOD.u, LOD.v - 6.75, 1.62),
+    ...bod(pevnost, LOD.u, LOD.v, 0), smer: smerZ(pevnost, -1, 0), mostik: bod(pevnost, LOD.u, -5.3, 1.8), kormidlo: bod(pevnost, LOD.u + 6.75, LOD.v, 1.62),
     lana: AI.lana.map(([u, v, y]) => bod(pevnost, u, v, y)),          // 2 laná: odviazať (E) pri móle
     kotva: bod(pevnost, ...AI.kotva),                                   // kotva na prove lode: zdvihnúť (E)
     vyplavanie: [...AI.vyplavanie.map(([u, v]) => { const [x, , w] = doSveta(pevnost, u, v, 0); return { x, z: w }; }),
@@ -216,11 +218,12 @@ export const PEVNOST = {
     odstran(uzly = []) { stav.lodPrec = true; lodK.vyp = true; if (this.model) this.model.visible = false; for (const u of uzly) if (u.lodPevnosti) u.zniceny = true; },
   },
   klietky: pevnost.plan.klietky.map((k, i) => ({
-    ...bod(pevnost, k.u, k.v, k.y), dvere: bod(pevnost, k.pant[0] + 0.8, k.pant[1] + 0.9, k.y),    // dvere = miesto pred zámkom (vonku)
+    ...bod(pevnost, k.u, k.v, k.y), dvere: bod(pevnost, k.dvereBod[0], k.dvereBod[1], k.y),    // dvere = miesto pred zámkom (vonku)
     get otvorena() { return stav.klietky[i]; },
-    otvor() { stav.klietky[i] = true; k.dvere.vyp = true; },
+    otvor() { stav.klietky[i] = true; najdiDvere('vazenie_cela' + (i + 1))?.otvor(); },
   })),
   kapitan: { ...bod(pevnost, AI.kapitan[0], AI.kapitan[1], AI.kapitan[2]), smer: smerZ(pevnost, AI.kapitan[3], AI.kapitan[4]) },
+  budovy: BUDOVY.map(b => ({ id: b.id, ...bod(pevnost, b.x, b.z, b.y), rot: b.rot })),
   signal: {
     ...MIESTA.signal,
     get stav() { return stav.signal; },                  // 'pripraveny' | 'hori' | 'zhodeny'
@@ -234,6 +237,8 @@ export const PEVNOST = {
     otvor() { otvorMrezu(true); },
   },
   svetla,
+  domy: AI.domy, kluce: AI.kluce.map(k => ({ meno: k.meno, ...bod(pevnost, k.u, k.v, k.y), kde: k.kde })),
+  get dvere() { return DVERE_API; },
   ukryty: zony.flatMap(z => (z.plan.ukryty || []).map(([u, v, y]) => bod(z, u, v, y))),
   truhly: pevnost.plan.truhly.map(([u, v, y]) => bod(pevnost, u, v, y)),
   // po porazke krakena: priatelsky pristav
@@ -262,7 +267,7 @@ function nastavBranu(s) {
   if (s === 'znicena' && pohyb.kridla) pohyb.kridla.forEach(k => (k.visible = false));
 }
 function pridajBranu() {
-  const [x, , w] = doSveta(pevnost, SU, AI.brana.v + 0.4, 0);
+  const [x, , w] = doSveta(pevnost, branaD.u, branaD.v, 0);
   terc = pridajTerc({
     poloha: new THREE.Vector3(x, TY + 2.2, w), polomer: 3.4, vlastnik: 'pevnost',
     zasah(dmg) {
@@ -328,18 +333,21 @@ function postav(z) {
   for (const l of kusy.values()) g.add(zluc(l));
   z.zeravie = textSvetiel(z); g.add(z.zeravie);
   if (z === pevnost) {
-    const [[pu0, pv0], [pu1, pv1]] = AI.brana.pant;
-    pohyb.kridla = [pridaj(dielec('brana_kridlo'), pu0, pv0, TY), pridaj(dielec('brana_kridlo'), pu1, pv1, TY, Math.PI)];
-    if (stav.brana === 'znicena') pohyb.kridla.forEach(k => (k.visible = false));
-    else if (stav.brana === 'otvorena') { pohyb.kridla[0].rotation.y = 1.75; pohyb.kridla[1].rotation.y = Math.PI - 1.75; }
-    pohyb.dvereKlietok = z.plan.klietky.map((k, i) => pridaj(dielec('dvere_klietky'), k.pant[0], k.pant[1], k.y, stav.klietky[i] ? -1.65 : 0));
+    const d = branaD, hx = d.dl / 2, dxw = Math.cos(d.ry) * d.dl, dzw = -Math.sin(d.ry) * d.dl;      // dve kridla: pant + druhy koniec
+    const kr = [pridaj(dielec('brana_kridlo'), d.pant[0], d.pant[1], TY, d.ry), pridaj(dielec('brana_kridlo'), d.pant[0] + dxw, d.pant[1] + dzw, TY, d.ry + Math.PI)];
+    kr.forEach(k => (k.scale.x = hx / 4));
+    pohyb.kridla = kr;
+    if (stav.brana === 'znicena') kr.forEach(k => (k.visible = false));
+    else if (stav.brana === 'otvorena') { kr[0].rotation.y = d.ry + d.otv * 1.75; kr[1].rotation.y = d.ry + Math.PI - d.otv * 1.75; }
+    if (pevnost.plan.nab.length) g.add(zluc(pevnost.plan.nab.map(([m, u, v, y, ry]) => [m, u, v, y, ry, 1, 1, 1, 0xffffff, 0, 0])));      // nabytok (nahradny, kym nie su rekvizity z O3)
+    postavDvere(g);
     pohyb.pakaBrany = pridaj(dielec('paka'), AI.pakaBrany[0], AI.pakaBrany[1], TY + 0.45);
     // kotviaca piratska lod so zvinutymi plachtami
     const lod = new THREE.Group(), m = postavPirata(PIRAT);
     lod.add(...m.objekty);
     for (let i = 0; i < 40; i++) m.animujPlachty(0.1, 0, 0, { uhlRych: 0 });
     zlucPodlaMaterialu(lod);                             // stoji na mieste: stovky dielov -> par meshov
-    pridaj(lod, LOD.u, LOD.v, 0, Math.PI);               // predok lode (-z) mieri na juh (v+), k vjazdu do pristavu
+    pridaj(lod, LOD.u, LOD.v, 0, Math.PI / 2);          // predok lode (-z) mieri na zapad (-u), k vjazdu do zatoky
     lod.visible = !stav.lodPrec;
     PEVNOST.lod.model = lod;
   }
@@ -362,6 +370,10 @@ export function initPevnost(s, o) {
   plamene = vytvorCastice(scena, { pocet: 420, velkost: 0.4, aditivne: true, vrstva: 0, jas: 2.2 });
   dym = vytvorCastice(scena, { pocet: 200, velkost: 1.6, vrstva: 0, nepriehladnost: 0.25 });
   pridajBranu();
+  const [OX, OZ] = [pevnost.X, pevnost.Z];
+  initDvere({ zona: pevnost, hrac: hracRef, oznam, plan: { dvere: pevnost.plan.dvere, kluce: pevnost.plan.kluce, prechody: pevnost.plan.prechody, zeriav: pevnost.plan.zeriav, doSveta: (u, v, y) => doSveta(pevnost, u, v, y) },
+    doSveta: (u, v, y) => doSveta(pevnost, u, v, y), zoSveta: (x, w) => zoSveta(pevnost, x, w), prejdi: (c, h) => prejdi(bod(pevnost, c.u, c.v, c.y), h) });
+  void OX; void OZ;
 }
 
 let casPlamena = 0;
@@ -422,12 +434,12 @@ export function aktualizujPevnost(dt, cas, { stred, pesi }) {
 
   // pohyblive diely
   if (pohyb.kridla && stav.brana !== 'znicena') {
-    const u = stav.brana === 'otvorena' ? 1.75 : 0;
-    pohyb.kridla[0].rotation.y = THREE.MathUtils.damp(pohyb.kridla[0].rotation.y, u, 3, dt);
-    pohyb.kridla[1].rotation.y = THREE.MathUtils.damp(pohyb.kridla[1].rotation.y, Math.PI - u, 3, dt);
+    const u = stav.brana === 'otvorena' ? 1.75 : 0, d = branaD;
+    pohyb.kridla[0].rotation.y = THREE.MathUtils.damp(pohyb.kridla[0].rotation.y, d.ry + d.otv * u, 3, dt);
+    pohyb.kridla[1].rotation.y = THREE.MathUtils.damp(pohyb.kridla[1].rotation.y, d.ry + Math.PI - d.otv * u, 3, dt);
     pohyb.pakaBrany.rotation.x = THREE.MathUtils.damp(pohyb.pakaBrany.rotation.x, u ? 0.7 : -0.7, 8, dt);
   }
-  pohyb.dvereKlietok?.forEach((m, i) => (m.rotation.y = THREE.MathUtils.damp(m.rotation.y, stav.klietky[i] ? -1.65 : 0, 4, dt)));
+  aktualizujDvere(dt, cas);
   if (pohyb.mreza) {
     pohyb.mreza.position.y = THREE.MathUtils.damp(pohyb.mreza.position.y, stav.mreza ? 4.2 : 0.9, 1.6, dt);
     pohyb.pakaMreze.rotation.x = THREE.MathUtils.damp(pohyb.pakaMreze.rotation.x, stav.mreza ? 0.7 : -0.7, 8, dt);
@@ -441,6 +453,8 @@ export function aktualizujPevnost(dt, cas, { stred, pesi }) {
 
 const pri = (m, d = 2.2) => Math.hypot(hracRef.poz.x - m.x, hracRef.poz.z - m.z) < d && Math.abs(hracRef.poz.y - m.y) < 1.8;
 function akcie() {
+  const dv = akcieDvere();
+  if (dv) return dv;
   let p = null;
   if (pri(MIESTA.pakaBrany) && stav.brana !== 'znicena') p = stav.brana === 'zavreta'
     ? { text: 'otvoriť bránu', akcia: () => { nastavBranu('otvorena'); oznam('Reťaze zarachotili – brána sa otvára'); } }
@@ -492,7 +506,7 @@ export function atmosferaPevnosti({ scena: s, kamera, g, stred, podVodou }) {
 }
 
 // ---------- ukladanie ----------
-export const ulozPevnost = () => ({ brana: stav.brana, mreza: stav.mreza, signal: stav.signal === 'zhodeny' ? 'zhodeny' : 'pripraveny', klietky: stav.klietky, lodPrec: stav.lodPrec });
+export const ulozPevnost = () => ({ brana: stav.brana, mreza: stav.mreza, signal: stav.signal === 'zhodeny' ? 'zhodeny' : 'pripraveny', klietky: stav.klietky, lodPrec: stav.lodPrec, dvere: ulozDvere() });
 export function nacitajPevnost(u) {
   if (!u) return;
   nastavBranu(u.brana || 'zavreta');
@@ -500,4 +514,5 @@ export function nacitajPevnost(u) {
   if (u.signal === 'zhodeny') PEVNOST.signal.zhod();
   (u.klietky || []).forEach((v, i) => v && PEVNOST.klietky[i].otvor());
   if (u.lodPrec) PEVNOST.lod.odstran();
+  nacitajDvere(u.dvere);
 }
