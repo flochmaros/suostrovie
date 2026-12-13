@@ -214,6 +214,12 @@ function aktualizujCln(c, dt, cas, ciel, o) {
   if (dH < 120) for (const l of c.ludia) { l.hraj(c.hon ? 'strehu' : 'stoj'); l.aktualizuj(dt); }
 }
 
+// po ukradnutí lode vyrazia všetky hliadkové člny za hráčom (už nezabúdajú)
+export function rozbehniClny() {
+  for (const c of clny) if (c.mrtvyCas === null && c.potapa < 0) { c.hon = true; c.t = Math.min(c.t, rnd(2, 5)); }
+  S?.oznam('⚓ Hliadkové člny vyrážajú za loďou!');
+}
+
 export function initMore(sluzby) {
   S = sluzby;
   dela.forEach(pridajTercDela);

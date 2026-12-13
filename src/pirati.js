@@ -1,6 +1,8 @@
 // Piráti v pevnosti Čierny zub: rozpis posádky (deň/noc), zmysly a poplach, boj, kapitán, krádež lode.
 // Čísla: obsah/pirati.js, zrak a chôdza: pirati_zmysly.js, delá a člny: pirati_more.js, námorníci a bublinky: npc.js.
-// Stavy piráta: pokoj -> podozrenie (ide pozrieť) -> boj -> hlada; signal (hliadka na veži), delo, uspaty, mrtvy, vzdal.
+// Stavy piráta: pokoj (žije: chodí po miestach činností) -> podozrenie (ide pozrieť) -> boj -> hlada; signal (hliadka na veži), delo,
+// uspaty, mrtvy, vzdal (ruky hore, zbraň pustená), utek (beží k móle) -> utiekol (skrytý, po čase sa vráti).
+// Taktika v boji: 2-3 útočia nablízko (rola 'utok'), ostatní krúžia ('kruh'), strelci držia odstup a kryjú sa ('strelec').
 import * as THREE from 'three';
 import { vytvorCloveka, nacitajLudi } from './ludia.js';
 import { PEVNOST, svetloV, vidno } from './pevnost.js';
@@ -17,10 +19,11 @@ import { tmaNoci } from './pocasie.js';
 import { horiVRuke } from './fakla.js';
 import { maxTrup } from './kanoe.js';
 import { majaky } from './majak.js';
-import { ZMYSLY, POPLACH, PIRAT, KAPITAN, DELA, POSADKA, KAPITAN_POSTEL, POSILY_BODY, MIN_POSADKA, GULE_V_LODI, VETY } from './obsah/pirati.js';
+import { ZMYSLY, POPLACH, PIRAT, KAPITAN, DELA, POSADKA, KAPITAN_POSTEL, POSILY_BODY, MIN_POSADKA, GULE_V_LODI, VETY, TAKTIKA, STRACH, ZIVOT, SCENA } from './obsah/pirati.js';
+import { volneMiesto, uvolniMiesta, miesta } from './pirati_miesta.js';
 import { svet, uholZony, stredZony, vyskaPod, zrak, krokPo, chodK, otoc } from './pirati_zmysly.js';
-import { initNpc, aktualizujNpc, povedz, vyber, namornici, volni, oslobod, naPalubuLode, ulozNpc, nacitajNpc, stavNpc, jeNpcMenu, zavriNpcMenu } from './npc.js';
-import { initMore, aktualizujMorePiratov, dela, deloAktivne, deloDosiahne, obnovDela, clny, ulozDela, nacitajDela } from './pirati_more.js';
+import { initNpc, aktualizujNpc, povedz, vyber, namornici, volni, oslobod, naPalubuLode, ulozNpc, nacitajNpc, stavNpc, jeNpcMenu, zavriNpcMenu, cieleNamornici, zranNamornika, pripraveni } from './npc.js';
+import { initMore, aktualizujMorePiratov, dela, deloAktivne, deloDosiahne, obnovDela, clny, ulozDela, nacitajDela, rozbehniClny } from './pirati_more.js';
 
 export { jeNpcMenu, zavriNpcMenu };
 
@@ -32,8 +35,12 @@ let dym = null, cas = 0, noc = false, pripravene = false;
 const G = {
   poplachT: 0,                   // s od posledného videnia hráča počas poplachu
   kluc: false, lodUkradnuta: false, kapitanPreč: false, utiekolDoHmly: false,
-  utocnici: 0, ochrana: 0,       // najviac 2 sekajú naraz; krátka ochrana hráča po zásahu
+  utocnici: 0, ochrana: 0,       // koľko práve sekajú; krátka ochrana hráča po zásahu
+  krikT: 0,                      // pauza medzi výkrikmi o pomoc (volá jeden, nie všetci)
+  moraleT: 1, rozpyl: false,     // strach: padol kapitán / polovica posádky -> rozpŕchnu sa
+  odplavba: 0, vypI: 0,          // sekundy pomalej odplavby ukradnutej lode
 };
+const SC = { zacata: false, hotova: false, lana: [false, false], kotva: false, p: [0, 0, 0], vlnaT: -1, vlny: [false, false, false], markery: null, pasik: null, hlukT: 0 };
 const ludia = [];                // všetci piráti (objekt žije aj bez 3D modelu)
 
 // ---------- pirát ----------
@@ -43,9 +50,9 @@ function novyPirat(id, rozpis, extra = {}) {
     def: { vyska: 1.75, polomer: 0.35, meno: 'Pirát' }, sc: 1, maxHp: PIRAT.hp, hp: PIRAT.hp, stav: 'pokoj',
     meter: 0, videl: null, vidi: false, t: 0, bojT: 0, krical: false, uspaty: 0, jed: 0, jedT: 0, mrtvyCas: 0, cd: 0, nabija: 0,
     akcia: null, hovor: rnd(8, 40), bod: 0, pauza: 0, delo: -1, senseT: rnd(0, 0.15), animT: 0, blik: 0, znacka: null, zzz: null,
-    seed: 1000 + id * 97, ...extra,
+    seed: 1000 + id * 97, cielN: null, cielT: 0, rola: 'kruh', bok: 0, kruhA: 0, smerK: 1, odvaha: 0.3 + ((id * 37) % 100) / 100 * 0.7, zv: null, krytT: 0, kryt: null, odpoved: null, ...extra,
     get x() { return this.poz.x; }, get z() { return this.poz.z; },
-    get g() { return this.c?.g; }, get mrtvy() { return this.stav === 'mrtvy' || this.stav === 'preč'; },
+    get g() { return this.c?.g; }, get mrtvy() { return this.stav === 'mrtvy' || this.stav === 'preč' || this.stav === 'utiekol'; },
   };
   return p;
 }
@@ -60,6 +67,12 @@ function domov(p) {
   }
   if (u.co === 'straz') { const s = PEVNOST.straze[u.i]; return { x: s.x, y: s.y, z: s.z, hd: s.smer + Math.PI }; }
   if (u.co === 'delo') { const d = PEVNOST.dela[u.i], o = d.obsluha; return { x: o.x, y: o.y, z: o.z, hd: d.smer + Math.PI }; }
+  if (u.co === 'zivot') {
+    p.zv ??= { m: null, t: -1, nesie: false, faza: 0 };
+    const m = p.zv.m ??= volneMiesto(u.typy, p);
+    if (m) { m.obsad = p; return { x: m.x, y: m.y, z: m.z, hd: m.smer }; }
+    return { ...PEVNOST.stred, hd: 0 };
+  }
   if (u.co === 'spi') {
     if (p.kap) return { ...svet('pevnost', KAPITAN_POSTEL.u, KAPITAN_POSTEL.v, KAPITAN_POSTEL.y), hd: uholZony('pevnost', KAPITAN_POSTEL.du, KAPITAN_POSTEL.dv) };
     const b = PEVNOST.postele[u.i];
@@ -70,13 +83,16 @@ function domov(p) {
 
 function postavNaMiesto(p) {
   p.bod = 0;
+  if (p.zv?.m) p.zv.m.obsad = null;
+  p.zv = null;
   const d = domov(p);
   p.poz.x = d.x; p.poz.y = d.y; p.poz.z = d.z;
   p.hd = d.hd ?? rnd(0, 6.28); p.nav = null;
 }
 
 function ozivPirata(p) {
-  Object.assign(p, { hp: p.maxHp, stav: 'pokoj', meter: 0, videl: null, uspaty: 0, jed: 0, mrtvyCas: 0, bojT: 0, krical: false, akcia: null, delo: -1, korist: false });
+  Object.assign(p, { hp: p.maxHp, stav: 'pokoj', meter: 0, videl: null, uspaty: 0, jed: 0, mrtvyCas: 0, bojT: 0, krical: false, akcia: null, delo: -1, korist: false, cielN: null, zbranPustena: false });
+  if (p.c) { p.c.g.visible = true; if (p.c.vzhlad && !p.kap) p.c.drz(p.rozpis.zbran ?? p.c.vzhlad.zbran); }
   postavNaMiesto(p);
 }
 
@@ -88,9 +104,12 @@ function vytvorModel(p) {
   p.c.g.position.set(p.poz.x, p.poz.y, p.poz.z);
   S.scena.add(p.c.g);
   if (p.stav === 'mrtvy') { p.c.hraj('smrt', { slucka: false }); p.c.aktualizuj(9); }
+  if (p.stav === 'vzdal' && !p.kap) { p.c.drz(null); p.zbranPustena = true; p.c.hraj('poplach'); }
+  if (p.zbranPustena && p.stav !== 'vzdal') p.c.drz(null);
 }
 function zrusModel(p) {
   if (!p.c) return;
+  if (p.bedna) { p.c.g.remove(p.bedna); p.bedna = null; }
   if (p.znacka) { p.c.g.remove(p.znacka.s); p.znacka.s.material.map.dispose(); p.znacka.s.material.dispose(); p.znacka = null; }
   if (p.zzz) { p.c.g.remove(p.zzz); p.zzz = null; }
   p.c.zrus(); p.c = null;
@@ -135,7 +154,7 @@ export function poplach(odkial = null, tichoOznam = false) {
   }
   const h = odkial ?? S.hrac.poz;
   for (const p of ludia) {
-    if (p.mrtvy || p.stav === 'uspaty' || p.stav === 'vzdal' || p.stav === 'boj' || p.stav === 'signal') continue;
+    if (p.mrtvy || p.stav === 'uspaty' || p.stav === 'vzdal' || p.stav === 'boj' || p.stav === 'signal' || p.stav === 'utek') continue;
     const spal = p.stav === 'pokoj' && uloha(p).co === 'spi';
     p.videl = { x: h.x, y: h.y, z: h.z };
     if (p.stav !== 'delo') { p.stav = 'hlada'; p.t = 40; }
@@ -145,7 +164,7 @@ export function poplach(odkial = null, tichoOznam = false) {
 
 export function upokoj() {
   PEVNOST.poplach = false;
-  G.poplachT = 0;
+  G.poplachT = 0; G.rozpyl = false;
   PEVNOST.signal.uhas?.();
   for (let i = ludia.length - 1; i >= 0; i--) {
     const p = ludia[i];
@@ -155,13 +174,14 @@ export function upokoj() {
 }
 
 // posily: dočasní piráti navyše (po konci poplachu zmiznú)
-function posily(pocet, zona = 'pevnost') {
+function posily(pocet, zona = 'pevnost', kam = null, odkial = null) {
   const uz = ludia.filter(p => p.posila && !p.mrtvy).length;
-  for (let i = 0; i < Math.min(pocet, 9 - uz); i++) {
+  for (let i = 0; i < Math.min(pocet, (kam ? 14 : 9) - uz); i++) {
     const [u, v, y] = POSILY_BODY[(uz + i) % POSILY_BODY.length];
     const p = novyPirat(100 + uz + i + Math.floor(rnd(0, 50)), { zona, den: { co: 'sedi', u: u + i * 0.5, v, y, du: 0, dv: 1 } }, { posila: true });
     postavNaMiesto(p);
-    p.stav = 'hlada'; p.t = 60; p.videl = { x: S.hrac.poz.x, y: S.hrac.poz.y, z: S.hrac.poz.z };
+    if (odkial) { p.poz.x = odkial.x + rnd(-1.5, 1.5); p.poz.y = odkial.y; p.poz.z = odkial.z + rnd(-1.5, 1.5); }
+    p.stav = 'hlada'; p.t = 60; p.videl = kam ? { ...kam } : { x: S.hrac.poz.x, y: S.hrac.poz.y, z: S.hrac.poz.z };
     ludia.push(p);
   }
 }
@@ -170,7 +190,7 @@ function posily(pocet, zona = 'pevnost') {
 export function hlukPiratov(x, z, dosah, druh) {
   if (druh === 'delo' && Math.hypot(x - PEVNOST.stred.x, z - PEVNOST.stred.z) < dosah) { poplach({ x, y: 0, z }); return; }
   for (const p of ludia) {
-    if (p.mrtvy || p.stav === 'uspaty' || p.stav === 'boj' || p.stav === 'vzdal' || p.stav === 'signal' || !p.c) continue;
+    if (p.mrtvy || p.stav === 'uspaty' || p.stav === 'boj' || p.stav === 'vzdal' || p.stav === 'signal' || p.stav === 'utek' || !p.c) continue;
     const spi = p.stav === 'pokoj' && uloha(p).co === 'spi';
     const d = Math.hypot(p.x - x, p.z - z);
     if (d > dosah * (spi ? 0.35 : 1)) continue;
@@ -182,11 +202,13 @@ export function hlukPiratov(x, z, dosah, druh) {
 }
 
 function zacniPodozrenie(p) {
+  if (p.stav === 'utek' || p.stav === 'vzdal') return;
   p.stav = 'podozrenie'; p.t = 16; p.nav = null; p.cakaj = 1.2;
   kriknut(p, VETY.podozrenie);
 }
 function zacniBoj(p) {
-  if (p.stav === 'boj') return;
+  if (p.stav === 'boj' || p.stav === 'utek' || p.stav === 'vzdal') return;
+  if (G.rozpyl && !p.kap && p.zona === 'pevnost' && p.odvaha < 0.75) return utec(p);
   p.stav = 'boj'; p.bojT = 0; p.krical = false; p.meter = 1; p.nav = null; p.delo = -1; p.cd = Math.max(p.cd, rnd(0.4, 1)); p.cakaj = 0;
   if (p.kap) povedz(p, 'Do mojej pevnosti? Na to doplatíš!', 3, true);
 }
@@ -242,10 +264,15 @@ function zasiahniPirata(p, fx, fz, dmg, o, zDialky) {
   if (p.hp <= 0) { zabi(p); return true; }
   if (p.kap && p.hp <= p.maxHp * KAPITAN.vzda) { vzdaj(p); return true; }
   if (p.stav === 'uspaty') zobud(p);
-  if (!o.ticho) {
+  if (skontrolujStrach(p)) return true;
+  if (o.namornik) {                                          // zasiahol ho námorník, nie hráč
+    p.cielN = o.namornik; p.videl = { ...o.namornik.poz };
+    zacniBoj(p);
+    if (!p.akcia && !p.kap && p.stav === 'boj') { p.akcia = { t: 0.4, zasah: -1 }; p.c.hraj('zasah', { slucka: false, znova: true }); }
+  } else if (!o.ticho) {
     p.videl = { x: S.hrac.poz.x, y: S.hrac.poz.y, z: S.hrac.poz.z };
     zacniBoj(p);
-    if (!p.akcia && !p.kap) { p.akcia = { t: 0.4, zasah: -1 }; p.c.hraj('zasah', { slucka: false, znova: true }); }
+    if (!p.akcia && !p.kap && p.stav === 'boj') { p.akcia = { t: 0.4, zasah: -1 }; p.c.hraj('zasah', { slucka: false, znova: true }); }
   } else if (p.stav === 'pokoj') { p.videl = { x: p.x - fx * 6, y: p.poz.y, z: p.z - fz * 6 }; zacniPodozrenie(p); }
   const k = (o.knock ?? 1) * (p.kap ? 0.1 : 0.35);
   krokPo(p.poz, p.x + fx, p.z + fz, k, 0.1);
@@ -266,7 +293,17 @@ function zabi(p) {
   p.hp = 0; p.stav = 'mrtvy'; p.mrtvyCas = cas; p.akcia = null; p.nav = null; p.delo = -1;
   p.c?.hraj('smrt', { slucka: false, prechod: 0.15 });
   zvuky.smrtNepr?.();
+  pustiZbran(p);
   pustiKorist(p, p.kap ? KAPITAN.loot : PIRAT.loot);
+}
+// strelná zbraň: pri smrti / vzdaní vznikne udalosť (predmet na zemi rieši strely.js / P2-C)
+function pustiZbran(p) {
+  if (p.zbranPustena) return;
+  const zbran = p.kap ? 'pistol' : p.zbran;
+  if (zbran !== 'pistol' && zbran !== 'musketa') return;
+  p.zbranPustena = true;
+  p.c?.drz(null);
+  dispatchEvent(new CustomEvent('piratZbran', { detail: { x: p.x, y: p.poz.y, z: p.z, zbran } }));
 }
 // korisť spadne na zem (alebo rovno do batohu, ak sa na zem nedá)
 function pustiKorist(p, zoznam) {
@@ -283,6 +320,50 @@ function pustiKorist(p, zoznam) {
   if (ziskal.length) { vykresli(); S.oznam(ziskal.join(', ')); zvuky.zober(); }
 }
 
+// ---------- strach: vzdanie sa, útek, rozpŕchnutie ----------
+const PADLI = ['mrtvy', 'vzdal', 'preč', 'utiekol', 'utek', 'uspaty'];
+function skontrolujStrach(p) {
+  if (p.kap || p.zona !== 'pevnost' || !p.c || p.hp > p.maxHp * STRACH.hp || p.stav === 'vzdal' || p.stav === 'utek' || p.stav === 'mrtvy') return false;
+  if (Math.random() < STRACH.vzda) vzdajSa(p); else utec(p);
+  return true;
+}
+function vzdajSa(p) {
+  p.stav = 'vzdal'; p.t = 0; p.akcia = null; p.nav = null; p.jed = 0; p.cielN = null; p.delo = -1;
+  pustiZbran(p); p.c.drz(null); p.zbranPustena = true;
+  p.c.hraj('poplach', { prechod: 0.2 });
+  if (p.zzz) { p.c.g.remove(p.zzz); p.zzz = null; }
+  povedz(p, vyber(VETY.vzdal), 4, true);
+}
+function utec(p) {
+  if (p.stav === 'utek') return;
+  p.stav = 'utek'; p.t = 0; p.akcia = null; p.nav = null; p.delo = -1; p.cielN = null; p.cakaj = rnd(0, 0.6);
+  if (p.c) povedz(p, vyber(VETY.utek), 2.4, true);
+}
+function vrat(p) {
+  p.hp = Math.max(p.hp, p.maxHp * 0.6); p.stav = 'pokoj'; p.meter = 0; p.cielN = null; p.nav = null;
+  postavNaMiesto(p);
+  if (p.c) p.c.g.visible = true;
+}
+// padol kapitán alebo polovica posádky: odvážni zostanú, ostatní bežia k móle / člnom
+function kontrolaMorale(dt) {
+  if ((G.moraleT -= dt) > 0) return;
+  G.moraleT = 1;
+  if (!PEVNOST.poplach || G.rozpyl) return;
+  const pev = ludia.filter(p => p.zona === 'pevnost' && !p.posila && !p.kap);
+  const k = kapitan();
+  const kapDole = !!k && ['mrtvy', 'vzdal', 'preč', 'utiekol'].includes(k.stav);
+  const dole = pev.filter(p => PADLI.includes(p.stav)).length;
+  if (!(kapDole || (pev.length && dole / pev.length >= STRACH.rozpyl))) return;
+  G.rozpyl = true;
+  S.oznam(kapDole ? 'Kapitán padol! Posádka sa rozpŕcha.' : 'Piráti strácajú odvahu a utekajú k člnom!');
+  let prvy = true;
+  for (const p of ludia) {
+    if (p.kap || p.mrtvy || p.zona !== 'pevnost' || !['boj', 'hlada', 'podozrenie', 'pokoj'].includes(p.stav) || p.odvaha >= 0.75) continue;
+    utec(p);
+    if (prvy && p.c) { prvy = false; povedz(p, vyber(VETY.rozpyl), 3, true); }
+  }
+}
+
 // ---------- kapitán ----------
 const kapitan = () => ludia.find(p => p.kap);
 function vzdaj(p) {
@@ -291,6 +372,7 @@ function vzdaj(p) {
   p.c.hraj('zasah', { slucka: false, potom: 'stoj' });
   povedz(p, 'Dosť! Tu máš kľúč… ešte sa stretneme!', 5, true);
   S.oznam('🔑 Kapitán pustil kľúč od klietok');
+  pustiZbran(p);
   pustiKorist(p, KAPITAN.loot);
 }
 
@@ -338,11 +420,20 @@ function zmysli(p, dt) {
     if (p.meter >= 1) zacniBoj(p);
     else if (p.meter >= ZMYSLY.podozrenie && p.stav === 'pokoj') zacniPodozrenie(p);
   } else if (p.stav !== 'boj') p.meter = Math.max(0, p.meter - dt * ZMYSLY.zabudanie);
+  if (!spi && p.stav !== 'boj' && p.stav !== 'utek') {                 // slobodný námorník v dohľade = nepriateľ
+    for (const n of cieleNamornici()) {
+      if (Math.hypot(n.poz.x - p.x, n.poz.z - p.z) > 16 || zrak({ x: p.x, y: p.poz.y, z: p.z, hd: p.hd }, n.poz, { dosah: 16, svetlo: 1, kuzel: -0.2 }) <= 0) continue;
+      p.cielN = n; p.videl = { ...n.poz }; zacniBoj(p);
+      if (!PEVNOST.poplach && p.stav === 'boj') poplach(n.poz, true);
+      return;
+    }
+  }
   if (!spi && p.stav !== 'boj' && !PEVNOST.poplach) skontrolujKamaratov(p);
 }
 
 // ---------- boj ----------
 const MA_STRELNU = p => p.kap || p.zbran === 'pistol' || p.zbran === 'musketa';
+const cielPoz = p => (p.cielN ? p.cielN.poz : S.hrac.poz);
 function zasiahniHraca(dmg, strela) {
   if (G.ochrana > 0 || !S.zivy) return;
   G.ochrana = 0.35;
@@ -351,17 +442,33 @@ function zasiahniHraca(dmg, strela) {
   zvuky.zasah();
   S.kam.zatras(strela ? 0.04 : 0.025);
 }
+// zásah cieľa pirátom: hráč alebo námorník
+function zasiahniCiel(p, dmg, strela) { if (p.cielN) zranNamornika(p.cielN, dmg); else zasiahniHraca(dmg, strela); }
+
+// koho pirát napadne: viditeľného hráča, alebo bližšieho námorníka
+function vyberCiel(p) {
+  const h = S.hrac.poz;
+  let naj = null, nd = p.vidi && S.zivy ? Math.hypot(h.x - p.x, h.z - p.z) : Infinity;
+  for (const n of cieleNamornici()) {
+    const d = Math.hypot(n.poz.x - p.x, n.poz.z - p.z);
+    if (d < 14 && Math.abs(n.poz.y - p.poz.y) < 2.2 && d < nd * 0.85 + (p.cielN === n ? 3 : 0)) { nd = d; naj = n; }
+  }
+  p.cielN = naj;
+}
+
 const ust = new THREE.Vector3();
 function vystrelZbrane(p, dmg, dosah) {
   p.c.ustie(ust);
-  const h = S.hrac.poz, d = Math.hypot(h.x - p.x, h.z - p.z);
+  const h = cielPoz(p), d = Math.hypot(h.x - p.x, h.z - p.z) || 1;
   for (let i = 0; i < 14; i++) dym.vypust(ust.x, ust.y, ust.z, (h.x - p.x) / d * rnd(0.5, 3) + rnd(-0.4, 0.4), rnd(0, 0.8), (h.z - p.z) / d * rnd(0.5, 3) + rnd(-0.4, 0.4), i < 4 ? 0xffc060 : 0xb8b4ac, i < 4 ? 0.12 : rnd(0.6, 1.4), -0.3);
   zvuky.delo(0.25, Math.max(0, 1 - d / 80));
   hlukPiratov(p.x, p.z, 18, 'vystrel');
-  const pohyb = Math.hypot(S.hrac.rych.x, S.hrac.rych.z);
   let sanca = THREE.MathUtils.lerp(PIRAT.presnost[0], PIRAT.presnost[1], Math.min(1, d / dosah));
-  if (pohyb > 5) sanca *= 0.5; else if (S.hrac.plizi) sanca *= 0.6;
-  if (vidno({ x: p.x, y: p.poz.y + 1.45, z: p.z }, { x: h.x, y: h.y + 1, z: h.z }) && Math.random() < sanca) zasiahniHraca(dmg, true);
+  if (!p.cielN) {
+    const pohyb = Math.hypot(S.hrac.rych.x, S.hrac.rych.z);
+    if (pohyb > 5) sanca *= 0.5; else if (S.hrac.plizi) sanca *= 0.6;
+  }
+  if (vidno({ x: p.x, y: p.poz.y + 1.45, z: p.z }, { x: h.x, y: h.y + 1, z: h.z }) && Math.random() < sanca) zasiahniCiel(p, dmg, true);
 }
 
 function sek(p, klip, dmg, dalsi = null) {
@@ -378,7 +485,7 @@ function strela(p, musketa, dmg, dosah) {
 
 function akcia(p, dt) {
   const a = p.akcia;
-  const h = S.hrac.poz;
+  const h = cielPoz(p);
   p.hd = otoc(p.hd, Math.atan2(h.x - p.x, h.z - p.z), (a.utok === 'strela' ? 8 : 4) * dt);
   const pred = a.t;
   a.t -= dt;
@@ -386,7 +493,7 @@ function akcia(p, dt) {
     if (a.utok === 'sek') {
       const dx = h.x - p.x, dz = h.z - p.z, d = Math.hypot(dx, dz) || 1;
       zvuky.mach?.();
-      if (d < PIRAT.sek.dosah + 0.35 && Math.abs(h.y - p.poz.y) < 1.6 && (dx * Math.sin(p.hd) + dz * Math.cos(p.hd)) / d > 0.35) zasiahniHraca(a.dmg, false);
+      if (d < PIRAT.sek.dosah + 0.35 && Math.abs(h.y - p.poz.y) < 1.6 && (dx * Math.sin(p.hd) + dz * Math.cos(p.hd)) / d > 0.35) zasiahniCiel(p, a.dmg, false);
     } else if (a.utok === 'strela') vystrelZbrane(p, a.dmg, a.dosah);
   }
   if (a.t <= 0) {
@@ -396,21 +503,60 @@ function akcia(p, dt) {
   }
 }
 
+// role v boji (každých ~0.4 s): najviac 2 (3 pri veľkej výprave) útočia nablízko, ostatní krúžia; strelci sú vždy strelci
+let roleT = 0;
+function prideluRole(dt) {
+  if ((roleT -= dt) > 0) return;
+  roleT = 0.4;
+  const bojovnici = ludia.filter(p => p.stav === 'boj' && p.c && !p.mrtvy && !p.kap && !MA_STRELNU(p));
+  for (const p of bojovnici) { const h = cielPoz(p); p.dc = Math.hypot(h.x - p.x, h.z - p.z) - (p.rola === 'utok' ? 3 : 0); }
+  bojovnici.sort((a, b) => a.dc - b.dc);
+  const max = bojovnici.length >= TAKTIKA.velaPiratov ? TAKTIKA.blizkoVela : TAKTIKA.blizko;
+  bojovnici.forEach((p, i) => {
+    const nova = i < max ? 'utok' : 'kruh';
+    if (nova !== p.rola) {
+      p.rola = nova;
+      if (nova === 'kruh') { const h = cielPoz(p); p.kruhA = Math.atan2(p.z - h.z, p.x - h.x); p.smerK = Math.random() < 0.5 ? 1 : -1; }
+    }
+    p.bok = nova === 'utok' ? (i === 0 ? 0 : (i % 2 ? 1 : -1) * TAKTIKA.bok) : 0;   // druhý útočník ide z boku
+  });
+  for (const p of ludia) if (p.stav === 'boj' && MA_STRELNU(p)) p.rola = p.kap ? 'utok' : 'strelec';
+}
+
+// kryt pre strelca: najbližšie ukryté miesto, ktoré cieľ nevidí
+function najdiKryt(p, h) {
+  if (p.krytT > 0) return p.kryt;
+  p.krytT = 1.5; p.kryt = null;
+  let nd = TAKTIKA.kryt;
+  for (const k of PEVNOST.ukryty) {
+    if (Math.abs(k.y - p.poz.y) > 2) continue;
+    const dd = Math.hypot(k.x - p.x, k.z - p.z);
+    if (dd >= nd || vidno({ x: h.x, y: h.y + 1.4, z: h.z }, { x: k.x, y: k.y + 1.2, z: k.z })) continue;
+    nd = dd; p.kryt = k;
+  }
+  return p.kryt;
+}
+
 function bojuj(p, dt) {
-  const h = S.hrac.poz, d = Math.hypot(h.x - p.x, h.z - p.z), zdolaHore = Math.abs(h.y - p.poz.y);
+  if ((p.cielT -= dt) <= 0) { p.cielT = 0.35; vyberCiel(p); }
+  const h = cielPoz(p), vidiCiel = p.cielN ? true : p.vidi;
+  const d = Math.hypot(h.x - p.x, h.z - p.z), zdolaHore = Math.abs(h.y - p.poz.y);
   p.bojT += dt;
   if (!p.krical && p.bojT > POPLACH.oneskorenie) {
     p.krical = true;
-    kriknut(p, VETY.poplach); zvuky.utokNepr?.();
-    for (const k of ludia) {
-      if (k === p || k.mrtvy || k.stav === 'uspaty' || k.stav === 'boj' || k.stav === 'vzdal' || k.stav === 'signal' || !k.c || Math.hypot(k.x - p.x, k.z - p.z) > POPLACH.krik) continue;
-      k.videl = { ...p.videl }; k.stav = 'hlada'; k.t = 30; k.nav = null; k.cakaj = rnd(0.2, 1.2);
+    if (G.krikT <= 0) {                                       // na posily volá jeden
+      G.krikT = TAKTIKA.krikPauza;
+      kriknut(p, VETY.poplach); zvuky.utokNepr?.();
+      for (const k of ludia) {
+        if (k === p || k.mrtvy || k.stav === 'uspaty' || k.stav === 'boj' || k.stav === 'vzdal' || k.stav === 'signal' || k.stav === 'utek' || !k.c || Math.hypot(k.x - p.x, k.z - p.z) > POPLACH.krik) continue;
+        k.videl = { ...p.videl }; k.stav = 'hlada'; k.t = 30; k.nav = null; k.cakaj = rnd(0.2, 1.2);
+      }
     }
   }
   if (p.bojT > POPLACH.zvon && !PEVNOST.poplach) poplach();
   // hliadka na veži zapáli signálny kôš
   if (p.rozpis.veza && p.bojT > POPLACH.signal && PEVNOST.signal.stav === 'pripraveny' && !ludia.some(k => k.stav === 'signal')) { p.stav = 'signal'; p.nav = null; kriknut(p, ['Zapaľujem signál!']); return; }
-  if (!p.vidi && p.videl) {
+  if (!vidiCiel && p.videl) {
     p.t += dt;
     if (p.t > 2.5) { p.stav = 'hlada'; p.t = 25; p.nav = null; kriknut(p, VETY.hlada); return; }
   } else p.t = 0;
@@ -425,30 +571,52 @@ function bojuj(p, dt) {
   }
   const strelna = MA_STRELNU(p), Z = p.zbran === 'musketa' ? PIRAT.musketa : PIRAT.pistol;
   const dosahSek = PIRAT.sek.dosah - 0.35;
-  const naStrelu = strelna && p.cd <= 0 && p.nabija <= 0 && p.vidi && d > 3.5 && d < (p.kap ? 24 : Z.dosah);
+  const vidiNaStrelu = p.cielN ? vidno({ x: p.x, y: p.poz.y + 1.45, z: p.z }, { x: h.x, y: h.y + 1, z: h.z }) : p.vidi;
+  const smerK = Math.atan2(h.x - p.x, h.z - p.z);
+  const naStrelu = strelna && p.cd <= 0 && p.nabija <= 0 && vidiNaStrelu && d > 3.5 && d < (p.kap ? 24 : Z.dosah);
   if (naStrelu) {
     if (p.kap) { p.c.drz('pistol'); p.zbran = 'pistol'; strela(p, false, KAPITAN.vystrel, 24); p.nabija = KAPITAN.nabijanie; }
     else { strela(p, p.zbran === 'musketa', Z.dmg, Z.dosah); p.nabija = Z.nabijanie; }
     return;
   }
-  const musketier = p.zbran === 'musketa' && d > 6;             // mušketier stojí na mieste a nabíja
   const sekac = d < dosahSek + 0.15 && zdolaHore < 1.4;
-  if (sekac) {
-    p.hd = otoc(p.hd, Math.atan2(h.x - p.x, h.z - p.z), 8 * dt);
+  if (sekac && (p.rola === 'utok' || p.kap || strelna || d < 1.5)) {
+    p.hd = otoc(p.hd, smerK, 8 * dt);
     p.c.hraj('strehu');
-    if (p.cd <= 0 && G.utocnici < 2) {
+    if (p.cd <= 0 && G.utocnici < TAKTIKA.blizkoVela) {
       const dmg = p.kap ? KAPITAN.sek : PIRAT.sek.dmg * (PIRAT.zbrane[p.zbran] ?? 0.9);
       if (p.kap) sek(p, 'sek_1', dmg, 'sek_2'); else sek(p, Math.random() < 0.5 ? 'sek_1' : 'sek_2', dmg);
       p.cd = rnd(...PIRAT.sek.pauza) * (p.kap ? 0.8 : 1) + 0.7;
     }
-  } else if (musketier && p.vidi) {
-    p.hd = otoc(p.hd, Math.atan2(h.x - p.x, h.z - p.z), 6 * dt);
-    p.c.hraj('strehu');
-  } else {
-    const zostava = chodK(p, p.zona, p.vidi ? { x: h.x, y: h.y, z: h.z } : p.videl, rychlost, dt, cas);
-    if (zostava === Infinity) { p.hd = otoc(p.hd, Math.atan2(h.x - p.x, h.z - p.z), 6 * dt); p.c.hraj('strehu'); }
-    else p.c.hraj('beh', { rychlost: rychlost / 3.3 });
+    return;
   }
+  if (strelna && !p.kap) {                                    // strelec: odstup, kryt počas nabíjania, výhľad na cieľ
+    p.hd = otoc(p.hd, smerK, 5 * dt);
+    if (p.nabija > 0 || p.cd > 0.5) {                          // nabíja: za kryt
+      const k = najdiKryt(p, h);
+      if (k && Math.hypot(k.x - p.x, k.z - p.z) > 0.7 && choAHraj(p, k, rychlost, dt) !== Infinity) return;
+      p.c.hraj('strehu'); return;
+    }
+    if (d < TAKTIKA.strelecMin) {                              // príliš blízko: cúvne
+      if (choAHraj(p, { x: p.x - Math.sin(smerK) * 6, y: p.poz.y, z: p.z - Math.cos(smerK) * 6 }, rychlost * 0.8, dt) !== Infinity) return;
+      p.c.hraj('strehu'); return;
+    }
+    if (!vidiNaStrelu || d > Z.dosah * 0.85) { choAHraj(p, h, rychlost, dt); return; }   // nemá výhľad: vyjde z krytu / priblíži sa
+    p.c.hraj('strehu'); return;
+  }
+  if (p.rola === 'kruh' && !p.kap) {                           // kruh: obchádza cieľ v odstupe a čaká na svoj rad
+    p.kruhA += p.smerK * 0.3 * dt;
+    const R = TAKTIKA.kruh + (p.id % 3) * 0.7;
+    const bod = { x: h.x + Math.cos(p.kruhA) * R, y: h.y, z: h.z + Math.sin(p.kruhA) * R };
+    if (Math.hypot(bod.x - p.x, bod.z - p.z) > 0.9 && choAHraj(p, bod, rychlost * 0.7, dt) !== Infinity) { p.hd = otoc(p.hd, smerK, 3 * dt); return; }
+    p.hd = otoc(p.hd, smerK, 6 * dt); p.c.hraj('strehu'); return;
+  }
+  // útočník: beží na cieľ; druhý z boku (oblúkom)
+  let ciel = h;
+  if (p.bok && d > 7) { const a = Math.atan2(p.z - h.z, p.x - h.x) + p.bok; ciel = { x: h.x + Math.cos(a) * 4.5, y: h.y, z: h.z + Math.sin(a) * 4.5 }; }
+  const zostava = chodK(p, p.zona, vidiCiel ? ciel : p.videl, rychlost, dt, cas);
+  if (zostava === Infinity) { p.hd = otoc(p.hd, smerK, 6 * dt); p.c.hraj('strehu'); }
+  else p.c.hraj('beh', { rychlost: rychlost / 3.3 });
 }
 
 // ---------- pokoj a hľadanie ----------
@@ -459,8 +627,57 @@ function choAHraj(p, ciel, rychlost, dt) {
   return z;
 }
 
+const KLIP_CINNOSTI = { ohen: 'sedenie', kocky: 'sedenie', krcma: 'sedenie', molo_ryby: 'sedenie', oprava: 'praca', postel: 'spanok', sklad: 'stoj', stoj_straz: 'stoj', zachod: 'stoj' };
+let bednaGeo = null, bednaMat = null;
+function bednaModel() {
+  bednaGeo ??= new THREE.BoxGeometry(0.45, 0.35, 0.35);
+  bednaMat ??= new THREE.MeshStandardMaterial({ color: 0x6a4a2a, roughness: 0.9 });
+  const m = new THREE.Mesh(bednaGeo, bednaMat);
+  m.position.set(0, 1.0, 0.38); m.castShadow = true;
+  return m;
+}
+
+// život cez deň: pirát chodí medzi miestami činností (oheň, kocky, krčma, sklad, oprava, móle...) a občas sa s niekým rozpráva
+function zivotPirata(p, dt, u) {
+  const z = p.zv ??= { m: null, t: -1, nesie: false, faza: 0 };
+  if (!z.m) {
+    const typy = u.rola === 'nosic' ? (z.faza % 2 ? ['sklad'] : ['oprava']) : u.typy;
+    z.m = volneMiesto(typy, p) ?? volneMiesto(u.typy, p);
+    if (!z.m) { p.c.hraj('stoj'); return; }
+    z.m.obsad = p; z.t = -1;
+  }
+  const m = z.m;
+  if (z.t < 0) {                                              // ide na miesto
+    if (Math.hypot(m.x - p.x, m.z - p.z) > 0.5 || Math.abs(m.y - p.poz.y) > 1.5) {
+      const r = choAHraj(p, m, PIRAT.chodza, dt);
+      if (r === Infinity) {
+        if (Math.hypot(p.x - S.hrac.poz.x, p.z - S.hrac.poz.z) > 25) { p.poz.x = m.x; p.poz.y = m.y; p.poz.z = m.z; }   // nikto nevidí: preskočí
+        else { m.obsad = null; z.m = null; }
+      }
+      return;
+    }
+    z.t = rnd(...(ZIVOT.cinnost[m.typ] ?? [20, 40]));
+    if (u.rola === 'nosic') { z.nesie = m.typ === 'oprava'; z.faza++; }
+    p.hovor = Math.min(p.hovor, rnd(2, 8));
+  }
+  p.hd = otoc(p.hd, m.smer, 4 * dt);
+  p.c.hraj(KLIP_CINNOSTI[m.typ] ?? 'stoj', { prechod: 0.4 });
+  if ((z.t -= dt) <= 0) { m.obsad = null; z.m = null; return; }
+  p.hovor -= dt;
+  if (p.hovor <= 0) {
+    p.hovor = rnd(10, 26);
+    if (Math.hypot(p.x - S.hrac.poz.x, p.z - S.hrac.poz.z) < 24) {
+      const sused = ludia.find(k => k !== p && k.c && !k.mrtvy && k.stav === 'pokoj' && k.zv?.m && k.zv.t >= 0 && Math.hypot(k.x - p.x, k.z - p.z) < ZIVOT.rozhovor);
+      povedz(p, vyber(VETY.zivot[m.typ] ?? VETY.pirat_pokoj), 3.2);
+      if (sused) { sused.odpoved = { t: 2.4, text: vyber(VETY.zivot.odpoved) }; if (m.typ === 'ohen' || m.typ === 'krcma') p.c.hraj('rozhovor', { slucka: false, znova: true, potom: 'sedenie' }); }
+    }
+  }
+}
+
 function pokoj(p, dt) {
-  const u = uloha(p), d = domov(p);
+  const u = uloha(p);
+  if (u.co === 'zivot') return zivotPirata(p, dt, u);
+  const d = domov(p);
   const vzd = Math.hypot(d.x - p.x, d.z - p.z);
   if (vzd > 0.6 || Math.abs(d.y - p.poz.y) > 1.5) {
     const z = choAHraj(p, d, PIRAT.chodza, dt);
@@ -511,6 +728,16 @@ function mysli(p, dt) {
     case 'podozrenie': return hladaj(p, dt, PIRAT.chodza);
     case 'hlada': return hladaj(p, dt, PIRAT.beh * 0.8);
     case 'boj': return bojuj(p, dt);
+    case 'utek': {                                             // beží k móle / člnom a zmizne
+      const ciel = PEVNOST.lod.mostik;
+      p.t += dt;
+      const z = chodK(p, p.zona, ciel, PIRAT.beh * 1.1, dt, cas);
+      p.c.hraj('beh', { rychlost: 1.4 });
+      if (z < 3 || z === Infinity && p.t > 3 || p.t > STRACH.utekT) {
+        p.stav = 'utiekol'; p.vratT = STRACH.vratenie + rnd(0, 60); p.c.g.visible = false; p.nav = null;
+      }
+      return;
+    }
     case 'signal': {
       const s = PEVNOST.signal;
       if (s.stav !== 'pripraveny') { p.stav = 'boj'; return; }
@@ -566,6 +793,13 @@ function aktualizujPirata(p, dt) {
   }
   c.g.visible = d < 220;
   p.cd -= dt;
+  if (p.krytT > 0) p.krytT -= dt;
+  if (p.odpoved && (p.odpoved.t -= dt) <= 0) { povedz(p, p.odpoved.text, 2.6); p.odpoved = null; }
+  if (p.stav !== 'pokoj' && p.zv?.m) { p.zv.m.obsad = null; p.zv.m = null; p.zv.t = -1; p.zv.nesie = false; }
+  if (p.bedna || p.zv?.nesie) {
+    if (p.zv?.nesie && !p.bedna) { p.bedna = bednaModel(); c.g.add(p.bedna); }
+    if (p.bedna) p.bedna.visible = !!p.zv?.nesie;
+  }
   if (p.nabija > 0) p.nabija -= dt;
   if (p.spomal > 0) p.spomal -= dt;
   if (p.jed > 0) {
@@ -575,12 +809,16 @@ function aktualizujPirata(p, dt) {
       cislo(p.x, p.poz.y + 1.8, p.z, STAVY.jed.dmg, false, '#8ae070');
       if (p.hp <= 0) return zabi(p);
       if (p.kap && p.hp <= p.maxHp * KAPITAN.vzda) return vzdaj(p);
+      if (skontrolujStrach(p)) return;
     }
   }
   if (p.stav === 'uspaty') {
     p.uspaty -= dt;
     c.hraj('spanok');
     if (p.uspaty <= 0) zobud(p);
+  } else if (p.stav === 'vzdal' && !p.kap) {                    // vzdal sa: ruky hore, otáča sa k hráčovi
+    c.hraj('poplach');
+    p.hd = otoc(p.hd, Math.atan2(h.x - p.x, h.z - p.z), 2 * dt);
   } else if (p.stav === 'vzdal') {
     p.t -= dt;
     if (p.t < 2) for (let i = 0; i < 4; i++) dym.vypust(p.x + rnd(-0.4, 0.4), p.poz.y + rnd(0, 1.8), p.z + rnd(-0.4, 0.4), rnd(-0.5, 0.5), rnd(0.3, 1), rnd(-0.5, 0.5), 0x706a64, rnd(0.8, 1.6), -0.2);
@@ -593,7 +831,7 @@ function aktualizujPirata(p, dt) {
     mysli(p, dt);
   }
   c.g.position.set(p.poz.x, p.poz.y, p.poz.z);
-  const lezi = p.stav === 'pokoj' && uloha(p).co === 'spi' && c.klip === 'spanok';
+  const lezi = p.stav === 'pokoj' && c.klip === 'spanok';
   if (lezi) { c.g.position.x += Math.sin(p.hd) * 0.85; c.g.position.z += Math.cos(p.hd) * 0.85; c.g.position.y += 0.55; }
   c.g.rotation.y = p.hd;
   if (p.zzz) animujZzz(p.zzz, cas, p.stav === 'uspaty' && d < 40, dt);
@@ -607,7 +845,16 @@ function aktualizujPirata(p, dt) {
   znacka(p, znak, p.hp / p.maxHp);
 }
 
-// ---------- krádež lode ----------
+// ---------- útek k lodi (scéna) ----------
+// Pri lodi: odviazať 2 laná (drž E) -> zdvihnúť kotvu (drž E) -> loď pomaly vypláva pod paľbou diel a člnov.
+// Prvé lano spustí vlny pirátov; námorníci medzitým bránia mólo. Body: PEVNOST.lod.lana[2], PEVNOST.lod.kotva (fallback z mostíka a kormidla).
+function bodyLode() {
+  const l = PEVNOST.lod, k = l.kormidlo, m = l.mostik;
+  const dl = Math.hypot(k.x - l.x, k.z - l.z) || 1, ax = (k.x - l.x) / dl, az = (k.z - l.z) / dl;      // jednotkový smer na zadok lode
+  const lana = l.lana?.length >= 2 ? l.lana : [{ x: m.x + ax * 5, y: m.y, z: m.z + az * 5 }, { x: m.x - ax * 5, y: m.y, z: m.z - az * 5 }];
+  const kotva = l.kotva ?? { x: l.x - ax * (dl - 0.5), y: k.y, z: l.z - az * (dl - 0.5) };
+  return { lana, kotva };
+}
 function naKotviacejLodi() {
   const l = PEVNOST.lod, h = S.hrac.poz, dx = h.x - l.x, dz = h.z - l.z;
   const pozdlz = dx * Math.sin(l.smer) + dz * Math.cos(l.smer), napriec = dx * Math.cos(l.smer) - dz * Math.sin(l.smer);
@@ -624,13 +871,100 @@ export function ukradniLod() {
   const lod = S.novaLod('piratska', l.x, l.z);
   lod.smer = l.smer;
   lod.sklad[0] = { typ: 'delova_gula', pocet: GULE_V_LODI };
-  G.lodUkradnuta = true;
+  G.lodUkradnuta = true; SC.hotova = true; G.odplavba = SCENA.odplavba; G.vypI = 0;
   naPalubuLode(lod);
   S.nastupNaLod(lod);
-  S.oznam('⚓ Loď je tvoja! Posádka sa chystá k delám.');
+  S.oznam('⚓ Kotva hore! Loď vyplavuje, delá aj člny po nás idú!');
   dispatchEvent(new CustomEvent('lov', { detail: { typ: 'pevnost', id: 'lod' } }));   // uloha v Denniku
   poplach(S.hrac.poz, true);
+  rozbehniClny();
   return true;
+}
+
+function markery() {
+  if (SC.markery) return SC.markery;
+  const mat = () => new THREE.MeshBasicMaterial({ color: 0xffd24a, transparent: true, opacity: 0.8, depthWrite: false });
+  SC.markery = [0, 1, 2].map(i => {
+    const m = new THREE.Mesh(new THREE.OctahedronGeometry(i === 2 ? 0.35 : 0.22), mat());
+    m.visible = false; S.scena.add(m); return m;
+  });
+  return SC.markery;
+}
+const vlnaVsetko = () => SC.vlny.every(Boolean);
+// vlny pirátov z prístavu k mólu
+function vlnyPiratov(dt) {
+  if (SC.vlnaT < 0 || vlnaVsetko()) return;
+  SC.vlnaT += dt;
+  SCENA.vlny.forEach(([t, n], i) => {
+    if (SC.vlny[i] || SC.vlnaT < t) return;
+    SC.vlny[i] = true;
+    const odkial = PEVNOST.posily?.[0] ?? svet('pevnost', POSILY_BODY[4][0], POSILY_BODY[4][1], POSILY_BODY[4][2]);
+    const kam = PEVNOST.lod.mostik;
+    poplach(S.hrac.poz, true);
+    posily(n, 'pevnost', { x: kam.x, y: kam.y, z: kam.z }, odkial);
+    const prvy = ludia.find(p => p.posila && p.c && !p.mrtvy);
+    if (prvy) povedz(prvy, 'Zastavte ich pri móle!', 3, true);
+    S.oznam(`⚔ Vlna pirátov ${i + 1}/${SCENA.vlny.length} beží k móle!`);
+    const nam = namornici.find(x => x.c && (x.stav === 'nasleduje' || x.stav === 'caka'));
+    if (nam) povedz(nam, vyber(VETY.scena), 3);
+  });
+}
+
+// vráti text nápovedy alebo null
+function aktualizujScenu(dt, pesi) {
+  const mk = markery(), h = S.hrac.poz, l = PEVNOST.lod;
+  mk.forEach(m => (m.visible = false));
+  if (G.lodUkradnuta || SC.hotova) { if (SC.pasik) SC.pasik.hidden = true; return null; }
+  if (SC.zacata) vlnyPiratov(dt);
+  const blizko = pesi && Math.hypot(h.x - l.x, h.z - l.z) < 16 && Math.abs(h.y - l.y) < 6;
+  const nam = pripraveni(l.x, l.z, 45);
+  let napoveda = null, drzi = false;
+  if (blizko && nam < MIN_POSADKA && !SC.zacata) napoveda = `Na túto loď treba posádku: ${nam}/${MIN_POSADKA} námorníkov pri tebe (oslobodení ťa nasledujú)`;
+  else if (blizko || SC.zacata) {
+    const { lana, kotva } = bodyLode();
+    const ciele = [0, 1].map(i => ({ i, bod: lana[i], hotovo: SC.lana[i], cas: SCENA.lano, text: `odviazať lano ${i + 1}/2` }));
+    ciele.push({ i: 2, bod: kotva, hotovo: SC.kotva, cas: SCENA.kotva, text: 'zdvihnúť kotvu', caka: !(SC.lana[0] && SC.lana[1]) });
+    const t = performance.now() / 1000;
+    for (const c of ciele) {
+      if (c.hotovo || c.caka) continue;
+      const m = mk[c.i];
+      m.visible = true; m.position.set(c.bod.x, c.bod.y + 1.1 + Math.sin(t * 3) * 0.12, c.bod.z); m.rotation.y = t * 2;
+      if (!pesi || napoveda || Math.hypot(c.bod.x - h.x, c.bod.z - h.z) > SCENA.dosah || Math.abs(c.bod.y - h.y) > 2) continue;
+      napoveda = `<kbd>drž E</kbd> ${c.text}`;
+      if (klavesy.has('KeyE')) {
+        spotrebuj('KeyE'); drzi = true;
+        if (SC.vlnaT < 0) { SC.zacata = true; SC.vlnaT = 0; }
+        SC.p[c.i] += dt / c.cas;
+        if ((SC.hlukT -= dt) <= 0) { SC.hlukT = 0.8; zvuky.cvak?.(); hlukPiratov(c.bod.x, c.bod.z, c.i === 2 ? 22 : 10, 'lano'); }
+        SC.aktivnyP = SC.p[c.i];
+        if (SC.p[c.i] >= 1) {
+          SC.p[c.i] = 1; zvuky.cink();
+          if (c.i === 2) SC.kotva = true; else SC.lana[c.i] = true;
+          S.oznam(c.i === 2 ? '⚓ Kotva je hore!' : `🪢 Lano ${c.i + 1}/2 odviazané`);
+        }
+      }
+    }
+    if (SC.lana[0] && SC.lana[1] && SC.kotva) {
+      if (nam >= MIN_POSADKA) ukradniLod();
+      else napoveda = `Počkaj na námorníkov: ${nam}/${MIN_POSADKA} pri lodi`;
+    }
+  }
+  if (!drzi) for (let i = 0; i < 3; i++) if (!(i < 2 ? SC.lana[i] : SC.kotva)) SC.p[i] = Math.max(0, SC.p[i] - dt * 0.5);
+  const akt = Math.max(...SC.p.map((v, i) => (i < 2 ? SC.lana[i] : SC.kotva) ? 0 : v));
+  if (!SC.pasik) { SC.pasik = document.createElement('div'); SC.pasik.id = 'scena-pasik'; SC.pasik.innerHTML = '<b></b>'; document.body.appendChild(SC.pasik); }
+  SC.pasik.hidden = !(akt > 0.02);
+  SC.pasik.firstChild.style.width = Math.min(1, akt) * 100 + '%';
+  return napoveda;
+}
+// loď pomaly vypláva z prístavu (pár sekúnd jemne tlačená po trase vyplavanie)
+function odplavba(lod, dt) {
+  if (G.odplavba <= 0) return;
+  G.odplavba -= dt;
+  const trasa = PEVNOST.lod.vyplavanie, t = trasa[Math.min(G.vypI, trasa.length - 1)];
+  const dx = t.x - lod.poz.x, dz = t.z - lod.poz.y, d = Math.hypot(dx, dz) || 1;
+  if (d < 14 && G.vypI < trasa.length - 1) G.vypI++;
+  const dv = lod.rych.x * dx / d + lod.rych.y * dz / d;
+  if (dv < SCENA.rychlost) lod.rych.addScaledVector({ x: dx / d, y: dz / d }, (SCENA.rychlost - dv) * Math.min(1, dt * 1.2));
 }
 const ukradnuta = () => (G.lodUkradnuta ? S.lode.find(l => l.druh === 'piratska') ?? null : null);
 
@@ -654,7 +988,9 @@ export function initPirati(scena, sluzby) {
   POSADKA.forEach((r, i) => ludia.push(novyPirat(i, r)));
   const k = novyPirat(60, { zona: 'pevnost', den: { co: 'straz', i: 9 }, noc: { co: 'spi' } }, { kap: true, maxHp: KAPITAN.hp, hp: KAPITAN.hp, prah: 0, def: { vyska: 1.85, polomer: 0.4, meno: KAPITAN.meno } });
   ludia.push(k);
-  initNpc({ scena, kamera: S.kamera, hrac: S.hrac, oznam: S.oznam, zamkni: S.zamkni, opravLod });
+  initNpc({ scena, kamera: S.kamera, hrac: S.hrac, oznam: S.oznam, zamkni: S.zamkni, opravLod,
+    piraty: () => ludia.filter(p => p.c && !p.mrtvy && p.stav !== 'vzdal' && p.stav !== 'uspaty' && p.stav !== 'utek'),
+    zasahPirata: (p, fx, fz, dmg, n) => zasiahniPirata(p, fx, fz, dmg, { namornik: n, knock: 0.6 }, true) });
   initMore({ scena, hrac: S.hrac, oznam: S.oznam });
   addEventListener('hluk', e => { if (pripravene) hlukPiratov(e.detail.x, e.detail.z, e.detail.dosah, e.detail.druh); });
   nacitajLudi().then(() => { ludia.forEach(postavNaMiesto); pripravene = true; });
@@ -676,6 +1012,7 @@ export function aktualizujPirati(dt, o) {
   noc = o.hodina >= 21 || o.hodina < 6;
   if (bolaNoc !== noc) for (const p of ludia) {
     p.bod = 0; p.nav = null;
+    if (p.zv?.m) { p.zv.m.obsad = null; p.zv.m = null; p.zv.t = -1; }
     if (!p.c && !p.mrtvy) postavNaMiesto(p);
   }
   if (G.ochrana > 0) G.ochrana -= dt;
@@ -689,8 +1026,16 @@ export function aktualizujPirati(dt, o) {
     if (!S.lod && h.naZemi && !h.plizi && v > 1) hlukPiratov(h.poz.x, h.poz.z, v > 6 ? ZMYSLY.beh : ZMYSLY.chodza, 'kroky');
   }
 
+  if (G.krikT > 0) G.krikT -= dt;
+  prideluRole(dt);
+  kontrolaMorale(dt);
   for (let i = ludia.length - 1; i >= 0; i--) {
     const p = ludia[i];
+    if (p.stav === 'utiekol') {                                   // skrytý; po poplachu sa po čase vráti na svoje miesto
+      if (p.c) p.c.g.visible = false;
+      if (!PEVNOST.poplach && (p.vratT -= dt) <= 0) vrat(p);
+      continue;
+    }
     if (p.stav === 'preč' && p.kap) { zrusModel(p); continue; }
     if (!bliz[p.zona]) { if (p.c) { zrusModel(p); if (!p.mrtvy) { p.stav = p.uspaty > 0 ? 'uspaty' : 'pokoj'; p.meter = 0; postavNaMiesto(p); } } continue; }
     if (!p.c) { vytvorModel(p); if (!p.c) continue; if (p.stav === 'uspaty') uspi(p, p.uspaty); }
@@ -707,6 +1052,7 @@ export function aktualizujPirati(dt, o) {
 
   const lod = ukradnuta();
   if (G.lodUkradnuta && PEVNOST.lod.prec !== true) odstranKotviacu();
+  if (lod) odplavba(lod, dt);
   if (lod) { lod.posadkaNamornikov = volni(); if (Math.floor(cas) % 3 === 0) for (const u of uzlyPri(PEVNOST.lod.x, PEVNOST.lod.z)) if (u.lodPevnosti) u.zniceny = true; }
 
   const pesi = !S.lod && !h.plava && o.zivy && !o.otvorene;
@@ -715,7 +1061,7 @@ export function aktualizujPirati(dt, o) {
   const cielDiel = PEVNOST.poplach && o.zivy && (S.lod || mimoHradieb) && dStred < DELA.max ? { x: h.poz.x, z: h.poz.z } : null;
   obsadDela(cielDiel);
 
-  let napoveda = aktualizujNpc(dt, { cas, pesi, blizko: bliz.pevnost, lod, kluc: G.kluc, hluk: hlukPiratov });
+  let napoveda = aktualizujNpc(dt, { cas, pesi, blizko: bliz.pevnost, lod, kluc: G.kluc, hluk: hlukPiratov, kotvisko: SC.zacata && !SC.hotova && !G.lodUkradnuta ? PEVNOST.lod.mostik : null });
   napoveda = aktualizujMorePiratov(dt, {
     cas, lod: S.lod, alarm: PEVNOST.poplach, ukradnuta: G.lodUkradnuta, zivy: o.zivy, pesi, vonku: mimoHradieb,
     obsluhuje: i => ludia.some(p => p.stav === 'delo' && p.delo === i && p.c && Math.hypot(p.x - PEVNOST.dela[i].obsluha.x, p.z - PEVNOST.dela[i].obsluha.z) < 1),
@@ -731,12 +1077,8 @@ export function aktualizujPirati(dt, o) {
     if (stlacene('KeyE')) { spotrebuj('KeyE'); G.kluc = true; napoveda = null; zvuky.cink(); S.oznam('🔑 Máš kľúč od klietok'); }
   }
 
-  // nástup na kotviacu loď
-  if (pesi && !G.lodUkradnuta && naKotviacejLodi()) {
-    const caka = namornici.filter(n => n.stav === 'caka').length;
-    if (caka >= MIN_POSADKA) ukradniLod();
-    else napoveda = `Na túto loď treba posádku: ${caka}/${MIN_POSADKA} námorníkov pri móle`;
-  }
+  // útek k lodi: laná, kotva, vlny pirátov
+  napoveda = aktualizujScenu(dt, pesi) ?? napoveda;
   dym.aktualizuj(dt);
   return napoveda;
 }
@@ -744,16 +1086,19 @@ export function aktualizujPirati(dt, o) {
 // ---------- uloženie ----------
 export function ulozPirati() {
   return {
-    ludia: ludia.filter(p => !p.posila && (p.stav === 'mrtvy' || p.stav === 'uspaty' || p.stav === 'preč'))
+    ludia: ludia.filter(p => !p.posila && (p.stav === 'mrtvy' || p.stav === 'uspaty' || p.stav === 'preč' || (p.stav === 'vzdal' && !p.kap)))
       .map(p => [p.id, p.stav, Math.round(p.stav === 'uspaty' ? p.uspaty : cas - p.mrtvyCas), +p.x.toFixed(1), +p.poz.y.toFixed(2), +p.z.toFixed(1)]),
     kluc: G.kluc, lod: G.lodUkradnuta, kapitan: G.kapitanPreč || !!kapitan()?.mrtvy, hmla: G.utiekolDoHmly,
     poplach: PEVNOST.poplach, dela: ulozDela(), npc: ulozNpc(),
+    sc: { lana: SC.lana, kotva: SC.kotva, zacata: SC.zacata },
   };
 }
 export function nacitajPirati(u) {
   if (!u) return;
   Object.assign(G, { kluc: !!u.kluc, lodUkradnuta: !!u.lod, kapitanPreč: !!u.kapitan, utiekolDoHmly: !!u.hmla });
   nacitajNpc(u.npc);
+  if (u.sc) { SC.lana = [!!u.sc.lana?.[0], !!u.sc.lana?.[1]]; SC.kotva = !!u.sc.kotva; SC.zacata = !!u.sc.zacata; SC.p = [SC.lana[0] ? 1 : 0, SC.lana[1] ? 1 : 0, SC.kotva ? 1 : 0]; if (SC.zacata) { SC.vlnaT = 99; SC.vlny = [true, true, true]; } }
+  if (u.lod) SC.hotova = true;
   nacitajDela(u.dela);
   if (u.lod) odstranKotviacu();
   nacitajLudi().then(() => {                       // beží po postavNaMiesto z initPirati
@@ -763,6 +1108,7 @@ export function nacitajPirati(u) {
       p.stav = stav; p.poz.x = x; p.poz.y = y; p.poz.z = z;
       if (stav === 'uspaty') p.uspaty = t; else p.mrtvyCas = cas - t;
       p.korist = true;
+      if (stav === 'vzdal' || stav === 'mrtvy') p.zbranPustena = true;
     }
     if (G.kapitanPreč) { const k = kapitan(); k.stav = 'preč'; k.hp = 0; }
     if (u.poplach) { PEVNOST.poplach = true; G.poplachT = POPLACH.upokojenie - 15; }
@@ -777,10 +1123,17 @@ export function konzolaPiratov() {
     pripravene, noc, poplach: () => { poplach(); return 'poplach'; }, upokoj: () => { upokoj(); return 'pokoj'; },
     oslobod: (vsetkych = true, hned = true) => { namornici.forEach((n, i) => (vsetkych || i < 2) && oslobod(i, hned)); return stavNpc(); },
     kluc: () => (G.kluc = true), ukradni: ukradniLod,
+    taktika: () => ludia.filter(p => p.stav === 'boj').map(p => ({ id: p.id, rola: p.rola, ciel: p.cielN ? p.cielN.meno : 'hrac', hp: Math.round(p.hp), zbran: p.zbran, vidi: p.vidi, kryt: !!p.kryt })),
+    vzdaj: i => { const p = ludia[i]; if (!p?.c || p.kap) return 'nie'; vzdajSa(p); return p.stav; },
+    utec: i => { const p = ludia[i]; if (!p?.c || p.kap) return 'nie'; utec(p); return p.stav; },
+    zrani: (i, dmg = 20) => { const p = ludia[i]; if (!p?.c) return 'nie'; zasiahniPirata(p, 0, 1, dmg, { ticho: false }, true); return { stav: p.stav, hp: Math.round(p.hp) }; },
+    zivot: () => ludia.filter(p => p.zv).map(p => ({ id: p.id, stav: p.stav, miesto: p.zv.m?.typ ?? null, t: Math.round(p.zv.t), nesie: p.zv.nesie, x: +p.x.toFixed(1), z: +p.z.toFixed(1) })),
+    miesta: () => miesta().map(m => ({ typ: m.typ, x: +m.x.toFixed(1), y: +m.y.toFixed(1), z: +m.z.toFixed(1), obsad: m.obsad?.id ?? null })),
+    scena: () => ({ ...SC, markery: undefined, pasik: undefined, body: bodyLode(), posadka: pripraveni(PEVNOST.lod.x, PEVNOST.lod.z, 45), odplavba: G.odplavba, rozpyl: G.rozpyl, dokonci: () => { SC.lana = [true, true]; SC.kotva = true; } }),
     obnov: () => { upokoj(); ludia.forEach(p => { if (!p.kap || !G.kapitanPreč) ozivPirata(p); }); obnovDela(); return 'obnovené'; },
     stav: { ...stavy }, modelov: ludia.filter(p => p.c).length, kluc_mam: G.kluc, lodUkradnuta: G.lodUkradnuta, signal: PEVNOST.signal.stav,
     alarm: PEVNOST.poplach, kapitanPrec: G.kapitanPreč, namornici: stavNpc(), dela: ulozDela(), clny: clny.map(c => ({ x: Math.round(c.x), z: Math.round(c.z), hp: c.hp, hon: c.hon, model: !!c.g })),
     zoznam: () => ludia.map(p => ({ id: p.id, stav: p.stav, uloha: uloha(p).co, hp: Math.round(p.hp), meter: +p.meter.toFixed(2), x: +p.x.toFixed(1), y: +p.poz.y.toFixed(1), z: +p.z.toFixed(1), hd: +p.hd.toFixed(2), vidi: p.vidi, model: !!p.c, zona: p.zona, kap: p.kap })),
-    ludia,
+    ludia, nam: namornici,
   };
 }
