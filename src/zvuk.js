@@ -22,6 +22,12 @@ export function initZvuk() {
   vietor = ctx.createGain(); vietor.gain.value = 0;
   vietorF = filter('bandpass', 600, 0.6);
   smycka().connect(vietorF).connect(vietor).connect(bAmbient);
+  // plachta: napnute platno hvizda (vyssi pasmovy sum), vyvetrana plachta pleska (nizsi sum, rychlo sa vlni)
+  plachtaG = ctx.createGain(); plachtaG.gain.value = 0; plachtaF = filter('bandpass', 1400, 1.2);
+  smycka().connect(plachtaF).connect(plachtaG).connect(bAmbient);
+  plesk = ctx.createGain(); plesk.gain.value = 0; const pl = ctx.createGain(); pl.gain.value = 0.5;
+  const plO = ctx.createOscillator(), plOg = ctx.createGain(); plO.frequency.value = 9; plOg.gain.value = 0.5; plO.connect(plOg).connect(pl.gain); plO.start();
+  smycka().connect(filter('bandpass', 380, 0.8)).connect(pl).connect(plesk).connect(bAmbient);
   // dazd: siroky sum (siks) + nizsi sum (bubnovanie)
   dazdG = ctx.createGain(); dazdG.gain.value = 0;
   smycka().connect(filter('highpass', 1800)).connect(filter('lowpass', 9000)).connect(dazdG);
@@ -38,7 +44,7 @@ export function initZvuk() {
     o.start(); l.start();
   }
 }
-let dazdG = null, nocG = null, ohenG = null;
+let dazdG = null, nocG = null, ohenG = null, plachtaG = null, plachtaF = null, plesk = null;
 
 // ticho pred hororom: 0 = bezne prostredie, 1 = cvrcky, vlny a vietor takmer nepocut a vesela hudba nehra.
 // Dazd, ohen, hromy a efekty sa netlmia.
@@ -141,6 +147,15 @@ export function hrom(blizkost = 0.5) {
 function smycka() { const s = ctx.createBufferSource(); s.buffer = sum; s.loop = true; s.start(0, Math.random() * 1.9); return s; }
 function filter(typ, f, q = 1) { const b = ctx.createBiquadFilter(); b.type = typ; b.frequency.value = f; b.Q.value = q; return b; }
 
+// plachta (kanoe.js kazdy snimok): napnutie 0..1 = dobre nastavena, vyvetrava 0..1 = plachta pleska
+export function plachtaHlas(napnutie = 0, vyvetrava = 0) {
+  if (!ctx || !plachtaG) return;
+  const n = ctx.currentTime;
+  plachtaG.gain.setTargetAtTime(0.05 * napnutie, n, 0.25);
+  plachtaF.frequency.setTargetAtTime(900 + 1100 * napnutie, n, 0.3);
+  plesk.gain.setTargetAtTime(0.11 * vyvetrava, n, 0.12);
+}
+
 export function aktualizujZvuk(t, { silaVetra = 0.5, rychlost = 0, pobrezie = 0, podVodou = false }) {
   if (!ctx) return;
   const n = ctx.currentTime;
@@ -205,6 +220,7 @@ function delaZbernica() {
 }
 
 export const zvuky = {
+  plachtaHlas,
   // vystrel z dela; h = hlasitost, d = vzdialenost od kamery (daleky vystrel nema ostre prasknutie)
   delo: (h = 1, d = 0) => {
     const z = delaZbernica(); if (!z) return;

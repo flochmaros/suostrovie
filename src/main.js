@@ -7,10 +7,10 @@ import { initHarpunu, pripojLano, aktualizujHarpunu, harpunaTaha, napovedaHarpun
 import { initStrely, vstupStrely, aktualizujStrely, mieriSa, napovedaStrelby, najdiLeziace, zoberLeziace, ulozStrely, nacitajStrely, stavStrely, vystrelProjektil } from './strely.js';
 import { initVstup, klavesy, mys, stlacene, stlac, spotrebuj, koniecSnimku } from './vstup.js';
 import { initSvet, aktualizujSvet, vyskaTerenu, ostrovPri, startovaciaPozicia, najblizsiPredmet, zober, zobrate, uzlyPri, BIOM_MENO, pasmo, PASMA, MENOVANE_OSTROVY } from './svet.js';
-import { vytvorOcean, vyskaVody, priliv, uNoc, stopaLode } from './ocean.js';
+import { vytvorOcean, vyskaVody, priliv, uNoc, stopaLode, uVlnySila } from './ocean.js';
 import { initHororovaZona, aktualizujOdliv, aktualizujHororovuZonu, naznakTicha, hororovaZona, stavZony } from './horor_zona.js';
 import { vytvorHraca } from './hrac.js';
-import { vytvorKanoe, vietor, aktualizujVietor, DRUHY, maxPasmo, kolizieLodi, odtlacOdLode, naLokalne, zLokalnych, maxTrup, priPotopeni } from './kanoe.js';
+import { vytvorKanoe, vietor, DRUHY, maxPasmo, kolizieLodi, odtlacOdLode, naLokalne, zLokalnych, maxTrup, priPotopeni } from './kanoe.js';
 import { vytvorKameru } from './kamera.js';
 import { initDelo, aktualizuj as aktualizujDela, stavDiel } from './delo.js';
 import { initDeloLod, aktualizujDeloLod, nastavTlak, pridajSkusobnyTerc, zrusSkusobneTerce, pocetTercov, vypalSalvu, mierenie } from './delo_lod.js';
@@ -30,7 +30,8 @@ import { aktualizujHmlu, pouziUtrzok, ulozHmlu, nacitajHmlu } from './hmla.js';
 import { aktualizujPreziti, zjedz, zran, oziv, ulozPreziti, nacitajPreziti, vykresliPreziti, udalosti as udalostiPreziti, rychlostNasobok, stav as stavPreziti } from './preziti.js';
 import { initMore, aktualizujMore, najdiMorskyZber, udalosti as moreUdalosti, vypustNaklad } from './more.js';
 import { initUtesy, aktualizujUtesy } from './utesy.js';
-import { initPocasie, aktualizujPocasie, casText, ulozPocasie, nacitajPocasie, MLHA, POD_VODOU, pasmoVietor, nastavPocasie, nastavFazu, menoFazy, fazaMesiaca, tmaNoci, sekundDoHodiny } from './pocasie.js';
+import { aktualizujVietorHud } from './vietor_hud.js';
+import { initPocasie, aktualizujPocasie, casText, ulozPocasie, nacitajPocasie, MLHA, POD_VODOU, nastavPocasie, spustiFront, zrusFront, stavBurky, silaBurky, zonaBurky, nastavVietor, nastavFazu, menoFazy, fazaMesiaca, tmaNoci, sekundDoHodiny } from './pocasie.js';
 import { initNastavenia } from './nastavenia.js';
 import { initPauza, jePauza, otacajKameru, vratKameru, pocitaj, ulozStaty, nacitajStaty } from './pauza.js';
 import { initBledi, aktualizujBledych, stavBledych, stavRezie, hluk, bledi as zoznamBledych, nastavenia as bledyNast, bledySem, vykukniSem } from './bledi.js';
@@ -384,7 +385,7 @@ udalostiPreziti.priZobudeni = () => {
 };
 initHororovaZona(scena, oznam);
 initDev({ platno, hrac, get kanoe() { return kanoe; }, pirati: co => devPirati(co), spawnLod, spawnTerce, zrusTerce: zrusSkusobneTerce, skusPiratsku, kam, jeVKanoe: () => vKanoe, jeNaPalube: () => naPalube, vystup, oznam, posunCas: s => { cas += s; }, skokNaHodinu: h => { cas += sekundDoHodiny(cas, h); },
-  mesiac: i => { nastavFazu(i, cas); return menoFazy(); }, pocasie: nastavPocasie, start: start.hrac, uloz, kluc: KLUC });
+  mesiac: i => { nastavFazu(i, cas); return menoFazy(); }, pocasie: nastavPocasie, front: () => spustiFront({ x: kanoe.poz?.x ?? hrac.poz.x, z: kanoe.poz?.y ?? hrac.poz.z }), start: start.hrac, uloz, kluc: KLUC });
 const menu = initNastavenia(g, $('start'), { kluc: KLUC, uloz, menu: () => { uloz(); removeEventListener('beforeunload', uloz); location.reload(); } });
 $('start').addEventListener('click', initZvuk);      // zvuk smie zacat az po kliknuti
 initPauza({ platno, uloz, info: () => ({ den: Math.floor((9 + cas / 60) / 24) + 1, ostrovy: objavene.size, spolu: majaky.length,
@@ -456,6 +457,7 @@ function hlaskaPasma(dt, p) {
   if ((pasmoNapis -= dt) < 0) $('pasmo').style.opacity = 0;
 }
 function hud(dt, p) {
+  aktualizujVietorHud(dt, { lod: kanoe, vLodi: vKanoe || naPalube });
   hlaskaPasma(dt, p);
   const o = ostrovPri(p.x, p.z, 1.3);
   if (o && o !== poslednyOstrov) {
@@ -522,8 +524,6 @@ function aktualizuj(dt) {
   if (bojStav.hitstop > 0) { bojStav.hitstop -= dt; dt *= 0.08; }     // hitstop: kratke spomalenie pri zasahu
   cas += dt;
   { const s = vKanoe ? kanoe.model.position : hrac.poz; aktualizujOdliv(s.x, s.z, hodinaHry()); }   // Ticha zatoka: nocny odliv
-  aktualizujVietor(cas);
-  if (poc) vietor.sila = Math.min(1.2, 0.3 + 0.7 * poc.vietorSila + pasmoVietor);
   const letim = aktualizujDev(dt, g);
   if (!vKanoe && !naPalube) kanoe = lodBlizko(1e9) || kanoe;                    // na brehu je aktivna najblizsia lod
   const lx = vKanoe || naPalube ? kanoe.poz.x : hrac.poz.x, lz = vKanoe || naPalube ? kanoe.poz.y : hrac.poz.z;
@@ -795,6 +795,24 @@ window.hra = {
   nepriatelia: zoznamNepriatelov, spawn: druh => spawnPriHracovi(druh, hrac.poz),
   ludia: klip => skuskaLudi(scena, hrac.poz, vyskaTerenu, kam.yaw, klip),
   get vKanoe() { return vKanoe; },
+  // pocasie: hra.pocasie() stav; ('front', {smer, vzdialenost, sila, rychlost}) burkovy front; ('burka') burka vsade; ('jasno'|'oblacno'|'dazd'); ('zrus'); (cislo 0-3)
+  pocasie(co, o) {
+    const l = vKanoe || naPalube ? kanoe.poz : { x: hrac.poz.x, y: hrac.poz.z };
+    if (co === 'front') spustiFront({ x: l.x, z: l.y, ...o });
+    else if (co === 'burka') nastavPocasie(3);
+    else if (co === 'zrus') { zrusFront(); nastavPocasie(0); }
+    else if (['jasno', 'oblacno', 'dazd'].includes(co)) nastavPocasie(['jasno', 'oblacno', 'dazd'].indexOf(co));
+    else if (typeof co === 'number') nastavPocasie(co);
+    return { ...stavBurky(), burkaTu: +silaBurky(l.x, l.y).toFixed(2), zona: +zonaBurky(l.x, l.y).toFixed(2), vietor: { ...vietor }, vlny: +uVlnySila.value.toFixed(2) };
+  },
+  // vietor: hra.vietor() stav + plachta lode; hra.vietor({ smer, sila }) vynuti (smer = kam fuka, PI/2 = pasat z vychodu); hra.vietor(null) obnovi
+  vietor(o) {
+    if (o !== undefined) nastavVietor(o);
+    const k = kanoe;
+    return { smer: +vietor.smer.toFixed(2), odkial: Math.round(((vietor.smer * 180 / Math.PI + 180) % 360 + 360) % 360), sila: +vietor.sila.toFixed(2), naraz: +vietor.naraz.toFixed(2),
+      lod: { druh: k.druh, plachtaM: +k.plachtaM.toFixed(2), ideal: +k.plachtaIdeal.toFixed(2), ucinnost: +k.ucinnost.toFixed(2), tah: +k.plachtaTah.toFixed(2), vyvetrava: +k.vyvetrava.toFixed(2),
+        roll: +k.roll.toFixed(3), naklonCiel: +k.naklonCiel.toFixed(3), voda: +k.voda.toFixed(3), rychlost: +k.rychlost().toFixed(2), smer: +k.smer.toFixed(2) } };
+  },
   sim(sekundy, drz = [], stlac1 = []) {
     drz.forEach(k => klavesy.add(k));
     stlac1.forEach(stlac);
