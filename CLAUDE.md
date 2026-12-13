@@ -16,8 +16,7 @@ Vlastná 3D hra v prehliadači (PC): **open world tropické súostrovie** – ne
 - **Testovanie v hre – úsporne:**
   - Logiku over textom: `javascript_tool` (`hra.sim(...)`, `hra.dielna()`, stav objektov), `read_console_messages` na chyby. Žiadny screenshot na overenie čísel, UI textu či chýb.
   - Na načítanie **nečakaj screenshotmi** – čakaj v JS: `await new Promise(r=>{const t=setInterval(()=>{if(window.hra&&!document.getElementById('nacitanie')?.textContent){clearInterval(t);r()}},500)})`.
-  - Screenshot len pri **vizuálnej** zmene (model, shader, UI vzhľad), vždy `scale: 0.4`, výrez cez `zoom` namiesto celej obrazovky.
-  - **Najviac 3 screenshoty na úlohu.** Viac len keď niečo vizuálne opravuješ – a po oprave 1 kontrolný, nie sériu.
+  - **Screenshoty bez limitu (13. 12. 2026):** pri vizuálnej práci (budovy, terén, modely, vegetácia, UI) rob screenshotov, koľko treba, a pozeraj sa, kým to naozaj vyzerá dobre – bez pozretia vznikajú zlé výsledky (levitujúce budovy). Na šetrenie stačí `scale` 0.4–0.6 a `zoom` na detail.
   - Ak úlohu robí podriadená session, ona testuje; hlavná session už screenshoty neopakuje.
 - Jedna väčšia funkcia = jedna session.
 
