@@ -29,6 +29,7 @@ export const dev = {
   bezOpotrebenia: false,
   nekonecnyDych: false,
   nekonecneGule: false,  // delove gule zadarmo (delo_lod.js)
+  prudy: false,          // ciary morskych prudov nad vodou (prudy.js)
 };
 
 let ctx, panel, info, snimky = 0, casFps = 0, fps = 0;
@@ -126,6 +127,7 @@ const html = () => `
   <div class="skup"><b>Úroveň kanoe</b><button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button data-k="4">4</button></div>
   <div class="skup"><b>Nová loď</b><button data-lod="kanoe">Kanoe</button><button data-lod="pretekove">Pretekárske</button><button data-lod="barza">Barža</button><button data-lod="katamaran">Katamarán</button><button data-lod="piratska">Pirátska loď</button></div>
   <div class="skup"><b>Delá</b><button data-a="piratBurka">☠ Pirát v búrke (pásmo 4) + terče</button><button data-a="terce">Terče sem</button><button data-a="bezTercov">Zruš terče</button><button data-a="gule">+50 gúľ</button><label><input type="checkbox" data-p="nekonecneGule"> Nekonečné gule</label></div>
+  <div class="skup"><b>Prúdy</b><label><input type="checkbox" data-p="prudy"> Ukáž čiary prúdov</label><small>(konzola: hra.prudy().zoznam(), .na(x,z), .odkry(), .teleport(id))</small></div>
   <div class="skup"><b>Vylepšenia</b><button data-vyl="1">Max</button><button data-vyl="0">0</button></div>
 </div>
 <div class="obsah" data-t="svet" hidden>
