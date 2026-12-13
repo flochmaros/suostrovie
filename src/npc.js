@@ -12,6 +12,7 @@ import { PREDMETY } from './obsah/predmety.js';
 import { zvuky } from './zvuk.js';
 import { NAMORNICI, NAMORNIK, PACENIE, VETY } from './obsah/pirati.js';
 import { chodK, otoc } from './pirati_zmysly.js';
+import { zoberZoStojana } from './osada_veci.js';
 
 let S = null;                                       // { scena, kamera, oznam, hrac, zamkni, opravLod() }
 export const vyber = a => a[Math.floor(Math.random() * a.length)];
@@ -102,6 +103,7 @@ export function initNpc(sluzby) {
 export const namornici = NAMORNICI.map((d, i) => ({
   i, meno: d.meno, def: d, stav: 'klietka', c: null, poz: { x: 0, y: 0, z: 0 }, hd: 0, nav: null, t: 0, hovor: 3 + i * 4,
   hp: NAMORNIK.hp, maxHp: NAMORNIK.hp, zbran: null, cd: 0, akcia: null, vonku: false, stoji: 0,
+  kluce: { has: z => z === 'zbrojnica' || z === 'cely' || z === 'kapitan' },     // oslobodení vedia, kde visia kľúče; bránu citadely otvárajú pákou
 }));
 let pasik = null, pacenie = 0, pacena = -1, hlukPacenia = 0, cas = 0;
 
@@ -130,8 +132,9 @@ export function oslobod(i, hned = false) {
   dispatchEvent(new CustomEvent('lov', { detail: { typ: 'pevnost', id: 'oslobod' } }));   // uloha v Denniku
   return true;
 }
+// zbrane: strelná zo stojana v zbrojnici (len ak tam ešte nejaká je), inak šabľa zo steny
 function vyzbroj(n, ticho = false) {
-  n.zbran = NAMORNIK.zbrane[n.i % NAMORNIK.zbrane.length];
+  n.zbran = zoberZoStojana(n.poz.x, n.poz.z, 10) ?? 'sabla';
   n.c?.drz(n.zbran);
   n.stav = 'nasleduje'; n.nav = null; n.hp = Math.max(n.hp, n.maxHp * 0.7);
   if (!ticho) { povedz(n, vyber(VETY.namorniciZbroj)); zvuky.cink(); }
@@ -210,8 +213,8 @@ function bojujN(n, p, dt, o) {
   const smer = Math.atan2(p.x - n.poz.x, p.z - n.poz.z);
   if (n.akcia) { n.hd = otoc(n.hd, smer, 8 * dt); return; }
   if (n.hovor <= 0 && Math.random() < 0.02) { n.hovor = 10; povedz(n, vyber(VETY.namorniciBoj), 2.2, true); }
-  if (n.zbran === 'pistol') {
-    const Z = NAMORNIK.pistol;
+  if (n.zbran === 'pistol' || n.zbran === 'musketa') {
+    const Z = NAMORNIK[n.zbran];
     if (d < 4) { chodN(n, { x: n.poz.x - Math.sin(smer) * 6, y: n.poz.y, z: n.poz.z - Math.cos(smer) * 6 }, NAMORNIK.beh * 0.8, dt, o); bezi(n, 3.5); return; }
     if (d > Z.dosah || !vidno({ x: n.poz.x, y: n.poz.y + 1.4, z: n.poz.z }, { x: p.x, y: p.poz.y + 1.2, z: p.z })) { chodN(n, p.poz, NAMORNIK.beh, dt, o); bezi(n, NAMORNIK.beh); return; }
     n.hd = otoc(n.hd, smer, 8 * dt); c.hraj('strehu');
@@ -231,7 +234,7 @@ function akciaN(n, dt, o) {
     if (a.typ === 'sek') { if (!p.mrtvy && d < NAMORNIK.sabla.dosah + 0.5) S.zasahPirata(p, dx / d, dz / d, NAMORNIK.sabla.dmg, n); }
     else {
       zvuky.delo?.(0.2, 0.5); o.hluk(n.poz.x, n.poz.z, 18, 'vystrel');
-      if (!p.mrtvy && Math.random() < 0.7 - d * 0.02) S.zasahPirata(p, dx / d, dz / d, NAMORNIK.pistol.dmg, n);
+      if (!p.mrtvy && Math.random() < 0.7 - d * 0.02) S.zasahPirata(p, dx / d, dz / d, NAMORNIK[n.zbran]?.dmg ?? NAMORNIK.pistol.dmg, n);
     }
   }
   if (a.t <= 0) n.akcia = null;
@@ -355,7 +358,7 @@ export function nacitajNpc(u) {
     if (!n || stav === 'klietka') return;
     PEVNOST.klietky[i].otvor();
     n.stav = stav === 'posadka' || stav === 'raneny' ? stav : 'nasleduje';
-    n.zbran = NAMORNIK.zbrane[i % NAMORNIK.zbrane.length];
+    n.zbran = n.zbran ?? NAMORNIK.zbrane[i % NAMORNIK.zbrane.length];
     if (n.stav === 'raneny') n.hp = 0;
     Object.assign(n.poz, pozPriZbrojnici(i));
   });
