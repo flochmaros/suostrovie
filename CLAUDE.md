@@ -113,3 +113,4 @@ Vlastná 3D hra v prehliadači (PC): **open world tropické súostrovie** – ne
 ## Pracovný štýl (spätná väzba 19. 11. 2026)
 - Nezastavuj po malých úlohách – rob väčšie celky poriadne a sám ich vyskúšaj v hre (podľa pravidiel testovania v „Šetrenie tokenov“), kým to nevyzerá dobre.
 - Cieľ: imerzívne, trochu realistické, „satisfying“ (voda, kanoe, pocit z ovládania).
+- **Zlučovanie automaticky (13. 12. 2026):** keď sub-session dokončí svoju vetvu, hub ju **sám a bez pýtania** zlúči do `main` (`git merge --no-ff`, v `.md` ponechaj obe strany konfliktu, v kóde ich skombinuj), otestuje (načítanie, konzola bez chýb), zapíše do denníka, commitne a **pushne**. Používateľovi len povie, čo sa zlúčilo. Nepýtať sa „zlúčiť?“.
