@@ -18,7 +18,7 @@ import { vytvorCastice } from './castice.js';
 import { najdiCiel, poskod, aktualizujUzly, najdiZber, stavRastlin, nacitajStavRastlin } from './vegetacia.js';
 import { poskodenie, opotrebuj } from './nastroje.js';
 import { menoOstrova, jePomenovany, pomenujOstrov, dialogOtvoreny, ulozZnacky, nacitajZnacky } from './znacky.js';
-import { initMajaky, aktualizujMajak, ulozMajaky, nacitajMajaky, majaky, zavriSpravu } from './majak.js';
+import { initMajaky, aktualizujMajak, ulozMajaky, nacitajMajaky, majaky, zavriSpravu, jeZapaleny } from './majak.js';
 import { initKraken, aktualizujKraken, stavKraken } from './kraken_suboj.js';
 import { initNepriatelia, aktualizujNepriatelov, udalosti as nepUdalosti, zoznamNepriatelov, spawnPriHracovi } from './nepriatelia.js';
 import { nastavLodenicu } from './obsah/vylepsenia.js';
@@ -30,11 +30,12 @@ import { aktualizujHmlu, pouziUtrzok, ulozHmlu, nacitajHmlu } from './hmla.js';
 import { aktualizujPreziti, zjedz, zran, oziv, ulozPreziti, nacitajPreziti, vykresliPreziti, udalosti as udalostiPreziti, rychlostNasobok, stav as stavPreziti } from './preziti.js';
 import { initMore, aktualizujMore, najdiMorskyZber, udalosti as moreUdalosti, vypustNaklad } from './more.js';
 import { initUtesy, aktualizujUtesy } from './utesy.js';
+import { initPrudy, aktualizujPrudy, konzolaPrudov } from './prudy.js';
 import { initPocasie, aktualizujPocasie, casText, ulozPocasie, nacitajPocasie, MLHA, POD_VODOU, pasmoVietor, nastavPocasie, nastavFazu, menoFazy, fazaMesiaca, tmaNoci, sekundDoHodiny } from './pocasie.js';
 import { initNastavenia } from './nastavenia.js';
 import { initPauza, jePauza, otacajKameru, vratKameru, pocitaj, ulozStaty, nacitajStaty } from './pauza.js';
 import { initBledi, aktualizujBledych, stavBledych, stavRezie, hluk, bledi as zoznamBledych, nastavenia as bledyNast, bledySem, vykukniSem } from './bledi.js';
-import { dev, initDev, aktualizujDev } from './dev.js';
+import { dev, initDev, aktualizujDev, teleport as teleportDev } from './dev.js';
 import { jeBujny } from './vegetacia.js';
 import { initZvuk, aktualizujZvuk, zvuky } from './zvuk.js';
 import { initOhen, polozOhen, najblizsiOhen, aktualizujOhne, ulozOhne, nacitajOhne } from './ohen.js';
@@ -90,6 +91,7 @@ udalosti.priSplachu = (x, y, z, s) => {
 };
 initMore(scena);
 initUtesy(scena);
+initPrudy(scena);                                     // morske prudy (prudy.js)
 priPotopeni(vypustNaklad);                           // potopena lod: naklad vyplava v sudoch (more.js)
 moreUdalosti.priSplachu = udalosti.priSplachu;
 moreUdalosti.priZraneni = (dmg, pricina) => zran(dmg, pricina);
@@ -517,6 +519,7 @@ function zoberVsetko(vynos) {
 }
 
 // ---------- hlavna slucka ----------
+let prudKrakenT = 0, prudKrakenVyhra = false;
 function aktualizuj(dt) {
   aktualizujBoj(dt);
   if (bojStav.hitstop > 0) { bojStav.hitstop -= dt; dt *= 0.08; }     // hitstop: kratke spomalenie pri zasahu
@@ -527,6 +530,8 @@ function aktualizuj(dt) {
   const letim = aktualizujDev(dt, g);
   if (!vKanoe && !naPalube) kanoe = lodBlizko(1e9) || kanoe;                    // na brehu je aktivna najblizsia lod
   const lx = vKanoe || naPalube ? kanoe.poz.x : hrac.poz.x, lz = vKanoe || naPalube ? kanoe.poz.y : hrac.poz.z;
+  if (--prudKrakenT <= 0) { prudKrakenT = 60; prudKrakenVyhra = stavKraken().vyhra; }
+  aktualizujPrudy(dt, cas, { hrac, lode, naLodi: vKanoe || naPalube, poz: { x: lx, z: lz }, burka: poc?.burka, svetlo: poc?.svetlo ?? 1, maj4: jeZapaleny(4), krakenVyhra: prudKrakenVyhra });   // unasanie lodi a plavca, vzhlad prudov
   for (const l of lode) l.posadka = (vKanoe || naPalube) && l === kanoe;          // len posadka moze vylievat vodu (V)
   for (const l of lode) if (!(vKanoe && l === kanoe) && Math.hypot(l.poz.x - lx, l.poz.y - lz) < 250) l.aktualizuj(dt, cas, false);
   kolizieLodi(lode);
@@ -789,6 +794,7 @@ function devPirati(co) {
 }
 window.hra = {
   pirati: () => konzolaPiratov(),
+  prudy: () => konzolaPrudov((x, z) => teleportDev(x, z)),
   g, hrac, kamera, objavene, oznam, get kanoe() { return kanoe; }, lode, kam, scena, zobrate, sloty, stavPreziti,
   hodina: hodinaHry, bledi: () => stavBledych(), rezia: stavRezie, hluk, bledyZoz: zoznamBledych, bledyAI: v => (bledyNast.ai = v ?? !bledyNast.ai), bledySem: () => bledySem(hrac)?.id, vykuk: () => vykukniSem(hrac)?.id ?? 'nie je strom',
   pevnost: () => PEVNOST, kraken: stavKraken, polozene: zoznamPolozenych, strely: stavStrely, vystrel: vystrelProjektil, harpuna: stavHarpuny,

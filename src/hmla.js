@@ -4,6 +4,7 @@
 // Svet je nekonecny, ale ukladaju sa len chunky, kde si uz bol.
 import { vyskaTerenu, ostrovPri, ostrovVBunke, MENOVANE_OSTROVY, BUNKA } from './svet.js';
 import { pridajZnacku } from './znacky.js';
+import { ulozPrudy, nacitajPrudy } from './prudy.js';
 
 export const HB = 16;                 // velkost bunky hmly (m)
 const CN = 32;                        // buniek na stranu chunku
@@ -100,7 +101,7 @@ const pocetBitov = b => b.reduce((s, v) => { for (; v; v &= v - 1) s++; return s
 export function ulozHmlu() {
   const c = {};
   for (const [k, v] of chunky) c[k] = v.n === CN * CN ? '1' : naB64(v.b);
-  return { c, n: [...navstivene] };
+  return { c, n: [...navstivene], p: ulozPrudy() };
 }
 
 // u = cele ulozenie slotu (alebo null pri novej hre)
@@ -112,6 +113,7 @@ export function nacitajHmlu(u) {
     if (b.length === BAJTY) chunky.set(k, { b, n: pocetBitov(b) });
   }
   for (const k of u.hmla.n || []) navstivene.add(k);
+  nacitajPrudy(u.hmla.p);                                // useky morskych prudov, ktorymi si preplaval
   verzia++;
 }
 

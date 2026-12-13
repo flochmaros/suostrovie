@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { znacky, TYPY, navi, ciel, kresliZnacku, menoOstrova, jePomenovany, pomenujOstrov, upravZnacku, dialogOtvoreny } from './znacky.js';
 import { HB, poleHmly, nieceOdkryte, jeOdkryte, jeNavstiveny, verzia } from './hmla.js';
 import { dev, teleport } from './dev.js';
+import { kresliPrudyNaMape } from './prudy.js';
 import { ik } from './ikony.js';
 
 const RES = 96;                 // pixelov na dlazdicu (5.4 m na pixel)
@@ -491,6 +492,7 @@ function kresliMapu(hra) {
 
   kresliHmlu(c, w, h, pohlad.x, pohlad.z, m, pamatVelka);
   kresliPasma(c, w, h, X, Z, true, m);
+  kresliPrudyNaMape(c, X, Z, m, w, h, !hmlaVidno());          // sipky morskych prudov (prudy.js)
   // mriezka po bunkach
   c.strokeStyle = 'rgba(70,45,20,.16)'; c.lineWidth = 1;
   c.beginPath();
