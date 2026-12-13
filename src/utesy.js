@@ -12,6 +12,7 @@ import { OSTROVY } from './ostrovy/index.js';
 import { vyskaTerenu, ostrovVBunke, pasmo, polomerRetaze, POCET_RETAZI, MENOVANE_OSTROVY, SEED, BUNKA } from './svet.js';
 import { stopaLode } from './ocean.js';
 import { rng, distUsecka } from './ostrovy/pomoc.js';
+import { generujPolia, initSkalyMore, aktualizujSkalyMore } from './skaly_more.js';
 
 const stred = id => OSTROVY.find(o => o.id === id);
 const HRANA = 24;                      // velkost bunky mriezky na rychle hladanie (m)
@@ -92,6 +93,15 @@ export function zoznamUtesov() {
       mriezka.get(k).push(u);
     }
   }
+  // viditelne skalne polia (skaly_more.js): maju vlastny model, ale rovnaku koliziu
+  for (const u of generujPolia()) {
+    skaly.push(u);
+    const k = kluc(Math.floor(u.x / HRANA), Math.floor(u.z / HRANA));
+    if (!mriezka.has(k)) mriezka.set(k, []);
+    mriezka.get(k).push(u);
+  }
+  // kazdy siesty podvodny utes vycnieva nad vodu (varovanie, ze pod hladinou su dalsie)
+  skaly.forEach((u, i) => { if (u.pas !== 'pole' && u.vrch < 0.5 && (Math.imul(i, 2654435761) >>> 0) % 6 === 0) u.vrch = 0.4 + ((i * 37) % 10) / 10; });
   return skaly;
 }
 
@@ -142,7 +152,7 @@ export function initUtesy(scena) {
   const mat = new THREE.MeshStandardMaterial({ color: 0x4b4d56, roughness: 0.85, flatShading: true });
   const geo = geoSkaly(), o = new THREE.Object3D();
   const skupiny = Array.from({ length: SEKTORY }, () => []);
-  for (const u of zoznamUtesov()) skupiny[Math.floor((Math.atan2(u.z - BUNKA / 2, u.x - BUNKA / 2) + Math.PI) / (2 * Math.PI) * SEKTORY) % SEKTORY].push(u);
+  for (const u of zoznamUtesov().filter(u => u.pas !== 'pole')) skupiny[Math.floor((Math.atan2(u.z - BUNKA / 2, u.x - BUNKA / 2) + Math.PI) / (2 * Math.PI) * SEKTORY) % SEKTORY].push(u);
   for (const zoz of skupiny) {
     if (!zoz.length) continue;
     const im = new THREE.InstancedMesh(geo, mat, zoz.length);
@@ -156,11 +166,13 @@ export function initUtesy(scena) {
     sektory.push(im);
     scena.add(im);
   }
+  initSkalyMore(scena, zoznamUtesov().filter(u => u.pas !== 'pole'));
 }
 
 // pena: skaly v okoli hraca raz za cas "vypustia" flak peny do textury brazdy (pohybuje sa s vlnami)
-let casPeny = 0;
+let casPeny = 0, casUtes = 0;
 export function aktualizujUtesy(dt, x, z) {
+  casUtes += dt; aktualizujSkalyMore(dt, casUtes, x, z);
   casPeny -= dt;
   if (casPeny > 0) return;
   casPeny = 0.45;
