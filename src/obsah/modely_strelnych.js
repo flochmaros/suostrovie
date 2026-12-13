@@ -251,9 +251,10 @@ function zivaPrachova(druh) {
   const mus = druh === 'musketa', g = new THREE.Group();
   const telo = new THREE.Mesh(dokonci(...(mus ? musketaDiely() : pistolDiely())), MAT);
   telo.castShadow = true; g.add(telo);
-  const koh = new THREE.Mesh(kohutik(KOV), MAT), kx = mus ? 0.028 : 0, kz = mus ? 0.12 : 0.03;
+  // dokonci() dopocita normaly (tvar() ich maze) - bez nich shader vyrata NaN a bloom spravi cierne stvorce
+  const koh = new THREE.Mesh(dokonci(kohutik(KOV)), MAT), kx = mus ? 0.028 : 0, kz = mus ? 0.12 : 0.03;
   koh.position.set(kx, 0.06, kz); g.add(koh);
-  const prut = mus ? new THREE.Mesh(prutik(), MAT) : null;
+  const prut = mus ? new THREE.Mesh(dokonci(prutik()), MAT) : null;
   if (prut) g.add(prut);
   const stred = new THREE.Vector3(0, mus ? -0.07 : -0.03, mus ? 0.3 : 0.1);   // kde drzi prava ruka (zapastie / rukovat)
   // k = postup nabijania 0..1, druh = 'nabite' ked je zbran pripravena na vystrel
