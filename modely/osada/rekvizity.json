@@ -1,0 +1,498 @@
+{
+"sud_rum": {
+"tri": 956,
+"rozmer": [
+0.69,
+0.91,
+0.69
+]
+},
+"sud_voda": {
+"tri": 892,
+"rozmer": [
+0.7,
+0.92,
+0.68
+]
+},
+"sud_prach": {
+"tri": 856,
+"rozmer": [
+0.74,
+0.91,
+0.73
+]
+},
+"sud_rozbity": {
+"tri": 576,
+"rozmer": [
+2.12,
+0.54,
+1.99
+]
+},
+"sudy_stoh": {
+"tri": 2248,
+"rozmer": [
+1.44,
+1.25,
+0.9
+]
+},
+"debna": {
+"tri": 924,
+"rozmer": [
+0.72,
+0.54,
+0.54
+]
+},
+"debna_otvorena": {
+"tri": 1290,
+"rozmer": [
+0.72,
+0.93,
+0.75
+]
+},
+"truhlica": {
+"tri": 1600,
+"rozmer": [
+0.94,
+0.6,
+0.62
+]
+},
+"truhlica_zamknuta": {
+"tri": 2280,
+"rozmer": [
+0.99,
+0.64,
+0.69
+]
+},
+"truhlica_kapitan": {
+"tri": 2256,
+"rozmer": [
+1.21,
+0.75,
+0.72
+]
+},
+"susiak_ryby": {
+"tri": 1720,
+"rozmer": [
+2.6,
+1.73,
+0.71
+]
+},
+"susiak_prazdny": {
+"tri": 188,
+"rozmer": [
+2.6,
+1.73,
+0.71
+]
+},
+"susiak_maso": {
+"tri": 736,
+"rozmer": [
+2.2,
+1.73,
+0.71
+]
+},
+"udiaren": {
+"tri": 3678,
+"rozmer": [
+2.19,
+2.93,
+1.8
+]
+},
+"siet_zavesena": {
+"tri": 1238,
+"rozmer": [
+2.68,
+2.3,
+0.1
+]
+},
+"siet_kopa": {
+"tri": 892,
+"rozmer": [
+1.04,
+0.41,
+0.84
+]
+},
+"lano_kotuc": {
+"tri": 808,
+"rozmer": [
+1.22,
+0.34,
+0.73
+]
+},
+"lampas": {
+"tri": 232,
+"rozmer": [
+0.15,
+0.33,
+0.15
+]
+},
+"fakla": {
+"tri": 210,
+"rozmer": [
+0.25,
+1.98,
+0.23
+]
+},
+"vedro": {
+"tri": 460,
+"rozmer": [
+0.35,
+0.28,
+0.34
+]
+},
+"hrniec": {
+"tri": 424,
+"rozmer": [
+0.48,
+0.29,
+0.4
+]
+},
+"kotlik_trojnozka": {
+"tri": 436,
+"rozmer": [
+1.42,
+1.51,
+1.33
+]
+},
+"flase": {
+"tri": 528,
+"rozmer": [
+0.29,
+0.29,
+0.25
+]
+},
+"krigel": {
+"tri": 180,
+"rozmer": [
+0.14,
+0.12,
+0.1
+]
+},
+"pohare_stol": {
+"tri": 460,
+"rozmer": [
+0.43,
+0.27,
+0.44
+]
+},
+"kocky_karty": {
+"tri": 520,
+"rozmer": [
+0.6,
+0.03,
+0.18
+]
+},
+"mapa_stol": {
+"tri": 854,
+"rozmer": [
+1.17,
+0.08,
+0.75
+]
+},
+"listy_stol": {
+"tri": 916,
+"rozmer": [
+0.62,
+0.16,
+0.35
+]
+},
+"postel": {
+"tri": 580,
+"rozmer": [
+0.99,
+0.58,
+1.97
+]
+},
+"postel_modra": {
+"tri": 580,
+"rozmer": [
+0.99,
+0.58,
+1.97
+]
+},
+"postel_siva": {
+"tri": 580,
+"rozmer": [
+0.99,
+0.58,
+1.97
+]
+},
+"palanda": {
+"tri": 1020,
+"rozmer": [
+1.09,
+1.9,
+2.02
+]
+},
+"hojdacia_siet": {
+"tri": 464,
+"rozmer": [
+2.6,
+1.8,
+0.84
+]
+},
+"stol": {
+"tri": 484,
+"rozmer": [
+1.6,
+0.77,
+0.84
+]
+},
+"stol_dlhy": {
+"tri": 484,
+"rozmer": [
+2.6,
+0.77,
+0.89
+]
+},
+"stol_maly": {
+"tri": 240,
+"rozmer": [
+0.78,
+0.76,
+0.8
+]
+},
+"lavica": {
+"tri": 164,
+"rozmer": [
+1.7,
+0.46,
+0.3
+]
+},
+"stolicka": {
+"tri": 396,
+"rozmer": [
+0.42,
+1.12,
+0.4
+]
+},
+"taburet": {
+"tri": 164,
+"rozmer": [
+0.4,
+0.44,
+0.39
+]
+},
+"vycap": {
+"tri": 1052,
+"rozmer": [
+3.32,
+1.08,
+0.86
+]
+},
+"regal": {
+"tri": 1716,
+"rozmer": [
+1.8,
+2.0,
+0.4
+]
+},
+"regal_flase": {
+"tri": 4576,
+"rozmer": [
+1.8,
+2.0,
+0.4
+]
+},
+"stojan_zbrane": {
+"tri": 536,
+"rozmer": [
+1.7,
+1.4,
+0.5
+]
+},
+"zbran_pistol": {
+"tri": 188,
+"rozmer": [
+0.04,
+0.11,
+0.39
+]
+},
+"zbran_musketa": {
+"tri": 392,
+"rozmer": [
+0.05,
+0.12,
+1.69
+]
+},
+"zbran_sabla": {
+"tri": 196,
+"rozmer": [
+0.1,
+0.15,
+1.03
+]
+},
+"delove_gule": {
+"tri": 1324,
+"rozmer": [
+0.95,
+0.71,
+0.96
+]
+},
+"kotva": {
+"tri": 508,
+"rozmer": [
+1.17,
+1.87,
+0.16
+]
+},
+"kormidlo": {
+"tri": 864,
+"rozmer": [
+1.3,
+1.8,
+0.24
+]
+},
+"plachta_pristresok": {
+"tri": 512,
+"rozmer": [
+5.51,
+2.9,
+4.53
+]
+},
+"tesarsky_stol": {
+"tri": 1248,
+"rozmer": [
+2.02,
+1.07,
+0.82
+]
+},
+"smolny_kotol": {
+"tri": 958,
+"rozmer": [
+1.37,
+1.51,
+1.33
+]
+},
+"mech": {
+"tri": 652,
+"rozmer": [
+0.8,
+1.36,
+1.87
+]
+},
+"kovadlo": {
+"tri": 352,
+"rozmer": [
+0.65,
+0.87,
+1.2
+]
+},
+"kovac_naradie": {
+"tri": 372,
+"rozmer": [
+1.4,
+1.15,
+0.13
+]
+},
+"koryto": {
+"tri": 176,
+"rozmer": [
+1.3,
+0.44,
+0.62
+]
+},
+"klin_kluce": {
+"tri": 416,
+"rozmer": [
+0.5,
+0.6,
+0.12
+]
+},
+"kos_ovocie": {
+"tri": 824,
+"rozmer": [
+0.6,
+0.37,
+0.59
+]
+},
+"rebrik": {
+"tri": 200,
+"rozmer": [
+0.56,
+3.0,
+0.06
+]
+},
+"debny_stoh": {
+"tri": 792,
+"rozmer": [
+1.48,
+1.0,
+0.71
+]
+},
+"vrece": {
+"tri": 688,
+"rozmer": [
+0.96,
+0.76,
+0.65
+]
+},
+"kopa_dosiek": {
+"tri": 1100,
+"rozmer": [
+1.27,
+0.45,
+2.18
+]
+}
+}

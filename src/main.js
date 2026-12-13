@@ -48,6 +48,7 @@ import { initPolozene, vyhod as polozVec, najdiPolozene, zdvihni as zdvihniPoloz
 import { sloty, pocet, pridaj, pridajSlot, vyhod as vyhodZBatohu, odober, nacitaj, vyber, prepniBatoh, jeOtvoreny, rezimOkna, vykresli as vykresliInventar, initInventar, vybranyPredmet, vybranyIndex, otvorVyrobu } from './inventar.js';
 import { nacitajRecepty, ulozRecepty, nastavStanice } from './recepty_odomknute.js';
 import { initDielnu, aktualizujDielnu, prvaRuda, ulozDielnu, nacitajDielnu, opravZnacku, stavDielne, kujeSa, kameraKovania, ladenieKovania } from './dielna.js';
+import { initOsadaVeci, postavVeci, aktualizujOsadaVeci, udriOsadaVec, ulozOsadaVeci, nacitajOsadaVeci, stavOsadaVeci } from './osada_veci.js';
 import { initZbrojnicu, aktualizujZbrojnicu, ulozZbrojnicu, nacitajZbrojnicu, stavZbrojnice, priStoleZbrojara, podStrechouZbrojnice } from './dielna_zbrojnica.js';
 import { PREDMETY } from './obsah/predmety.js';
 import { UI } from './ikony.js';
@@ -122,6 +123,8 @@ initPevnost(scena, { oznam: t => oznam(t), hrac });   // piratska pevnost, Straz
 initPirati(scena, { kamera, kam, hrac, lode: { find: f => lode.findLast(f) }, oznam: t => oznam(t), zamkni: () => zamkni(), kanoe: () => kanoe,   // pirati, namornici, delá a clny (pirati.js)
   novaLod: (d, x, z) => novaLod(d, x, z), nastupNaLod: l => { kanoe = l; nastup(); } });
 initZbrojnicu(scena, { oznam: t => oznam(t), kam, hrac });   // zbrojnica a sklad predkov na 2. terase dielne
+initOsadaVeci(scena, { oznam: t => oznam(t), hrac, kam, spi: (d, noc) => spi(d, noc) });   // rekvizity a zariadenie osady Cierny zub (O3)
+if (PEVNOST.budovy?.length) postavVeci(scena, PEVNOST.budovy);   // budovy dodava O1 (pevnost_plan.js)
 hrac.poz.set(start.hrac.x, vyskaTerenu(start.hrac.x, start.hrac.z), start.hrac.z);
 
 // ---------- stav + ukladanie ----------
@@ -164,6 +167,7 @@ try {
     nacitajDielnu(u.dielna, u.lavovaPec, u.recepty);   // stare ulozenie: mala lavova pec sa prevedie na dielnu
     opravZnacku();
     nacitajZbrojnicu(u.zbrojnica);
+    nacitajOsadaVeci(u.osadaVeci);
     nacitajPoklad(u.zatoka);
     nacitajPevnost(u.pevnost);
     nacitajPirati(u.pirati);
@@ -185,7 +189,7 @@ function uloz() {
   try {
     localStorage.setItem(KLUC, JSON.stringify({ hrac: hrac.poz.toArray(),
       lode: lode.map(l => ({ d: l.druh, x: +l.poz.x.toFixed(1), z: +l.poz.y.toFixed(1), s: +l.smer.toFixed(3), u: l.uroven, v: l.vyl, sk: l.sklad, tr: Math.round(l.trup), vo: +l.voda.toFixed(2) })), aktivna: lode.indexOf(kanoe), lodenice: ulozLodenice(),
-      ts: Date.now(), dielna: ulozDielnu(), zbrojnica: ulozZbrojnicu(), vKanoe, naPalube, objavene: [...objavene], zobrate: [...zobrate], inventar: sloty, cas, rastliny: stavRastlin(), preziti: ulozPreziti(), pocasie: ulozPocasie(), ohne: ulozOhne(), varenie: ulozVarenie(), fakle: ulozFakle(), stavby: ulozStavby(), ulohy: ulozUlohy(), majaky: ulozMajaky(), znacky: ulozZnacky(), hmla: ulozHmlu(), postel, staty: ulozStaty(), recepty: ulozRecepty(), zatoka: ulozPoklad(), pevnost: ulozPevnost(), pirati: ulozPirati(), strely: ulozStrely(), polozene: ulozPolozene() }));
+      ts: Date.now(), dielna: ulozDielnu(), zbrojnica: ulozZbrojnicu(), osadaVeci: ulozOsadaVeci(), vKanoe, naPalube, objavene: [...objavene], zobrate: [...zobrate], inventar: sloty, cas, rastliny: stavRastlin(), preziti: ulozPreziti(), pocasie: ulozPocasie(), ohne: ulozOhne(), varenie: ulozVarenie(), fakle: ulozFakle(), stavby: ulozStavby(), ulohy: ulozUlohy(), majaky: ulozMajaky(), znacky: ulozZnacky(), hmla: ulozHmlu(), postel, staty: ulozStaty(), recepty: ulozRecepty(), zatoka: ulozPoklad(), pevnost: ulozPevnost(), pirati: ulozPirati(), strely: ulozStrely(), polozene: ulozPolozene() }));
     return true;
   } catch (e) { return false; /* ukladanie nedostupne */ }
 }
@@ -261,6 +265,7 @@ hrac.priUdere = info => {
     if (vynos) { zvuky.pad(); zoberVsetko(vynos); }
     return;
   }
+  if (!info.dalsi && udriOsadaVec(hrac.poz, fx, fz)) { kam.zatras(0.02); return; }   // sud v osade (osada_veci.js)
   const nast0 = vybranyPredmet();                  // najprv nepriatel (kuzel pred hracom, vid boj.js)
   if (zasahni(hrac, info, nast0, dev.silaUderu)) {
     if (!info.dalsi && nast0?.nastroj && !dev.bezOpotrebenia && opotrebuj(vybranyIndex())) oznam(`${nast0.ikona} ${nast0.meno} sa zlomil(a)!`);
@@ -685,6 +690,7 @@ function aktualizuj(dt) {
   { const pv = aktualizujPevnost(dt, cas, { stred: vKanoe || naPalube ? kanoe.model.position : hrac.poz, pesi: !vKanoe && !naPalube && zivy && !jeOtvoreny() }); if (pv && !tStavba) napoveda = pv; }
   { const rn = aktualizujRuiny(vKanoe || naPalube ? kanoe.model.position : hrac.poz, !vKanoe && !naPalube && zivy && !jeOtvoreny()); if (rn && !tStavba) napoveda = rn; }
   { const dn = aktualizujDielnu(dt, cas, { hrac: hrac.poz, pesi: !vKanoe && !naPalube && zivy && !jeOtvoreny() }); if (dn && !tStavba) napoveda = dn; }
+  { const ov = aktualizujOsadaVeci(dt, cas, { hrac: hrac.poz, pesi: !vKanoe && !naPalube && zivy && !jeOtvoreny(), tma: 1 - Math.min(1, poc?.svetlo ?? 1), hodina: hodinaHry() }); if (ov && !tStavba) napoveda = ov; }
   { const zb = aktualizujZbrojnicu(dt, cas, { hrac: hrac.poz, pesi: !vKanoe && !naPalube && zivy && !jeOtvoreny() }); if (zb && !tStavba) napoveda = zb; }
   if (pir && !tStavba) napoveda = pir;
   // dela: mierenie a salvy pri kormidle, potom let gul (aj cudzich)
@@ -793,7 +799,7 @@ function devPirati(co) {
   oznam('Piráti: ' + co);
 }
 window.hra = {
-  pirati: () => konzolaPiratov(),
+  pirati: () => konzolaPiratov(), osadaVeci: stavOsadaVeci,
   prudy: () => konzolaPrudov((x, z) => teleportDev(x, z)),
   g, hrac, kamera, objavene, oznam, get kanoe() { return kanoe; }, lode, kam, scena, zobrate, sloty, stavPreziti,
   hodina: hodinaHry, bledi: () => stavBledych(), rezia: stavRezie, hluk, bledyZoz: zoznamBledych, bledyAI: v => (bledyNast.ai = v ?? !bledyNast.ai), bledySem: () => bledySem(hrac)?.id, vykuk: () => vykukniSem(hrac)?.id ?? 'nie je strom',

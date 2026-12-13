@@ -222,6 +222,17 @@ function ukazSpravu(i) {
   spravaOkno.style.display = 'block'; spravaCas = 9 + textSpravy(i).length * 0.06;
 }
 
+// list z osady (stol, stena): prida ho do Dennika (zalozka Listy) a ukaze; vrati true, ak je novy
+export function precitajSpravu(id) {
+  const i = SPRAVY.findIndex(s => s.id === id);
+  if (i < 0) return false;
+  const novy = !precitane.has(i);
+  precitane.add(i);
+  ukazSpravu(i);
+  if (novy) zvuky.zober();
+  return novy;
+}
+
 // ---------- stav ----------
 function zapal(m, ticho = false) {
   m.lit = true; m.oprava.visible = true; m.ruina.children.forEach(k => { if (k.position.y > 9) k.visible = false; }); m.lesenie.visible = false;

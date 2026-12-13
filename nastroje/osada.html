@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<title>Náhľad budov osady Čierny zub</title>
+<style>
+  body { margin: 0; overflow: hidden; background: #9fc4cf; font: 13px system-ui, sans-serif; }
+  #panel { position: fixed; top: 8px; left: 8px; right: 8px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  button { padding: 4px 9px; border: 1px solid #35606a; border-radius: 6px; background: #eef6f5; cursor: pointer; }
+  button.aktivny { background: #35606a; color: #fff; }
+  #info { position: fixed; bottom: 8px; left: 8px; color: #123; background: #ffffffaa; padding: 4px 8px; border-radius: 6px; white-space: pre; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="panel"></div>
+<div id="info">Načítavam…</div>
+<script type="module">
+// Náhľad budov osady (modely/osada/budovy.glb + budovy.json) bez hry.
+// ?id=bateria  ?lod  ?rez  (rez = bez strechy, vidno dnu)  ?otvor (dvere otvorené)
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+
+const q = new URLSearchParams(location.search);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+document.body.appendChild(renderer.domElement);
+const scena = new THREE.Scene();
+scena.background = new THREE.Color(0x9fc4cf);
+const kamera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.1, 500);
+scena.add(new THREE.HemisphereLight(0xcfe8ff, 0x8a7350, 1.2));
+const slnko = new THREE.DirectionalLight(0xfff0d8, 2.6);
+slnko.position.set(20, 40, 25); slnko.castShadow = true;
+Object.assign(slnko.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, far: 150 });
+slnko.shadow.mapSize.set(4096, 4096); slnko.shadow.normalBias = 0.03;
+scena.add(slnko);
+const zem = new THREE.Mesh(new THREE.CircleGeometry(150, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x8e8a62 }));
+zem.position.y = -0.02; zem.receiveShadow = true; scena.add(zem);
+const postava = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 1.19, 4, 8), new THREE.MeshStandardMaterial({ color: 0xd23c3c }));
+postava.position.set(0, 0.875, 0);
+scena.add(postava);
+
+const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/');
+const gltf = await new GLTFLoader().setDRACOLoader(draco).loadAsync('../modely/osada/budovy.glb');
+const dat = await (await fetch('../modely/osada/budovy.json')).json();
+const korene = {};
+gltf.scene.children.forEach(o => { korene[o.name] = o; o.visible = false; scena.add(o); });
+gltf.scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.material.side = THREE.FrontSide; } });
+const ids = Object.keys(dat.budovy);
+const ovl = new OrbitControls(kamera, renderer.domElement);
+let akt = null, lod = q.has('lod'), rez = q.has('rez'), otvorene = q.has('otvor');
+const panel = document.getElementById('panel'), info = document.getElementById('info');
+const tlac = {};
+function prepinac(text, f) { const b = document.createElement('button'); b.textContent = text; b.onclick = () => f(b); panel.appendChild(b); return b; }
+function ukaz(id) {
+  akt = id;
+  for (const k in korene) korene[k].visible = false;
+  const o = korene[lod ? id + '_lod1' : id] || korene[id];
+  o.visible = true;
+  if (!lod) korene[id].visible = true;
+  const d = dat.budovy[id];
+  const r = d.rozmer; const V = Math.max(r[0], r[1]) * 1.3 + 6;
+  kamera.position.set(V * 0.7, V * 0.55 + 2, V * 0.9); ovl.target.set(0, r[2] / 2, 0); ovl.update();
+  for (const k in tlac) tlac[k].classList.toggle('aktivny', k === id);
+  dvere(otvorene);
+  info.textContent = `${id}  ${lod ? '(LOD1)' : ''}\nrozmer ${r.join(' × ')} m, trojuholníky ${d.trojuholniky}\ndvere ${d.dvere.length}, schody ${d.schody.length}, kolízie ${d.kolizie.length}`;
+  if (rez) ukazRez();
+}
+function dvere(otv) {
+  otvorene = otv;
+  const d = dat.budovy[akt]; if (!d || lod) return;
+  for (const dv of d.dvere) {
+    const o = gltf.scene.getObjectByName(dv.id) || scena.getObjectByName(dv.id); if (!o) continue;
+    o.rotation.y = dv.zaklad_y + (otv ? dv.smer * dv.uhol : 0);
+  }
+}
+function ukazRez() { /* skryje všetky vodorovné plochy nad 'rez' výškou cez clipping plane */
+  renderer.localClippingEnabled = true;
+  const pl = new THREE.Plane(new THREE.Vector3(0, -1, 0), +rez);
+  scena.traverse(o => { if (o.isMesh && o.material) { o.material.clippingPlanes = [pl]; o.material.clipShadows = true; } });
+}
+for (const id of ids) tlac[id] = prepinac(id, () => ukaz(id));
+prepinac('LOD', () => { lod = !lod; ukaz(akt); });
+prepinac('dvere otv/zat', () => dvere(!otvorene));
+prepinac('rez 3 m', () => { rez = rez ? false : 3; renderer.localClippingEnabled = !!rez; scena.traverse(o => { if (o.isMesh) o.material.clippingPlanes = rez ? [new THREE.Plane(new THREE.Vector3(0, -1, 0), rez)] : []; }); });
+ukaz(q.get('id') || ids[0]);
+window.nahlad = { scena, kamera, ovl, korene, dat, ukaz, dvere, gltf, postava, THREE };
+renderer.setAnimationLoop(() => { ovl.update(); renderer.render(scena, kamera); });
+addEventListener('resize', () => { kamera.aspect = innerWidth / innerHeight; kamera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+</script>
+</body>
+</html>
