@@ -24,7 +24,7 @@ function zona(id, ostrov, x, z, a = 0) {
   // kolizny kvader; vrati zaznam (da sa vypnut: zaznam.vyp = true)
   Z.k = (u0, u1, v0, v1, y0, top, navyse) => { const k = { u0, u1, v0, v1, y0, a: top, b: top, bud: Z.tag, ...navyse }; Z.K.push(k); return k; };
   // kresleny prvok
-  Z.d = (m, u, v, y, ry = 0, sx = 1, sy = sx, sz = sx, farba = 0xffffff, rx = 0, rz = 0) => Z.D.push([m, u, v, y, ry, sx, sy, sz, farba, rx, rz]);
+  Z.d = (m, u, v, y, ry = 0, sx = 1, sy = sx, sz = sx, farba = 0xffffff, rx = 0, rz = 0) => Z.D.push([m, u, v, y, ry, sx, sy, sz, farba, rx, rz, Z.tag]);
   // kvader z jedneho prvku podla rozmerov
   Z.box = (m, u0, u1, v0, v1, y0, y1, farba) => Z.d(m, (u0 + u1) / 2, (v0 + v1) / 2, (y0 + y1) / 2, 0, u1 - u0, y1 - y0, v1 - v0, farba);
 

@@ -7,7 +7,9 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import './kanoe.js';                                    // musi byt pred lod_piratska.js (importuju sa navzajom)
 import { ZONY, AI, LOD, MOLO, SIDLO, F, TY, OY, CHODBA, STROP_OD, STROP_Y, KONIEC, DVERE, PAKA, naChodbe, sirkaJaskyne, naOstrov, doZony } from './ostrovy/pevnost_plan.js';
-import { BUDOVY } from './ostrovy/osada_teren.js';
+import { BUDOVY, padY } from './ostrovy/osada_teren.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { OSTROVY } from './ostrovy/index.js';
 import { zluc, dielec } from './pevnost_model.js';
 import { postavPirata, PIRAT } from './lod_piratska.js';
@@ -223,6 +225,7 @@ export const PEVNOST = {
     otvor() { stav.klietky[i] = true; najdiDvere('vazenie_cela' + (i + 1))?.otvor(); },
   })),
   kapitan: { ...bod(pevnost, AI.kapitan[0], AI.kapitan[1], AI.kapitan[2]), smer: smerZ(pevnost, AI.kapitan[3], AI.kapitan[4]) },
+  budovy_zona: BUDOVY.map(b => ({ id: b.id, x: b.x, y: padY(b.id), z: b.z, rot: b.rot })),
   budovy: BUDOVY.map(b => ({ id: b.id, ...bod(pevnost, b.x, b.z, b.y), rot: b.rot })),
   signal: {
     ...MIESTA.signal,
@@ -318,11 +321,31 @@ function zlucPodlaMaterialu(skupina) {
   }
 }
 
+// Modely budov z Blenderu (modely/osada/budovy.glb, popis v budovy.json). Dvere/poklopy/branu/zeriav kreslime sami (osada_dvere.js), preto ich z modelu vyhodime.
+// POZOR: dvere v modeli O2 nesedia presne s kolizami z osada_stavby.js - preto je to zatial len volitelne (?osadaGlb).
+async function nacitajBudovyGlb(g) {
+  try {
+    const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/');
+    const gl = await new GLTFLoader().setDRACOLoader(draco).loadAsync(new URL('../modely/osada/budovy.glb', import.meta.url).href);
+    const pohybliveMeno = /_dvere_|_mreza_|_poklop|_brana|_bremeno|_rameno/;
+    for (const b of PEVNOST.budovy_zona) {
+      const src = gl.scene.getObjectByName(b.id) || (b.id === 'citadela' ? gl.scene.getObjectByName('citadela_hradby') : null);
+      if (!src || b.id === 'molo' || b.id === 'zeriav') continue;
+      const kopia = src.clone(true), vyhod = [];
+      kopia.traverse(o => { if (pohybliveMeno.test(o.name) || /_lod1$/.test(o.name)) vyhod.push(o); });
+      vyhod.forEach(o => o.parent?.remove(o));
+      kopia.position.set(b.x, b.y, b.z); kopia.rotation.y = b.rot; g.add(kopia);
+    }
+  } catch (e) { console.warn('Osada: budovy.glb sa nenacitalo, ostavaju sive boxy', e.message); }
+}
+
 function postav(z) {
   const g = new THREE.Group();
   g.position.set(z.X, 0, z.Z); g.rotation.y = z.a;
   const pridaj = (m, u, v, y, ry = 0) => { m.position.set(u, y, v); m.rotation.y = ry; g.add(m); return m; };
   let staticke = z.D;
+  const glbOsada = z === pevnost && new URLSearchParams(location.search).has('osadaGlb');   // volitelne: modely budov z Blenderu (O2) namiesto sivych boxov
+  if (glbOsada) { const mimo = new Set(BUDOVY.map(b => b.id).filter(i => !['molo', 'cesty'].includes(i))); staticke = z.D.filter(d => !mimo.has(d[11])); nacitajBudovyGlb(g); }
   if (z === veza) {                                      // signalny kos je zvlast (da sa zhodit)
     staticke = z.D.filter(d => d[0] !== 'kos');
     pohyb.kos = pridaj(dielec('kos'), 0.6, 0.6, 36);
