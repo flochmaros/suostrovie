@@ -156,6 +156,41 @@ Spätná väzba po hraní S4: AI je strnulá, súboj o pevnosť je „divný“ 
 | **P2-E Integrácia** | dorovnať AI na novú osadu (`PEVNOST.uzly/hrany`), stojany zbraní, prejsť celý priebeh útokom aj potichu | `pirati*.js`, `npc.js`, `obsah/pirati.js` | A + B + C ✅ zlúčené |
 | **P2-F Piráti na mori** (= M4) | hliadkové člny v pirátskych vodách a na Búrkovom prstenci: zbadajú, prenasledujú, hodia hák a pritiahnu loď (boj na palube); uhnúť, ujsť s vetrom/prúdom, prerezať lano. Falošné svetlá: v noci a v búrke ohne na skalných poliach lákajú loď na skaly, dajú sa zhasiť. Viď „More…“ (M4). Moduly M1–M3 (`prudNa`, skaly, vietor) **len číta** | `pirati_more.js`, nový `falosne_svetla.js` | P2-E, M1–M3 |
 
+### Čierny zub v2 – stará pevnosť v skrytej zátoke (schválené 13. 12. 2026)
+Osadu z P2-B (34 prázdnych chatrčí na pilótach) používateľ zamietol: „nedáva to logicky zmysel, nie je to pekné“. Nová osada sa navrhla logicky, podľa toho, ako by reálne fungovala.
+**Príbeh miesta:** kedysi tu bola **námorná stanica**, ktorá strážila prieliv. Keď majáky zhasli, opustili ju. Piráti ju obsadili a opravujú ju **drevom z vrakov**. Preto je dole kameň s drevenými záplatami a nadstavbami, hore stará citadela.
+**Rozloženie:** ostrov má **skrytú zátoku** s úzkym vjazdom na **západ** (smerom k Strážnej veži). Zátoku z mora nevidno, voda v nej je pokojná a hlboká. Osada leží okolo zátoky a stúpa na kopec na východe. Vzadu na severe je **pašerácka zátoka** (tajná chodba od Pašeráckej jaskyne). Sever = −z. Súradnice sú lokálne na ostrove (zóna `pevnost`, a = 0), približné, O1 ich doladí.
+**Zásady:** menej budov, ale **do každej sa dá vojsť**, každá má účel a zariadenie. Všetko je postavené z toho, čo tu bolo (kameň stanice) a čo more prinieslo (trupy, sťažne, plachty, laná). Prirodzené tlmené farby. „Trochu high-res“: zaoblené hrany, jednotlivé dosky a kamene, detaily (kovania, klince, laná). Rozpočet ~5–15 tis. trojuholníkov na budovu a 2 úrovne LOD. Opakované rekvizity sa kreslia cez instancing.
+
+| # | Budova | Kde (x, z) | Rozmer (m) | Účel a vnútro |
+|---|---|---|---|---|
+| 1 | **Batéria** | severný výbežok vjazdu (−150, −30) | plošina 18×10, parapet 1,2 m | 4 delá na vjazd, sklad gúľ, kryt pre obsluhu |
+| 2 | **Vežička pri vjazde** | južný výbežok (−160, 50) | 5×5, výška 10 | hliadka, rebrík, lampáš hore |
+| 3 | **Mólo + žeriav** | východný breh zátoky (40, 0) | kamenné nábrežie 40×8, 2 drevené móla 25×3; žeriav: stĺp 8 m, rameno 7 m, rumpál | kotvisko pirátskej lode (2 laná, kotva), vykladanie koristi; **žeriav sa otáča a bremeno sa dá pustiť** |
+| 4 | **Sklad koristi** | pri móle (70, −20) | kameň 16×10, výška 5, strecha z prevráteného trupu | vráta, regály, debny a sudy; **pivnica s poklopom** = koniec tajnej chodby |
+| 5 | **Vyťahovacia pláž + tesáreň** | južný breh (−50, 90) | prístrešok 12×8 | loď naklonená na boku, lešenie, drevo z vrakov, laná, smola |
+| 6 | **Námestie so studňou** | (110, 20) | 20×20 | studňa s rumpálom, z neho vedú cesty |
+| 7 | **Krčma** (stará colnica) | (130, 55) | kamenné prízemie 14×10 + drevené poschodie | výčap, stoly, kocky, sudy rumu, pivnica |
+| 8 | **Kováčstvo** | (95, 65) | 8×7, jedna strana otvorená | výheň, mech, kovadlina, komín; bokom od domov kvôli ohňu |
+| 9 | **Domy pirátov ×5** | terasy na svahu (140–200, −60…80) | kamenný základ 8×6 + drevená nadstavba, niektoré s podkrovím | postele / hojdacie siete, stôl, ohnisko, **truhlica** (niektoré zamknuté), stojan so zbraňami, listy a mapy; obyvateľ tu je a spí. Po krakenovi si jeden dom hráč vezme ako **vlastnú základňu** |
+| 10 | **Väzenie** (stará strážnica) | (160, −110) | 12×8 | 4 cely s mrežami, strážna miestnosť, kľúče na klinci |
+| 11 | **Kapitánovo sídlo** | citadela (250, −10) | kameň 14×10, 2 podlažia, balkón na zátoku | pracovňa s mapami, spálňa, truhlica, kľúč od ciel |
+| 12 | **Kasáreň + zbrojnica** | citadela (215, 30) | 16×8 | palandy; zbrojnica za mrežou: stojany s pištoľami, mušketami, šabľami, strelivo |
+| 13 | **Prachareň** | do svahu pri citadele (270, −90) | 6×5, hrubé múry | zamknuté železné dvere, sudy prachu, guľky |
+| 14 | **Pozorovateľňa** | vrchol (230, −170) | drevená veža 4×4, výška 12, na skale | zvon, signálny kôš k Strážnej veži |
+| 15 | **Pašerácka zátoka** | sever (80, −250) | malé mólo, kamenný oblúk tunela | tichý vstup, chodba do pivnice skladu |
+| – | **Citadela** | (240, 0) | hradby ~80×70, brána s pákou, 2 bašty | stará pevnosť stanice, opravovaná drevom |
+Cesty: mólo → námestie → serpentíny pomedzi domy → brána citadely; vedľajšie chodníky k batérii, k pozorovateľni a dozadu k pašeráckej zátoke. Kamenné schody na strmých miestach.
+
+**Interakcia:** dvere sa otvárajú a zatvárajú (E), zamknuté sa dajú páčiť (`PACENIE`) alebo otvoriť kľúčom; poklopy a pivnice; žeriav (otočiť, spustiť, pustiť bremeno na pirátov). Rekvizity: truhlica (korisť), posteľ (oddych), ohnisko (varenie), stojan (zbrane z P2-C), sudy (rozbiť → korisť / rum), sušiaky (sušené ryby a mäso), listy a mapy (Denník → Listy).
+**Život:** sudy, debny, truhlice, sušiaky na ryby a mäso, udiareň, siete, kotúče lán, lampáše, fakle, vedrá, hrnce, fľaše, kopy gúľ, kotvy a kormidlá z vrakov ako dekor, plachty ako prístrešky. Všetko tam, kde by to naozaj bolo (sušiaky pri mori a pri domoch, siete na móle, sudy pri sklade a v krčme).
+
+**Rozhranie (dohoda O1–O3):**
+- **O2 budovy (Blender):** `nastroje/blender/osada_budovy.py` → `modely/osada/budovy.glb`. Jeden objekt na budovu, meno = id: `bateria, vezicka, molo, zeriav, zeriav_rameno, sklad, tesaren, studna, krcma, kovacstvo, dom_1…dom_5, vazenie, sidlo, kasaren, prachar, pozorovatelna, citadela_hradby, citadela_brana, pasericka_molo` (+ `_lod1` = LOD). Počiatok = stred pôdorysu na úrovni podlahy, **+z = predná strana (hlavné dvere)**. Dvere, mreže, poklopy a brána sú **samostatné objekty** `<id>_dvere_<n>` / `<id>_poklop` s pivotom v pántoch. Farby vo vrcholoch. Rozmery podľa tabuľky. Do `budovy.json` zapíše otvory dverí a podlahy (výšky) v lokálnych súradniciach, aby O1 vedel spraviť kolízie.
+- **O3 rekvizity (Blender + JS):** `nastroje/blender/osada_rekvizity.py` → `modely/osada/rekvizity.glb` (objekty `rek_<meno>`). `src/obsah/osada_veci.js` = zariadenie každej budovy v **lokálnych súradniciach budovy** + rekvizity okolo budov (pred domom, na móle) + tabuľky koristi. `src/osada_veci.js` = načítanie, instancing, interakcie rekvizít.
+- **O1 osada (JS):** terén zátoky (`cierny_zub.js`), pôdorys a kolízie (`pevnost_plan.js` z `budovy.json`, sivé kvádre ako fallback), umiestnenie budov `PEVNOST.budovy = [{id, x, y, z, rot}]`, cesty, dvere/poklopy/žeriav (`src/osada_dvere.js`), dáta pre AI v rovnakom tvare ako dnes (`uzly/hrany/uzlyMena`, `miesta`, `zbrojnica`, `lod.lana/kotva`, `straze`, `hliadky`, `klietky`, `kapitan`, `pristav`) + `PEVNOST.domy = [{id, obyvatelia, postele}]`.
+- **Potom P2-E:** AI pirátov a námorníkov na novú osadu (život v domoch, dvere), celý priebeh potichu aj útokom.
+
 ## More: prúdy, skalné polia, vietor a počasie (návrh 13. 12. 2026)
 
 **Cieľ:** plavba je hra sama osebe. Pásmo 4 je búrlivé a ťažké na navigáciu, ale prežiteľné. Pásma 1–3 sú pokojnejšie a učia, ako more funguje. Prúdy vedú tam, kam hráč chodí po suroviny, a nebezpečenstvo leží hneď vedľa rýchlych ciest.
