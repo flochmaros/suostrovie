@@ -12,7 +12,7 @@ import { OSTROVY } from './ostrovy/index.js';
 import { vyskaTerenu, ostrovVBunke, pasmo, polomerRetaze, POCET_RETAZI, MENOVANE_OSTROVY, SEED, BUNKA } from './svet.js';
 import { stopaLode } from './ocean.js';
 import { rng, distUsecka } from './ostrovy/pomoc.js';
-import { generujPolia, initSkalyMore, aktualizujSkalyMore } from './skaly_more.js';
+import { generujPolia, initSkalyMore, aktualizujSkalyMore, vJadre } from './skaly_more.js';
 
 const stred = id => OSTROVY.find(o => o.id === id);
 const HRANA = 24;                      // velkost bunky mriezky na rychle hladanie (m)
@@ -85,7 +85,7 @@ export function zoznamUtesov() {
       const b = P.bod(r);
       if (!b) continue;
       const [x, z] = b, polomer = 2.6 + r() * 2.6, zub = r() < 0.2;
-      if (vyskaTerenu(x, z) > -2.5 || utesPriBode(x, z, polomer + 4)) continue;
+      if (vyskaTerenu(x, z) > -2.5 || utesPriBode(x, z, polomer + 4) || ((P.pas === 'kruh' || P.pas === 'ostrovcek') && vJadre(x, z, polomer))) continue;   // jadro prudu ostava volne (ako pri skalnych poliach); rucne pasy (zubate, pevnost) a pasce ostavaju
       const u = { x, z, r: polomer, vrch: zub ? 0.9 + r() * 2.4 : -0.6 + r() * 0.75, pas: P.pas, faza: r() };
       skaly.push(u); n++;
       const k = kluc(Math.floor(x / HRANA), Math.floor(z / HRANA));
@@ -149,7 +149,7 @@ function geoSkaly() {
 const SEKTORY = 32, DOHLAD = 1500;      // kruh je ~30 km: skaly su po sektoroch, kreslia sa len tie blizke
 const sektory = [];
 export function initUtesy(scena) {
-  const mat = new THREE.MeshStandardMaterial({ color: 0x4b4d56, roughness: 0.85, flatShading: true });
+  const mat = new THREE.MeshStandardMaterial({ color: 0x3a4452, roughness: 0.9, flatShading: true });
   const geo = geoSkaly(), o = new THREE.Object3D();
   const skupiny = Array.from({ length: SEKTORY }, () => []);
   for (const u of zoznamUtesov().filter(u => u.pas !== 'pole')) skupiny[Math.floor((Math.atan2(u.z - BUNKA / 2, u.x - BUNKA / 2) + Math.PI) / (2 * Math.PI) * SEKTORY) % SEKTORY].push(u);

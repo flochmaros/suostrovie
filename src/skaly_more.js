@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { pasmo, vzdialenostOdStartu, polomerRetaze, POCET_RETAZI, MENOVANE_OSTROVY, ostrovVBunke, vyskaTerenu, SEED, BUNKA } from './svet.js';
 import { VRSTVA_VODA } from './grafika.js';
 import { rng, distUsecka } from './ostrovy/pomoc.js';
+import { zoznamPrudov } from './prudy.js';
 
 const CELA = 240;
 // volna voda: nie na rucnych ostrovoch (+ pas 110 m: pristavy, mola), nie pri ostrovcekoch, dost hlboko
@@ -28,48 +29,34 @@ function volne(x, z, r) {
 const HUSTOTA = { 1: 0, 2: 0.006, 3: 0.07, 4: 0.5 };  // pravdepodobnost zhluku na bunku mriezky
 const BONUS = { retaz: 2.4, prstenec: 2.0, skratka: 5, cintorin: 4 };
 
-// ---------- pruhy (NAVRH.md): body trasy, polosirka jadra, ktore ostane volne (m) ----------
-const PRUDY = [
-  { m: 'Domovsky kolotoc', j: 60, b: [[700, -450], [1150, -100], [1450, 450], [1000, 1000], [400, 1350], [-250, 1050], [-700, 600], [-750, -150], [-200, -700], [700, -450]] },
-  { m: 'Zivicna stopa', j: 70, b: [[300, -700], [500, -1150]] },
-  { m: 'Zivicny navrat', j: 70, b: [[850, -1300], [1000, -600]] },
-  { m: 'Mangrovovy tah', j: 70, b: [[-700, 700], [-1150, 650]] },
-  { m: 'Mangrovovy navrat', j: 70, b: [[-1200, 350], [-750, 0]] },
-  { m: 'Zelezna cesta', j: 80, b: [[-1350, 200], [-600, -850], [500, -950], [1500, -800], [2400, -650], [2650, -600]] },
-  { m: 'Sirny navrat', j: 80, b: [[2750, 400], [2000, 700], [1500, 900], [1000, 1000], [300, 1450], [-400, 1300], [-1100, 1000], [-1350, 850]] },
-  { m: 'Teply prieliv', j: 70, b: [[3050, -250], [3080, 100]] },
-  { m: 'Tichy prud', j: 70, b: [[700, 1350], [1500, 1900], [2150, 2250]] },
-  { m: 'Zatocky navrat', j: 70, b: [[2550, 2100], [2900, 1200], [3050, 650]] },
-  { m: 'Brana burok', j: 90, b: [[3350, 380], [4150, 550]] },
-  { m: 'Dlha cesta domov', j: 80, b: [[4000, -1000], [3300, -1100], [2200, -1500], [1300, -1500], [900, -450]] },
-  { m: 'Perlova spojka', j: 70, b: [[4400, 250], [4350, -500], [4300, -850]] },
-  { m: 'Zubata skratka', j: 55, b: [[4750, 450], [4940, 0], [5200, -500]] },
-  { m: 'Paseracky kanal', j: 60, b: [[5300, -1480], [5300, -1050]] },
-  { m: 'Vrakovy tah', j: 70, b: [[5300, 1500], [4750, 1450]] },
-  { m: 'Severna brana', j: 90, b: [[560, -1950], [450, -3000], [200, -3600]] },
-  { m: 'Zapadny navrat', j: 80, b: [[-4100, 200], [-2800, 450], [-1900, 600]] },
-  { m: 'Juzny navrat', j: 80, b: [[420, 4300], [1200, 3300], [2200, 2700]] },
-];
-const VIR = { x: 5450, z: 800, r: 250 };               // Vir Kotla (volny, kraken ma svoje more)
-const PRSTENEC = { d: 4600, j: 75 };                  // Burkovy prstenec: nominalna vzdialenost od startu, polosirka jadra
-const PROTIPRUD = { d: 4100, j: 50 };
-const SKRATKA = PRUDY.find(p => p.m === 'Zubata skratka').b, VRAKOVY = PRUDY.find(p => p.m === 'Vrakovy tah').b;
-
-const doPrudu = (x, z, p) => Math.min(...p.b.slice(1).map((b, i) => distUsecka(x, z, ...p.b[i], ...b)));
-function vJadre(x, z, okraj = 0) {                    // x,z lezi v strede niektoreho prudu?
-  for (const p of PRUDY) if (doPrudu(x, z, p) < p.j + okraj) return true;
-  if (Math.hypot(x - VIR.x, z - VIR.z) < VIR.r + okraj) return true;
-  const d = vzdialenostOdStartu(x, z);
-  return Math.abs(d - PRSTENEC.d) < PRSTENEC.j + okraj || Math.abs(d - PROTIPRUD.d) < PROTIPRUD.j + okraj;
+// ---------- prudy: jeden zdroj dat = prudy.js (DEFS + obsah/prudy_data.js) ----------
+// jadro prudu (kde skaly nesmu byt) = 55 % polsirky prudu; vir Kotla = cely kruh
+const JADRO = 0.55, PRSTENEC_D = 4600;               // PRSTENEC_D: nominalna vzdialenost vonkajsieho okraja Burkoveho prstenca (len pre bonus hustoty)
+let jadra = null;
+const telaPrudov = {};
+const prudBody = id => telaPrudov[id] ??= zoznamPrudov().find(p => p.id === id)?.body ?? [];
+function jadraPrudov() {
+  return jadra ??= zoznamPrudov().map(p => {
+    const b = p.zavrety && p.body.length > 2 ? [...p.body, p.body[0]] : p.body;
+    return { b, j: p.hw * JADRO, kruh: p.kruh };
+  });
+}
+const doPrudu = (x, z, b) => Math.min(...b.slice(1).map((q, i) => distUsecka(x, z, ...b[i], ...q)));
+export function vJadre(x, z, okraj = 0) {                 // x,z lezi v strede niektoreho prudu? (pouziva aj utesy.js)
+  for (const p of jadraPrudov()) {
+    if (p.kruh) { if (Math.hypot(x - p.kruh[0], z - p.kruh[1]) < p.kruh[2] + okraj) return true; }
+    else if (p.b.length > 1 && doPrudu(x, z, p.b) < p.j + okraj) return true;
+  }
+  return false;
 }
 function bonusMiesta(x, z) {
   let b = 1;
   const a = Math.atan2(z - BUNKA / 2, x - BUNKA / 2), d = Math.hypot(x - BUNKA / 2, z - BUNKA / 2);
   for (let k = 0; k < POCET_RETAZI; k++) if (Math.abs(d - polomerRetaze(k, a)) < 130) b = Math.max(b, BONUS.retaz);
   const dn = vzdialenostOdStartu(x, z);
-  if (dn > PRSTENEC.d + PRSTENEC.j && dn < PRSTENEC.d + PRSTENEC.j + 130) b = Math.max(b, BONUS.prstenec);   // vonkajsi okraj prstenca
-  if (doPrudu(x, z, { b: SKRATKA }) < 260) b = Math.max(b, BONUS.skratka);
-  if (doPrudu(x, z, { b: VRAKOVY }) < 330 || Math.hypot(x - 4750, z - 1450) < 330) b = Math.max(b, BONUS.cintorin);
+  if (dn > PRSTENEC_D + 75 && dn < PRSTENEC_D + 75 + 130) b = Math.max(b, BONUS.prstenec);   // vonkajsi okraj prstenca
+  if (doPrudu(x, z, prudBody('zubata_skratka')) < 260) b = Math.max(b, BONUS.skratka);
+  if (doPrudu(x, z, prudBody('vrakovy_tah')) < 330 || Math.hypot(x - 4750, z - 1450) < 330) b = Math.max(b, BONUS.cintorin);
   return b;
 }
 
@@ -130,14 +117,14 @@ const GEO = {
 };
 // mokry tmavsi spodok: farba podla svetovej vysky (pri vode tmava, vyssie sivomodra, cim vyssie tym svetlejsia)
 function materialSkaly() {
-  const m = new THREE.MeshStandardMaterial({ color: 0x4a5461, roughness: 0.9, flatShading: true });
+  const m = new THREE.MeshStandardMaterial({ color: 0x364150, roughness: 0.92, flatShading: true });
   m.onBeforeCompile = sh => {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vWY;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n vec4 wp0 = modelMatrix * instanceMatrix * vec4(transformed, 1.0); vWY = wp0.y;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vWY;')
       .replace('#include <color_fragment>', `#include <color_fragment>
       float mokro = smoothstep(0.9, 2.6, vWY);
-      diffuseColor.rgb *= mix(vec3(0.34, 0.37, 0.42), vec3(1.0), mokro) * (0.86 + 0.22 * smoothstep(2.0, 9.0, vWY));`);
+      diffuseColor.rgb *= mix(vec3(0.20, 0.24, 0.30), vec3(0.92, 0.96, 1.0), mokro) * (0.78 + 0.16 * smoothstep(2.0, 9.0, vWY));`);
   };
   return m;
 }
@@ -149,9 +136,9 @@ function texturaPeny() {
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const d = Math.hypot(x - N / 2, y - N / 2) / (N / 2), uhol = Math.atan2(y - N / 2, x - N / 2);
     const okraj = 0.62 + 0.14 * Math.sin(uhol * 7 + 1) + 0.08 * Math.sin(uhol * 13 + 2);
-    const kruh = d < okraj ? Math.min(1, (okraj - d) * 5) : 0, vnutro = d < 0.3 ? 0.35 : 1;
+    const kruh = d < okraj ? Math.min(1, (okraj - d) * 4) : 0, vnutro = d < 0.3 ? 0.5 : 1;
     const smum = 0.55 + 0.45 * Math.sin(x * 0.55 + Math.sin(y * 0.4) * 2) * Math.sin(y * 0.5 + Math.sin(x * 0.3) * 2);
-    const a = kruh * vnutro * Math.min(1, smum + 0.35) * (0.8 + r() * 0.2), k = (y * N + x) * 4;
+    const a = kruh * vnutro * Math.min(1, smum + 0.5) * (0.88 + r() * 0.12), k = (y * N + x) * 4;
     id.data[k] = 245; id.data[k + 1] = 250; id.data[k + 2] = 252; id.data[k + 3] = Math.round(255 * a);
   }
   g.putImageData(id, 0, 0);
@@ -159,7 +146,7 @@ function texturaPeny() {
   return t;
 }
 
-const SEKTORY = 32, DOHLAD = { balvan: 1500, stlp: 2600, platna: 1100, pena: 1300 };
+const SEKTORY = 32, DOHLAD = { balvan: 1500, stlp: 2600, platna: 1100, pena: 2400 };
 const sektory = [];     // { im, druh, zhluky, kruh }
 const uT = { value: 0 };
 let zapnute = true, vsetky = [], polePocet = 0, scenaRef = null;
@@ -173,9 +160,9 @@ export function initSkalyMore(scena, utesy) {
   const sektor = u => Math.floor((Math.atan2(u.z - BUNKA / 2, u.x - BUNKA / 2) + Math.PI) / (2 * Math.PI) * SEKTORY) % SEKTORY;
   const skupiny = {};
   const daj = (druh, u) => ((skupiny[druh] ??= Array.from({ length: SEKTORY }, () => []))[sektor(u)]).push(u);
-  for (const u of vsetky) { daj(u.tvar, u); daj('pena', { x: u.x, z: u.z, s: u.r * (u.tvar === 'platna' ? 2.9 : 2.5) + u.vrch * 0.2, a: u.faza }); }
+  for (const u of vsetky) { daj(u.tvar, u); daj('pena', { x: u.x, z: u.z, s: u.r * (u.tvar === 'platna' ? 3.4 : 3.0) + u.vrch * 0.2, a: u.faza }); }
   // podvodne utesy: pena (aj tie, co su hlboko pod hladinou, aby ich bolo vidno z dialky)
-  for (const u of utesy) daj('pena', { x: u.x, z: u.z, s: u.r * (u.vrch > 0.5 ? 2.6 : 2.2), a: u.faza, utes: true });
+  for (const u of utesy) daj('pena', { x: u.x, z: u.z, s: u.r * (u.vrch > 0.5 ? 3.0 : 2.6), a: u.faza, utes: true });
   for (const druh of ['balvan', 'stlp', 'platna']) for (const zoz of skupiny[druh] ?? []) if (zoz.length) {
     const im = new THREE.InstancedMesh(geo[druh], mat, zoz.length);
     zoz.forEach((u, i) => {
@@ -188,21 +175,21 @@ export function initSkalyMore(scena, utesy) {
     im.computeBoundingSphere(); im.visible = false; sektory.push({ im, druh }); scena.add(im);
   }
   // pena
-  const penaMat = new THREE.MeshBasicMaterial({ map: texturaPeny(), transparent: true, depthWrite: false, opacity: 0.85, fog: true });
+  const penaMat = new THREE.MeshBasicMaterial({ map: texturaPeny(), transparent: true, depthWrite: false, opacity: 1.0, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   penaMat.onBeforeCompile = sh => {
     sh.uniforms.uT = uT;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT; varying float vPulz;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
       float fz = instanceMatrix[3].x * 0.37 + instanceMatrix[3].z * 0.23;
       float cyk = 0.5 + 0.5 * sin(uT * 1.5 + fz);
-      transformed.xy *= 0.9 + 0.22 * cyk; vPulz = 0.55 + 0.45 * cyk;`);
+      transformed.xy *= 0.92 + 0.3 * cyk; vPulz = 0.72 + 0.28 * cyk;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vPulz;')
       .replace('#include <opaque_fragment>', 'diffuseColor.a *= vPulz;\n#include <opaque_fragment>');
   };
   const penaGeo = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
   for (const zoz of skupiny.pena ?? []) if (zoz.length) {
     const im = new THREE.InstancedMesh(penaGeo, penaMat, zoz.length);
-    zoz.forEach((u, i) => { o.position.set(u.x, 0.55, u.z); o.rotation.set(0, u.a * 6.28, 0); o.scale.set(u.s, 1, u.s); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
+    zoz.forEach((u, i) => { o.position.set(u.x, 1.15, u.z); o.rotation.set(0, u.a * 6.28, 0); o.scale.set(u.s, 1, u.s); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
     im.computeBoundingSphere(); im.visible = false; im.renderOrder = 3; im.layers.set(VRSTVA_VODA);   // len v hlavnom prechode (nie v textúre dna pre vodu)
     sektory.push({ im, druh: 'pena' }); scena.add(im);
   }

@@ -139,7 +139,7 @@ export function prudNa(x, z, out) {
 }
 PODM.burkaNas = 1; PODM.virNas = 1;
 
-export const zoznamPrudov = () => { postav(); return prudy.map(p => ({ id: p.id, meno: p.meno, v: p.v, hw: p.hw, p4: p.p4, body: p.body.map(b => [b.x, b.z]) })).concat([{ id: VIR.id, meno: VIR.meno, v: VIR.vt, hw: VIR.R, p4: true, kruh: [VIR.x, VIR.z, VIR.R], body: [] }]); };
+export const zoznamPrudov = () => { postav(); return prudy.map(p => ({ id: p.id, meno: p.meno, v: p.v, hw: p.hw, p4: p.p4, zavrety: p.zavrety, body: p.body.map(b => [b.x, b.z]) })).concat([{ id: VIR.id, meno: VIR.meno, v: VIR.vt, hw: VIR.R, p4: true, kruh: [VIR.x, VIR.z, VIR.R], body: [] }]); };
 
 // ---------- generovanie bodov (dev / konzola: hra.prudy().prepocitaj()) ----------
 const jeSuch = (x, z) => vyskaTerenu(x, z) > -0.8;

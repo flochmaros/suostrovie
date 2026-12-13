@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { noise, fbm, rng, smooth, lerp, clamp } from './ostrovy/pomoc.js';
 
-export const VIETOR_UTESOV = { x: 0.8, z: -0.6 };      // veterne palmy sa ohybaju tymto smerom (cele pasmo rovnako)
+export const VIETOR_UTESOV = { x: -0.98, z: 0.2 };     // veterne palmy sa ohybaju tymto smerom = po vetre (pasat fuka z vychodu na zapad: -x), cele pasmo rovnako
 
 const stlp = (u, v, r, h) => ({ u, v, r, h });
 const TVARY = {

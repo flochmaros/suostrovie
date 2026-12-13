@@ -168,7 +168,7 @@ export function zoberFaklu(f) {
 const v3 = new THREE.Vector3(), smer = new THREE.Vector3();
 export function aktualizujFaklu(dt, { hrac, voda, vLodi, dazd, vietor, zivy }) {
   cas += dt;
-  const vetX = Math.cos(vietor.smer) * vietor.sila, vetZ = Math.sin(vietor.smer) * vietor.sila;
+  const vetX = -Math.sin(vietor.smer) * vietor.sila, vetZ = -Math.cos(vietor.smer) * vietor.sila;   // smer vetra ako smer lode: dopredu = (-sin, -cos)
   let zvukSila = 0;
 
   // ---------- v ruke ----------
