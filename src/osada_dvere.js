@@ -93,7 +93,7 @@ const maKluc = m => kluce.has(m) || (m === 'cely' && (() => { try { return !!win
 export function aktualizujDvere(dt, cas) {
   for (const d of plan.dvere) {
     const s = stavy.get(d.id); if (!s?.mesh) continue;
-    const ciel = d.typ === 'poklop' ? (s.otvorene ? -1.5 : 0) : uholCiel(d, s.otvorene);
+    const ciel = d.typ === 'poklop' ? (s.otvorene ? 1.5 : 0) : uholCiel(d, s.otvorene);
     s.a = THREE.MathUtils.damp(s.a, ciel, 6, dt); posun(d, s);
   }
   aktualizujZeriav(dt);
@@ -203,3 +203,9 @@ export function nacitajDvere(u) {
 export const dajKluc = m => kluce.add(m);
 export const stavDveri = () => ({ dvere: DVERE.map(d => ({ id: d.id, typ: d.typ, otvorene: d.otvorene, zamknute: d.zamknute })), kluce: [...kluce], zeriav: { ...zeriav, mesh: undefined, lano: undefined, bremeno: undefined } });
 void skupina; void Z;
+
+// ladenie: vsetky dvere zatvorit a zamknut podla planu, kluce zabudnut (konzola: (await import('/src/osada_dvere.js')).resetDvere())
+export function resetDvere() {
+  kluce.clear();
+  for (const d of plan.dvere) { const s = stavy.get(d.id); if (!s) continue; s.otvorene = false; s.odomknute = !d.zam; if (d.k) d.k.vyp = false; }
+}

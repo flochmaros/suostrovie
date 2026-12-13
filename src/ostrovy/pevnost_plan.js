@@ -338,7 +338,12 @@ function postavJaskynu() {
 export function naOstrov(Z, u, v) { const c = Math.cos(Z.a), s = Math.sin(Z.a); return [Z.x + u * c + v * s, Z.z - u * s + v * c]; }
 export function doZony(Z, x, z) { const c = Math.cos(Z.a), s = Math.sin(Z.a), dx = x - Z.x, dz = z - Z.z; return [dx * c - dz * s, dx * s + dz * c]; }
 
-export const ZONY = { pevnost: postavOsadu(zona), veza: postavVezu(), jaskyna: postavJaskynu() };
+// Model budov z Blenderu (O2): kolizie, dvere a schody sa berú z budovy.json. `?bezglb` alebo chýbajúci súbor = sivé boxy z osada_stavby.js.
+const JSON_OSADY = (typeof location !== 'undefined' && /[?&]bezglb/.test(location.search)) ? null
+  : await fetch(new URL('../../modely/osada/budovy.json', import.meta.url)).then(r => (r.ok ? r.json() : null)).catch(() => null);
+const ZARIADENIE_OSADY = JSON_OSADY ? await import('../obsah/osada_veci.js').catch(() => ({})) : {};
+export const OSADA_Z_MODELU = !!JSON_OSADY;
+export const ZONY = { pevnost: postavOsadu(zona, JSON_OSADY, ZARIADENIE_OSADY.ZARIADENIE, ZARIADENIE_OSADY.PODLAZIA), veza: postavVezu(), jaskyna: postavJaskynu() };
 
 
 // =====================================================================================

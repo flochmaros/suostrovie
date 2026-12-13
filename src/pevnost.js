@@ -6,7 +6,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import './kanoe.js';                                    // musi byt pred lod_piratska.js (importuju sa navzajom)
-import { ZONY, AI, LOD, MOLO, SIDLO, F, TY, OY, CHODBA, STROP_OD, STROP_Y, KONIEC, DVERE, PAKA, naChodbe, sirkaJaskyne, naOstrov, doZony } from './ostrovy/pevnost_plan.js';
+import { OSADA_Z_MODELU, ZONY, AI, LOD, MOLO, SIDLO, F, TY, OY, CHODBA, STROP_OD, STROP_Y, KONIEC, DVERE, PAKA, naChodbe, sirkaJaskyne, naOstrov, doZony } from './ostrovy/pevnost_plan.js';
+import { ZMENA } from './ostrovy/osada_z_modelu.js';
 import { BUDOVY, padY } from './ostrovy/osada_teren.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
@@ -329,11 +330,13 @@ async function nacitajBudovyGlb(g) {
     const gl = await new GLTFLoader().setDRACOLoader(draco).loadAsync(new URL('../modely/osada/budovy.glb', import.meta.url).href);
     const pohybliveMeno = /_dvere_|_mreza_|_poklop|_brana|_bremeno|_rameno/;
     for (const b of PEVNOST.budovy_zona) {
-      const src = gl.scene.getObjectByName(b.id) || (b.id === 'citadela' ? gl.scene.getObjectByName('citadela_hradby') : null);
-      if (!src || b.id === 'molo' || b.id === 'zeriav') continue;
+      const src = ZMENA.includes(b.id) ? gl.scene.getObjectByName(b.id) : null;
+      if (!src) continue;
       const kopia = src.clone(true), vyhod = [];
-      kopia.traverse(o => { if (pohybliveMeno.test(o.name) || /_lod1$/.test(o.name)) vyhod.push(o); });
+      kopia.traverse(o => { if (pohybliveMeno.test(o.name)) vyhod.push(o); });
       vyhod.forEach(o => o.parent?.remove(o));
+      const lod = gl.scene.getObjectByName(b.id + '_lod1')?.clone(true);        // ~20 % trojuholnikov, kresli sa z dialky
+      if (lod) { lod.position.set(b.x, b.y, b.z); lod.rotation.y = b.rot; lod.visible = false; g.add(lod); (pohyb.budovyLod ||= []).push({ hi: kopia, lo: lod, x: b.x, z: b.z }); }
       kopia.position.set(b.x, b.y, b.z); kopia.rotation.y = b.rot; g.add(kopia);
     }
   } catch (e) { console.warn('Osada: budovy.glb sa nenacitalo, ostavaju sive boxy', e.message); }
@@ -344,8 +347,8 @@ function postav(z) {
   g.position.set(z.X, 0, z.Z); g.rotation.y = z.a;
   const pridaj = (m, u, v, y, ry = 0) => { m.position.set(u, y, v); m.rotation.y = ry; g.add(m); return m; };
   let staticke = z.D;
-  const glbOsada = z === pevnost && new URLSearchParams(location.search).has('osadaGlb');   // volitelne: modely budov z Blenderu (O2) namiesto sivych boxov
-  if (glbOsada) { const mimo = new Set(BUDOVY.map(b => b.id).filter(i => !['molo', 'cesty'].includes(i))); staticke = z.D.filter(d => !mimo.has(d[11])); nacitajBudovyGlb(g); }
+  const glbOsada = z === pevnost && OSADA_Z_MODELU;   // volitelne: modely budov z Blenderu (O2) namiesto sivych boxov
+  if (glbOsada) { const mimo = new Set(ZMENA); staticke = z.D.filter(d => !mimo.has(d[11])); nacitajBudovyGlb(g); }
   if (z === veza) {                                      // signalny kos je zvlast (da sa zhodit)
     staticke = z.D.filter(d => d[0] !== 'kos');
     pohyb.kos = pridaj(dielec('kos'), 0.6, 0.6, 36);
@@ -362,7 +365,7 @@ function postav(z) {
     pohyb.kridla = kr;
     if (stav.brana === 'znicena') kr.forEach(k => (k.visible = false));
     else if (stav.brana === 'otvorena') { kr[0].rotation.y = d.ry + d.otv * 1.75; kr[1].rotation.y = d.ry + Math.PI - d.otv * 1.75; }
-    if (pevnost.plan.nab.length) g.add(zluc(pevnost.plan.nab.map(([m, u, v, y, ry]) => [m, u, v, y, ry, 1, 1, 1, 0xffffff, 0, 0])));      // nabytok (nahradny, kym nie su rekvizity z O3)
+    if (!OSADA_Z_MODELU && pevnost.plan.nab.length) g.add(zluc(pevnost.plan.nab.map(([m, u, v, y, ry]) => [m, u, v, y, ry, 1, 1, 1, 0xffffff, 0, 0])));      // nabytok (nahradny, kym nie su rekvizity z O3)
     postavDvere(g);
     pohyb.pakaBrany = pridaj(dielec('paka'), AI.pakaBrany[0], AI.pakaBrany[1], TY + 0.45);
     // kotviaca piratska lod so zvinutymi plachtami
@@ -463,6 +466,10 @@ export function aktualizujPevnost(dt, cas, { stred, pesi }) {
     pohyb.pakaBrany.rotation.x = THREE.MathUtils.damp(pohyb.pakaBrany.rotation.x, u ? 0.7 : -0.7, 8, dt);
   }
   aktualizujDvere(dt, cas);
+  if (pohyb.budovyLod?.length) {                                         // blízko = plný model, ďaleko = lod1 (menej trojuholníkov)
+    const [pu, pv] = zoSveta(pevnost, hracRef.poz.x, hracRef.poz.z);
+    for (const o of pohyb.budovyLod) { const blizko = Math.hypot(pu - o.x, pv - o.z) < 75; o.hi.visible = blizko; o.lo.visible = !blizko; }
+  }
   if (pohyb.mreza) {
     pohyb.mreza.position.y = THREE.MathUtils.damp(pohyb.mreza.position.y, stav.mreza ? 4.2 : 0.9, 1.6, dt);
     pohyb.pakaMreze.rotation.x = THREE.MathUtils.damp(pohyb.pakaMreze.rotation.x, stav.mreza ? 0.7 : -0.7, 8, dt);

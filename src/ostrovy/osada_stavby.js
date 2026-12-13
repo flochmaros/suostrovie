@@ -18,7 +18,9 @@ const vyber = p => p[Math.floor(rnd() * p.length)];
 const T = 0.4;                                               // hrubka bezneho muru
 const KLUCE = { cely: 'kluc od ciel', zbrojnica: 'kluc od zbrojnice', prachar: 'kluc od prachárne', kapitan: 'kluc od sidla' };
 
-export function postavOsadu(zona) {
+import { zModelu } from './osada_z_modelu.js';
+
+export function postavOsadu(zona, J = null, ZAR = {}, PODL = {}) {
   s0 = 4242;
   const Z = zona('pevnost', 'cierny_zub', 0, 0, 0);
   Z.dosah = 340;
@@ -494,6 +496,8 @@ export function postavOsadu(zona) {
     for (let i = 1; i < mena.length; i++) if (mena[i] !== mena[i - 1]) hrana(mena[i - 1], mena[i]);
   }
   const najblizsi = (u, v, y, filter) => { let naj = null, dn = 1e9; for (const [m, [a, b, c]] of Z.uzly) { if (!filter(m)) continue; const d = Math.hypot(a - u, b - v) + Math.abs(c - y) * 2; if (d < dn) { dn = d; naj = m; } } return naj; };
+  // dvere, kolizie, schody a pivnica z modelu z Blenderu (budovy.json) nahradia ručný plán budov
+  Z.zModelu = J ? zModelu(Z, J, ZAR, PODL) : [];
   // dvere: uzly pred a za dverami
   for (const d of DVERE) {
     if (d.typ === 'klietka' || d.typ === 'poklop' || d.uroven === 2) continue;
@@ -516,7 +520,7 @@ export function postavOsadu(zona) {
   for (const [uz, did, idx] of vchody) if (did) { const d = DVERE.find(x => x.id === did); if (d?.uzly) hrana(uz, d.uzly[idx]); }
   for (const id of ['dom_1', 'dom_2', 'dom_3', 'dom_4', 'dom_5']) { const d = DVERE.find(x => x.id === id + '_dvere'); if (d?.uzly) hrana(id + '_vnut', d.uzly[2]); }
   // jednoduche (otvorene) budovy: `_von` sa napoji na cestu
-  for (const [uz] of [['te_von'], ['ko_von'], ['bat_c'], ['vez_dole']]) { const n = Z.uzly.get(uz); const c = najblizsi(n[0], n[1], n[2], m => m.startsWith('c_')); if (c) hrana(uz, c); }
+  for (const [uz] of [['te_von'], ['ko_von'], ['bat_c'], ['vez_dole']]) { const n = Z.uzly.get(uz); if (!n) continue; const c = najblizsi(n[0], n[1], n[2], m => m.startsWith('c_')); if (c) hrana(uz, c); }
   // vchody do budov bez dveri (otvor): napoj uzol "_von"
   for (const [u, pre] of [['sk_von', 'sklad'], ['kr_von', 'krcma'], ['va_von', 'vazenie'], ['si_von', 'sidlo'], ['ka_von', 'kasaren'], ['pr_von', 'prachar'], ['po_von', 'pozorovatelna'], ['pz_von', 'pasericka'], ['pz_molo', 'pasericka'],
     ['dom_1_von'], ['dom_2_von'], ['dom_3_von'], ['dom_4_von'], ['dom_5_von'], ['nam_s'], ['nam_stred'], ['cit_brana_von'], ['m_n'], ['m_s'], ['m_st']]) {
@@ -525,6 +529,8 @@ export function postavOsadu(zona) {
     void pre;
   }
   hrana('m_st', 'c_hlavna_0'); hrana('nam_stred', najblizsi(...Z.uzly.get('nam_stred'), m => m.startsWith('c_')));
+  // vstupy novych budov: uzol `_vnut` kazdych dveri sa spoji so stredom (alebo horou) budovy
+  for (const h of Z.zModelu) for (const d of DVERE.filter(x => x.b === h.id && x.uzly)) { const hore = d.y > Z.uzly.get(h.stred)[2] + 1.5; if (!hore || h.hore) hrana(d.uzly[2], hore ? h.hore : h.stred); }
   Z.tag = null;
   // poradie postelí: prvych 9 = kasarne (POSADKA spi(0..8)), potom domy a krcma
   const poradie = [...Z.kasarenPostele, ...Z.postele.map((_, i) => i).filter(i => !Z.kasarenPostele.includes(i))];

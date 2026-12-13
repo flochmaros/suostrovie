@@ -173,7 +173,9 @@ for (const c of CESTY) for (let i = 1; i < c.body.length; i++) {
   const x0 = Math.floor((Math.min(a.x, b.x) - 8) / BUNKA), x1 = Math.floor((Math.max(a.x, b.x) + 8) / BUNKA), z0 = Math.floor((Math.min(a.z, b.z) - 8) / BUNKA), z1 = Math.floor((Math.max(a.z, b.z) + 8) / BUNKA);
   for (let i2 = x0; i2 <= x1; i2++) for (let j = z0; j <= z1; j++) { const k = i2 * 10000 + j; (indexCiest.get(k) || indexCiest.set(k, []).get(k)).push(u); }
 }
-const JAMY_SVET = JAMY.map(j => { const b = budova(j.b); return { r: rectSvet(b, j.x0, j.x1, j.z0, j.z1), y: b.y - j.hl }; });
+let JAMY_SVET = [];
+export function nastavJamy(zoznam) { JAMY.splice(0, JAMY.length, ...zoznam); JAMY_SVET = JAMY.map(j => { const b = budova(j.b); return { r: rectSvet(b, j.x0, j.x1, j.z0, j.z1), y: b.y - j.hl }; }); }
+nastavJamy(JAMY.slice());
 
 // teren osady: zaklad + cesty + pady + jamy (to, co vracia ostrov v mieste mesta)
 export function terenOsady(x, z) {
