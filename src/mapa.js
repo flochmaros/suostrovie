@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { znacky, TYPY, navi, ciel, kresliZnacku, menoOstrova, jePomenovany, pomenujOstrov, upravZnacku, dialogOtvoreny } from './znacky.js';
 import { HB, poleHmly, nieceOdkryte, jeOdkryte, jeNavstiveny, verzia } from './hmla.js';
 import { dev, teleport } from './dev.js';
-import { kresliPrudyNaMape } from './prudy.js';
+import { kresliPrudyNaMape, prepniPrudyNaMape, prudyNaMape } from './prudy.js';
 import { ik } from './ikony.js';
 
 const RES = 96;                 // pixelov na dlazdicu (5.4 m na pixel)
@@ -84,6 +84,7 @@ okno.innerHTML = `<div id="mapa-ram"><canvas></canvas><div class="vineta"></div>
     <hr>${PASMA.slice(1).map((p, i) => `<div><i style="background:${PAS_FARBY[i][1]}"></i>${i + 1} · ${p.meno}<br><small>loď: ${p.lod}</small></div>`).join('')}</div>
   <div id="mapa-info" class="tema-papier"></div>
   <div id="mapa-dev" class="tema-panel"><b>Dev: klik = teleport</b><label><input type="checkbox" checked> Hmla na mape</label></div>
+  <button id="mapa-prudy" class="tema-tlacidlo" title="Morské prúdy na mape (P)"></button>
   <div id="mapa-tip" class="tema-panel"></div>`;
 okno.appendChild(mapaMenu);
 document.body.appendChild(okno);
@@ -93,6 +94,10 @@ const devBox = okno.querySelector('#mapa-dev'), devHmla = devBox.querySelector('
 try { devHmla.checked = localStorage.getItem('devMapaHmla') !== '0'; } catch (e) { /* nic */ }
 devHmla.onchange = () => { try { localStorage.setItem('devMapaHmla', devHmla.checked ? '1' : '0'); } catch (e) { /* nic */ } devHmla.blur(); };
 const hmlaVidno = () => !dev.zapnuty || devHmla.checked;       // vypnut sa da len v dev rezime
+const prudyTl = okno.querySelector('#mapa-prudy');
+const obnovPrudyTl = () => { prudyTl.textContent = '🌊 Prúdy: ' + (prudyNaMape() ? 'zap' : 'vyp') + ' (P)'; prudyTl.style.opacity = prudyNaMape() ? 1 : 0.6; };
+prudyTl.onclick = () => { prepniPrudyNaMape(); obnovPrudyTl(); prudyTl.blur(); };
+obnovPrudyTl();
 document.fonts?.load('22px "Caveat Brush"');                  // aby ho mal k dispozicii aj canvas
 
 // ---------- farby terenu ----------
@@ -714,6 +719,7 @@ addEventListener('keydown', e => {
   }
   if (!otvorena) return;
   e.stopImmediatePropagation(); e.preventDefault();
+  if (e.code === 'KeyP' && !e.repeat) { prepniPrudyNaMape(); obnovPrudyTl(); }
   if (e.code === 'Escape') zatvor(false);
   if (e.code === 'Space' && window.hra) { pohlad.x = window.hra.hrac.poz.x; pohlad.z = window.hra.hrac.poz.z; }
 }, true);

@@ -30,9 +30,9 @@ export const DEFS = [
   { id: 'brana_burok', meno: 'Brána búrok', v: 3.0, sirka: 220, p4: true, body: [[3350, 380], [4150, 550]] },
   { id: 'dlha_cesta_domov', meno: 'Dlhá cesta domov', v: 2.5, sirka: 220, p4: true, body: [[4000, -1000], [3300, -1100], [2200, -1500], [1300, -1500], [900, -450]] },
   { id: 'perlova_spojka', meno: 'Perlová spojka', v: 1.5, sirka: 160, p4: true, body: [[4400, 250], [4350, -500], [4300, -850]] },
-  { id: 'zubata_skratka', meno: 'Zubatá skratka', v: 3.5, sirka: 180, p4: true, body: [[4750, 450], [4940, 0], [5200, -500]] },
+  { id: 'zubata_skratka', meno: 'Zubatá skratka', v: 3.5, sirka: 180, p4: true, past: true, body: [[4750, 450], [4940, 0], [5200, -500]] },
   { id: 'paseracky_kanal', meno: 'Pašerácky kanál', v: 2.0, sirka: 140, p4: true, skryty: true, breh: 95, body: [[5300, -1480], [5420, -1300], [5300, -1050]] },
-  { id: 'vrakovy_tah', meno: 'Vrakový ťah', v: 3.0, sirka: 180, p4: true, body: [[5300, 1500], [4750, 1450]] },
+  { id: 'vrakovy_tah', meno: 'Vrakový ťah', v: 3.0, sirka: 180, p4: true, past: true, body: [[5300, 1500], [4750, 1450]] },
   { id: 'burkovy_prstenec', meno: 'Búrkový prstenec', v: 3.0, sirka: 260, p4: true, zavrety: true, gen: { k: 1, smer: 1 } },
   { id: 'protiprud', meno: 'Protiprúd', v: 1.5, sirka: 220, p4: true, zavrety: true, gen: { k: 0, smer: -1 } },
   { id: 'severna_brana', meno: 'Severná brána', v: 3.0, sirka: 220, body: [[560, -1950], [450, -3000], [200, -3600]] },
@@ -58,7 +58,7 @@ const LAD = { zobraz: false };                 // ladenie: hra.prudy().ukaz()
 const hladke = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 function pripravPrud(d, body) {
-  const p = { id: d.id, meno: d.meno, v: d.v, hw: d.sirka / 2, p4: !!d.p4, skryty: !!d.skryty, zavrety: !!d.zavrety, body: body.map(([x, z]) => ({ x, z })), seg: [], objavene: null };
+  const p = { past: !!d.past, id: d.id, meno: d.meno, v: d.v, hw: d.sirka / 2, p4: !!d.p4, skryty: !!d.skryty, zavrety: !!d.zavrety, body: body.map(([x, z]) => ({ x, z })), seg: [], objavene: null };
   const n = p.body.length, m = p.zavrety ? n : n - 1;
   for (let i = 0; i < m; i++) {
     const a = p.body[i], b = p.body[(i + 1) % n], dx = b.x - a.x, dz = b.z - a.z, len = Math.hypot(dx, dz) || 1;
@@ -269,44 +269,67 @@ export function nacitajPrudy(d) {
 export function odkryVsetkyPrudy() { postav(); for (const p of prudy) p.objavene.fill(1); verziaPrudov++; }
 
 // ---------- kreslenie na mape ----------
+// prepinac "Prudy" na mape (tlacidlo + klavesa P v mapa.js), stav sa pamata v prehliadaci
+let zapnuteNaMape = true;
+try { zapnuteNaMape = localStorage.getItem('prudyNaMape') !== '0'; } catch (e) { /* nic */ }
+export const prudyNaMape = () => zapnuteNaMape;
+export function prepniPrudyNaMape(b = !zapnuteNaMape) {
+  zapnuteNaMape = !!b;
+  try { localStorage.setItem('prudyNaMape', b ? '1' : '0'); } catch (e) { /* nic */ }
+  return zapnuteNaMape;
+}
+// pasce (cervenkaste): Vrakovy tah, Zubata skratka, Vir Kotla
+const FARBY = { norm: ['rgba(28,98,122,.68)', 'rgba(14,70,92,.95)'], past: ['rgba(176,52,38,.72)', 'rgba(130,28,20,.95)'] };
 export function kresliPrudyNaMape(c, X, Z, m, w, h, vsetko) {
+  if (!zapnuteNaMape) return;
   postav();
   c.save();
   c.lineCap = 'round'; c.lineJoin = 'round';
-  const farba = 'rgba(28,98,122,.62)', obrys = 'rgba(240,226,190,.55)';
+  const obrys = 'rgba(240,226,190,.55)';
   for (const p of prudy) {
-    const n = p.body.length, ukaz = i => vsetko || p.objavene[Math.floor(i / SEG_USEK)];
-    let zaciatok = -1, uz = 0;
-    const kresliUsek = (a, b) => {                                  // body a..b (vratane), pole objavenych usekov
+    const n = p.body.length, nm = p.zavrety ? n : n - 1, F = FARBY[p.past ? 'past' : 'norm'];
+    const ukaz = i => vsetko || p.objavene[Math.floor(i / SEG_USEK)];
+    if (p.skryty && !vsetko && !p.objavene.some(v => v)) continue;          // Pasersky kanal: uplne skryty do objavenia
+    const hr = 1.6 + p.v * 0.95;                                              // hrubka podla sily prudu
+    const kresliUsek = (a, b, objav) => {
       if (b <= a) return;
-      c.beginPath(); c.moveTo(X(p.body[a].x), Z(p.body[a].z));
+      c.beginPath(); c.moveTo(X(p.body[a % n].x), Z(p.body[a % n].z));
       for (let i = a + 1; i <= b; i++) c.lineTo(X(p.body[i % n].x), Z(p.body[i % n].z));
-      c.lineWidth = Math.max(2.5, p.hw * 0.5 * m * 0.5); c.strokeStyle = obrys; c.stroke();
-      c.lineWidth = Math.max(1.2, p.hw * 0.5 * m * 0.22); c.strokeStyle = farba; c.stroke();
-      // sipky v smere prudu po cca 64 px
+      if (objav) {
+        c.lineWidth = hr + 2.5; c.strokeStyle = obrys; c.stroke();
+        c.lineWidth = hr; c.strokeStyle = F[0]; c.stroke();
+      } else {                                                                // neobjavene: slabe ciarkovane sipky (hrac tusi, ze tam nieco je)
+        c.setLineDash([7, 9]); c.lineWidth = 1.4; c.strokeStyle = p.past ? 'rgba(150,50,36,.4)' : 'rgba(30,90,110,.4)'; c.stroke(); c.setLineDash([]);
+      }
       let dl = 40;
       for (let i = a; i < b; i++) {
-        const A = p.body[i % n], B = p.body[(i + 1) % n], sx = X(A.x), sy = Z(A.z), ex = X(B.x), ey = Z(B.z), d = Math.hypot(ex - sx, ey - sy);
-        dl += d;
+        const A = p.body[i % n], B = p.body[(i + 1) % n], sx = X(A.x), sy = Z(A.z), ex = X(B.x), ey = Z(B.z);
+        dl += Math.hypot(ex - sx, ey - sy);
         if (dl >= 64) {
-          dl = 0; const t = Math.atan2(ey - sy, ex - sx), mx = (sx + ex) / 2, my = (sy + ey) / 2, s = 5 + Math.min(4, p.v);
+          dl = 0; const t = Math.atan2(ey - sy, ex - sx), mx = (sx + ex) / 2, my = (sy + ey) / 2, s = 4 + hr * 0.9;
           c.beginPath(); c.moveTo(mx - Math.cos(t - 0.5) * s * 1.5, my - Math.sin(t - 0.5) * s * 1.5); c.lineTo(mx + Math.cos(t) * s * 0.4, my + Math.sin(t) * s * 0.4); c.lineTo(mx - Math.cos(t + 0.5) * s * 1.5, my - Math.sin(t + 0.5) * s * 1.5);
-          c.lineWidth = 3.2; c.strokeStyle = obrys; c.stroke(); c.lineWidth = 1.8; c.strokeStyle = 'rgba(14,70,92,.95)'; c.stroke();
+          if (objav) { c.lineWidth = hr * 0.5 + 2.4; c.strokeStyle = obrys; c.stroke(); c.lineWidth = hr * 0.5 + 0.8; c.strokeStyle = F[1]; c.stroke(); }
+          else { c.lineWidth = 1.2; c.strokeStyle = p.past ? 'rgba(150,50,36,.4)' : 'rgba(30,90,110,.4)'; c.stroke(); }
         }
       }
     };
-    const nm = p.zavrety ? n : n - 1;
-    for (let i = 0; i <= nm; i++) {
-      const on = i < nm && ukaz(i);
-      if (on && zaciatok < 0) zaciatok = i;
-      if ((!on) && zaciatok >= 0) { kresliUsek(zaciatok, i); if (m > 0.2 && !uz) { uz = 1; menoPrudu(c, p, X, Z, zaciatok, i, n); } zaciatok = -1; }
+    let uz = 0, a = 0, stav = ukaz(0);
+    for (let i = 1; i <= nm; i++) {
+      const st = i < nm ? ukaz(i) : null;
+      if (st !== stav) {
+        if (stav || !p.skryty) kresliUsek(a, i, !!stav);
+        if (stav && m > 0.2 && !uz) { uz = 1; menoPrudu(c, p, X, Z, a, i, n); }
+        a = i; stav = st;
+      }
     }
   }
   if (vsetko || VIR.objaveny) {                                      // vir Kotla: ked sa don dostal hrac (alebo dev)
     const x = X(VIR.x), y = Z(VIR.z), r = VIR.R * m;
-    c.lineWidth = 2; c.strokeStyle = 'rgba(14,70,92,.8)'; c.setLineDash([6, 5]);
+    c.lineWidth = 2.5; c.strokeStyle = 'rgba(150,40,28,.85)'; c.setLineDash([6, 5]);
     for (let q = 0; q < 2; q++) { c.beginPath(); c.arc(x, y, r * (q ? 0.55 : 1), 0.3, 0.3 + 4.9); c.stroke(); }
     c.setLineDash([]);
+  } else {
+    c.setLineDash([4, 9]); c.lineWidth = 1.2; c.strokeStyle = 'rgba(150,50,36,.35)'; c.beginPath(); c.arc(X(VIR.x), Z(VIR.z), VIR.R * m, 0.3, 5.2); c.stroke(); c.setLineDash([]);
   }
   c.restore();
 }

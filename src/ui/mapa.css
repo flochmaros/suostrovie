@@ -51,3 +51,5 @@
   font: 700 13px/1.25 var(--font-text); }
 #navi-svet svg { width: 34px; height: 34px; display: block; margin: 0 auto 1px; filter: drop-shadow(0 2px 4px #000a); }
 #navi-svet small { display: block; font-size: 12px; opacity: .9; font-weight: 600; }
+
+#mapa-prudy { position: absolute; top: calc(3.5vh + 22px); left: calc(50% + 190px); padding: 6px 16px; font-size: 14px; }
