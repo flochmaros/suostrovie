@@ -1,9 +1,22 @@
 // Denny cyklus + pocasie: slnko/mesiac, hviezdy, oblaky, dazd, burka s bleskmi.
 // Vsetko riadi aktualizujPocasie(dt, cas, stred) - vola sa raz za snimok z main.js.
 // Menime zdielane objekty z grafika.js (SLNKO, FARBA_HMLY - na mieste) a uniformy vody (ocean.js).
+//
+// ROZHRANIE PRE OSTATNE MODULY (M3: vietor a burky; M1 prudy a ine citaju, nemenia):
+//   vietor            { smer, sila, naraz } - zivy objekt. smer = kam vietor FUKA (uhol ako smer lode: dopredu = (-sin, -cos)),
+//                     pasat fuka z vychodu => smer ~ PI/2 (+-20 st.). sila ~0.3..1.7 (1 = silny vietor), naraz = prave prebiehajuci
+//                     naraz (0..1, pricitava sa k sile; len pasmo 4 a burka). Importuje sa aj z kanoe.js (re-export).
+//   stavBurky()       { aktivna, sila, front, vzdialenost, smerFrontu, pasmoFaktor } - burka na mieste, kde stoji hrac (alebo kamera)
+//   silaBurky(x, z)   0..1 sila burky v danom bode sveta (0 = ziadna, >0.5 = pravá burka; prudy x1.5 pri 1)
+//   zonaBurky(x, z)   0..1 nakolko "burkove" je miesto (pasmo 1 slabo/zriedka, pasmo 4 casto, po majaku 4 utlmene)
+//   nastavVietor({smer, sila}) / nastavVietor(null) - dev, vynuti vietor
+//   spustiFront(opts) / zrusFront() - dev; konzola hra.pocasie() / hra.vietor() (main.js)
+// Burka = BURKOVY FRONT: pohybujuca sa stena (priamka), ktora sa blizi z jednej strany rychlostou ~6-7 m/s (lod ju predbehne).
+// Pred nou vietor silnie a otaca sa, na obzore je vidno tmavu stenu mrakov s dalekymi bleskami; za hranou nasleduje pas burky
+// (dazd, vlny, narazy, blesky) hlboky ~1500 m a potom sa vyjasni.
 import * as THREE from 'three';
 import { SLNKO, FARBA_HMLY } from './grafika.js';
-import { VODA, uNoc } from './ocean.js';
+import { VODA, uNoc, upokojenePasma, burkaVlny } from './ocean.js';
 import { initNoc, aktualizujNoc } from './noc.js';
 import { pasmoPlynule } from './svet.js';
 import { dazd as zvukDazd, noc as zvukNoc, hrom } from './zvuk.js';
@@ -52,10 +65,91 @@ const t1 = new THREE.Color(), t2 = new THREE.Color();
 
 // pocasie: 0 jasno, 1 oblacno, 2 dazd, 3 burka
 const CIELE = [{ c: 0.15, d: 0, b: 0 }, { c: 0.6, d: 0, b: 0 }, { c: 0.88, d: 0.65, b: 0 }, { c: 1, d: 1, b: 1 }];
-const PRECHODY = [[0.35, 0.5, 0.12, 0.03], [0.4, 0.2, 0.3, 0.1], [0.1, 0.45, 0.2, 0.25], [0, 0.3, 0.7, 0]];
-const DLZKY = [[150, 360], [90, 200], [90, 240], [60, 150]];   // trvanie v realnych sekundach
+const PRECHODY = [[0.4, 0.5, 0.1, 0], [0.45, 0.25, 0.3, 0], [0.15, 0.5, 0.35, 0], [1, 0, 0, 0]];   // burka (3) uz nepride sama: len cez front
+const DLZKY = [[150, 360], [90, 200], [90, 240], [60, 150]];   // (stav 3 sa pouziva len pri dev vynuteni)   // trvanie v realnych sekundach
 const W = { stav: 0, casovac: 240, cover: 0.15, dazd: 0, burka: 0, sila: 0.65 };
 let blesk = 1e9, hromZa = -1, hromBlizko = 0.5, dalsiBlesk = 8, vietorOff = new THREE.Vector2();
+
+// ---------- burkovy front + vietor ----------
+const FRONT = { aktivny: false, nx: 1, nz: 0, s: 0, v: 6.5, sila: 1, hlbka: 1500, vek: 0 };
+const FRONT_VZDIALENOST = 1800;                          // v tejto vzdialenosti sa objavi na obzore
+let vynutena = false;                                    // dev: burka vsade a stale (nastavPocasie(3))
+let dalsiFront = 600 + Math.random() * 300;              // sekundy do dalsieho frontu (ked ziadny nejde)
+let bLok = 0, preLok = 0, dFront = 1e9, frZona = 0;      // lokalna burka 0..1, predpolie 0..1, vzdialenost k fronte (m), burkovost miesta
+let vzdBlesk = 1e9, vzdHromZa = -1, dalsiVzd = 5;        // dalekie blesky v stene frontu
+const ZONA_BURKY = [0, 0.45, 0.65, 0.85, 1, 0.7];        // index = pasmo 1..5: sila burky
+const INTERVAL = [null, [1800, 3000], [1100, 1800], [800, 1300], [300, 600], [700, 1200]];   // realne sekundy medzi frontmi
+const zPasma = (p, tab) => { const i = Math.max(1, Math.min(4, Math.floor(p))), q = Math.min(1, p - i); return [tab[i], tab[i + 1], q]; };
+const majak4 = p => upokojenePasma.has(4) ? 1 - 0.55 * Math.max(0, 1 - Math.abs(p - 4)) : 1;   // zapaleny maják 4: burky v pasme 4 slabsie
+export function zonaBurky(x, z) {
+  const p = pasmoPlynule(x, z), [a, b, q] = zPasma(p, ZONA_BURKY);
+  return (a + (b - a) * q) * majak4(p);
+}
+function intervalFrontu(p) {
+  const i = Math.max(1, Math.min(4, Math.floor(p))), q = Math.min(1, p - i);
+  const lo = INTERVAL[i][0] + (INTERVAL[i + 1][0] - INTERVAL[i][0]) * q, hi = INTERVAL[i][1] + (INTERVAL[i + 1][1] - INTERVAL[i][1]) * q;
+  const k = upokojenePasma.has(4) ? 1 + 1.8 * Math.max(0, 1 - Math.abs(p - 4)) : 1;       // po majaku 4: v pasme 4 zriedka
+  return [lo * k, hi * k];
+}
+export function spustiFront(o = {}) {
+  const px = o.x ?? lastX, pz = o.z ?? lastZ, fi = o.smer ?? (Math.random() * 1.6 - 0.8);
+  FRONT.nx = Math.cos(fi); FRONT.nz = Math.sin(fi);
+  FRONT.v = o.rychlost ?? 6 + Math.random() * 1.5; FRONT.sila = o.sila ?? 0.7 + 0.3 * Math.random();
+  FRONT.s = FRONT.nx * px + FRONT.nz * pz - (o.vzdialenost ?? FRONT_VZDIALENOST);
+  FRONT.vek = 0; FRONT.aktivny = true; vynutena = false; vzdBlesk = 1e9; dalsiVzd = 2 + Math.random() * 3;
+}
+export function zrusFront() { FRONT.aktivny = false; vynutena = false; dalsiFront = 900; }
+let lastX = 0, lastZ = 0;
+export const silaBurky = (x, z) => {
+  if (vynutena) return 1;
+  if (!FRONT.aktivny) return 0;
+  const d = FRONT.nx * x + FRONT.nz * z - FRONT.s;
+  return sm(600, -150, d) * sm(-FRONT.hlbka, -FRONT.hlbka + 600, d) * FRONT.sila * zonaBurky(x, z);
+};
+export const stavBurky = () => ({
+  aktivna: bLok > 0.5, sila: +bLok.toFixed(3), front: FRONT.aktivny || vynutena, vzdialenost: Math.round(dFront),
+  smerFrontu: FRONT.aktivny ? Math.atan2(-FRONT.nz, -FRONT.nx) : null,   // smer, odkial front pride (uhol atan2(z, x))
+  predpolie: +preLok.toFixed(3), pasmoFaktor: +frZona.toFixed(2), dalsiZa: Math.round(dalsiFront), rychlost: FRONT.v, hlbka: FRONT.hlbka, vynutena,
+});
+function aktualizujFront(dt, px, pz, pf) {
+  lastX = px; lastZ = pz;
+  frZona = zonaBurky(px, pz);
+  if (vynutena) { bLok = 1; preLok = 1; dFront = -1; return; }
+  if (!FRONT.aktivny) {
+    const [lo, hi] = intervalFrontu(pf);
+    dalsiFront = Math.min(dalsiFront - dt, hi);
+    if (dalsiFront <= 0) spustiFront();
+    bLok = 0; preLok = 0; dFront = 1e9; return;
+  }
+  FRONT.s += FRONT.v * dt; FRONT.vek += dt;
+  const d = FRONT.nx * px + FRONT.nz * pz - FRONT.s; dFront = d;
+  bLok = silaBurky(px, pz);
+  preLok = sm(2000, 200, d) * sm(-FRONT.hlbka - 300, -FRONT.hlbka + 300, d) * FRONT.sila * (0.35 + 0.65 * frZona);
+  if (d < -FRONT.hlbka - 250) { FRONT.aktivny = false; const [lo, hi] = intervalFrontu(pf); dalsiFront = lo + Math.random() * (hi - lo); }
+}
+
+// vietor: pasat z vychodu, +-20 st. kolisanie, pred frontom silnie a otaca sa, narazy v pasme 4 a v burke
+export const vietor = { smer: Math.PI / 2, sila: 0.7, naraz: 0 };
+let vynutenyVietor = null;
+const NARAZ = { t: 9, d: 3, a: 0, smer: 0, cakaj: 6 };
+export function nastavVietor(o) { vynutenyVietor = o ? { ...o } : null; }
+function aktualizujVietor(dt, cas, pf, vietorSila) {
+  const w = i => Math.max(0, 1 - Math.abs(pf - i));
+  const gi = clamp01(0.1 + 0.55 * w(4) + 0.2 * w(3) + 0.6 * bLok + 0.25 * preLok);   // sklon k narazom
+  NARAZ.t += dt; NARAZ.cakaj -= dt;
+  if (NARAZ.cakaj <= 0 && NARAZ.t >= NARAZ.d) {
+    NARAZ.t = 0; NARAZ.d = 1.8 + Math.random() * 2.2; NARAZ.a = (0.3 + 0.5 * Math.random()) * gi * 1.5;
+    NARAZ.smer = (Math.random() - 0.5) * 0.5; NARAZ.cakaj = lerp(16, 4.5, gi) * (0.6 + 0.8 * Math.random());
+  }
+  const bump = NARAZ.t < NARAZ.d ? Math.sin(Math.PI * NARAZ.t / NARAZ.d) ** 2 : 0;
+  const naraz = NARAZ.a * bump;
+  const dev = 0.22 * Math.sin(cas / 131) + 0.13 * Math.sin(cas / 43 + 2);                 // +-20 st. (0.35 rad)
+  const veer = 0.5 * preLok + 0.7 * bLok;                                                 // cez front sa vietor otoci
+  let sila = 0.3 + 0.7 * vietorSila + pasmoVietor + 0.35 * preLok + 0.3 * bLok + naraz;
+  let smer = Math.PI / 2 + dev + veer + NARAZ.smer * bump;
+  if (vynutenyVietor) { if (vynutenyVietor.sila !== undefined) sila = vynutenyVietor.sila + naraz; if (vynutenyVietor.smer !== undefined) smer = vynutenyVietor.smer + NARAZ.smer * bump * 0.3; }
+  vietor.smer = smer; vietor.sila = Math.min(1.7, Math.max(0.05, sila)); vietor.naraz = naraz;
+}
 
 function vyberStav(z) {
   let r = Math.random(); const p = PRECHODY[z];
@@ -70,18 +164,23 @@ function novyStav(s) {
 }
 
 export function ulozPocasie() {
-  return { stav: W.stav, casovac: W.casovac, cover: W.cover, dazd: W.dazd, burka: W.burka, sila: W.sila, mesiac: fazaPosun };
+  return { stav: W.stav, casovac: W.casovac, cover: W.cover, dazd: W.dazd, burka: W.burka, sila: W.sila, mesiac: fazaPosun,
+    front: FRONT.aktivny ? { nx: FRONT.nx, nz: FRONT.nz, s: FRONT.s, v: FRONT.v, sila: FRONT.sila, vek: FRONT.vek } : null, dalsiFront };
 }
 // dev: okamzite prepne pocasie (0 jasno, 1 oblacno, 2 dazd, 3 burka)
 export function nastavPocasie(s) {
   novyStav(s); W.casovac = 600;
   W.cover = CIELE[s].c; W.dazd = CIELE[s].d * W.sila; W.burka = CIELE[s].b;
+  if (s === 3) { vynutena = true; FRONT.aktivny = false; } else { vynutena = false; FRONT.aktivny = false; }   // 3 = burka vsade (dev), inak bez frontu
 }
 export function nacitajPocasie(o) {
   if (!o || typeof o !== 'object') return;
   for (const k of ['stav', 'casovac', 'cover', 'dazd', 'burka', 'sila']) if (Number.isFinite(o[k])) W[k] = o[k];
-  W.stav = Math.min(3, Math.max(0, W.stav | 0));
+  W.stav = Math.min(2, Math.max(0, W.stav | 0));            // burka sa po novom robi frontom
+  W.burka = 0; if (W.stav < 2) W.dazd = Math.min(W.dazd, 0.7);
   if (Number.isFinite(o.mesiac)) fazaPosun = o.mesiac | 0;
+  if (o.front && [o.front.nx, o.front.nz, o.front.s, o.front.v].every(Number.isFinite)) { Object.assign(FRONT, o.front, { aktivny: true, hlbka: 1500 }); }
+  if (Number.isFinite(o.dalsiFront)) dalsiFront = o.dalsiFront;
 }
 
 // ---------- obloha: oblaky (kupola so shaderom) ----------
@@ -92,6 +191,7 @@ const OBLAKY_FS = `
 uniform vec2 uOff; uniform vec2 uSlnkoXZ;
 uniform float uCover, uDark, uFlash;
 uniform vec3 uAmb, uSlnkoF;
+uniform vec2 uFrSmer; uniform float uFrD, uFrStr, uFrH, uFrFlash;   // burkovy front: smer k fronte, vzdialenost, sila, vyska, blesk
 varying vec3 vSmer;
 float hs(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float sum(vec2 p) {
@@ -135,6 +235,23 @@ void main() {
   // spojenie: kumulusy su za hornou vrstvou oblakov
   float alfa = a + a2 * (1.0 - a);
   vec3 c = (col * a + colK * a2 * (1.0 - a)) / max(alfa, 1e-4);
+  // stena burkoveho frontu na obzore: tmava, rozstrapkana, blesky vnutri
+  float ca = dot(sm, uFrSmer);
+  if (uFrStr > 0.002 && ca > 0.03) {
+    float dist = uFrD / ca;
+    float top = uFrH / sqrt(uFrH * uFrH + dist * dist);                 // sin(vyska hornej hrany)
+    float ang = atan(sm.y, sm.x);
+    float rag = (fbm(vec2(ang * 6.0, 1.3) + uOff * 4.0) - 0.5) * 0.7 + (fbm(vec2(ang * 22.0, h * 25.0)) - 0.5) * 0.18;
+    float t2 = top * (1.0 + rag);
+    float st = min(1.0, smoothstep(t2, t2 - 0.05 - 0.25 * top, h) * smoothstep(0.03, 0.3, ca) * uFrStr * 1.6);
+    float v = clamp(h / max(t2, 0.01), 0.0, 1.0);
+    vec3 sc = mix(vec3(0.02, 0.026, 0.04), vec3(0.2, 0.23, 0.28), v * v);
+    sc *= 0.6 + 0.8 * fbm(vec2(ang * 14.0, h * 16.0));
+    sc += vec3(0.7, 0.78, 1.0) * uFrFlash * (0.25 + 1.1 * fbm(vec2(ang * 9.0 + 3.0, h * 12.0)));
+    float al2 = st + alfa * (1.0 - st);
+    c = (c * alfa * (1.0 - st) + sc * st) / max(al2, 1e-4);
+    alfa = al2;
+  }
   gl_FragColor = vec4(c, alfa);
 }`;
 
@@ -223,6 +340,7 @@ export function initPocasie(g) {
     uOff: { value: new THREE.Vector2() }, uSlnkoXZ: { value: new THREE.Vector2(1, 0) },
     uCover: { value: 0.15 }, uDark: { value: 0 }, uFlash: { value: 0 },
     uAmb: { value: new THREE.Color(0.5, 0.56, 0.66) }, uSlnkoF: { value: new THREE.Color(1, 0.95, 0.85) },
+    uFrSmer: { value: new THREE.Vector2(-1, 0) }, uFrD: { value: 2000 }, uFrStr: { value: 0 }, uFrH: { value: 800 }, uFrFlash: { value: 0 },
   };
   oblaky = new THREE.Mesh(
     new THREE.SphereGeometry(1, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2),
@@ -310,15 +428,28 @@ export function aktualizujPocasie(dt, cas, stred) {
 
   // --- pocasie: striedanie useku + plynule dobiehanie cielov ---
   W.casovac -= dt;
-  if (W.casovac <= 0) novyStav(vyberStav(W.stav));
-  const ciel = CIELE[W.stav];
-  W.cover += (ciel.c - W.cover) * (1 - Math.exp(-dt / 18));
-  W.dazd += (ciel.d * W.sila - W.dazd) * (1 - Math.exp(-dt / 20));
-  W.burka += (ciel.b - W.burka) * (1 - Math.exp(-dt / 12));
+  if (W.casovac <= 0 && !vynutena) novyStav(vyberStav(W.stav));
+  const px = stred ? stred.x : g.kamera.position.x, pz = stred ? stred.z : g.kamera.position.z;
+  const pf = pasmoPlynule(px, pz);
+  aktualizujFront(dt, px, pz, pf);
+  const ciel = CIELE[vynutena ? 3 : W.stav];
+  const cielCover = Math.max(ciel.c, (0.4 + 0.6 * Math.max(bLok, preLok * 0.8)) * (preLok > 0.02 || bLok > 0.02 ? 1 : 0));
+  const cielDazd = Math.max(ciel.d * W.sila, bLok > 0.12 ? (0.3 + 0.7 * bLok) : 0);
+  W.cover += (cielCover - W.cover) * (1 - Math.exp(-dt / (vynutena ? 18 : 8)));
+  W.dazd += (cielDazd - W.dazd) * (1 - Math.exp(-dt / (vynutena ? 20 : 10)));
+  W.burka += (bLok - W.burka) * (1 - Math.exp(-dt / 2.5));
   const cover = clamp01(W.cover), dazd = clamp01(W.dazd), burkaF = clamp01(W.burka);
   const burka = burkaF > 0.5;
+  burkaVlny.k = burkaF;
 
   // --- blesk + hrom ---
+  // dalekie blesky v stene frontu (este nepriel): iba osvetlia stenu, hrom prichadza neskor a tisie
+  vzdBlesk += dt;
+  if (FRONT.aktivny && dFront > 150 && dFront < 2400) {
+    dalsiVzd -= dt;
+    if (dalsiVzd <= 0) { vzdBlesk = 0; dalsiVzd = 2.5 + Math.random() * 7; vzdHromZa = 2 + dFront / 343 * 0.35 * Math.random() + Math.random() * 2; }
+  }
+  if (vzdHromZa >= 0) { vzdHromZa -= dt; if (vzdHromZa < 0) { hrom(0.12 + 0.25 * (1 - clamp01(dFront / 2000))); vzdHromZa = -1; } }
   if (burkaF > 0.4) {
     dalsiBlesk -= dt * burkaF;
     if (dalsiBlesk <= 0) {
@@ -435,6 +566,16 @@ export function aktualizujPocasie(dt, cas, stred) {
   uObl.uCover.value = cover;
   uObl.uDark.value = clamp01(dazd * 0.6 + burkaF * 0.5 + cover * 0.25);
   uObl.uFlash.value = flash;
+  {
+    const viditelna = FRONT.aktivny && dFront > 60 ? sm(0, 20, FRONT.vek) * sm(60, 450, dFront) * (0.65 + 0.35 * clamp01(frZona + 0.15)) : 0;
+    uObl.uFrStr.value = viditelna;
+    if (viditelna > 0) {
+      uObl.uFrSmer.value.set(-FRONT.nx, -FRONT.nz);                  // front prichadza z opacnej strany, nez sa pohybuje
+      uObl.uFrD.value = Math.max(dFront, 60);
+      uObl.uFrH.value = 800 * (0.6 + 0.4 * FRONT.sila);
+      uObl.uFrFlash.value = (vzdBlesk < 1.2 ? Math.max(Math.exp(-vzdBlesk * 8), vzdBlesk > 0.18 ? 0.7 * Math.exp(-(vzdBlesk - 0.18) * 7) : 0) : 0) * 0.55;
+    }
+  }
   AMB.copy(AMB_NOC).lerp(AMB_DEN, den2).lerp(AMB_SUM, twi * 0.7).multiplyScalar(1 - 0.5 * Math.max(dazd, burkaF));
   AMB.multiplyScalar(lerp(1, 0.1 + 0.9 * mm + 1.5 * jas, noc));   // oblaky v noci: bez mesiaca takmer neviditelne
   uObl.uAmb.value.copy(AMB);
@@ -468,7 +609,7 @@ export function aktualizujPocasie(dt, cas, stred) {
     uDz.uSila.value = dazd;
     uDz.uAlfa.value = 0.22 + 0.18 * burkaF;
     const vs = 0.4 + 0.6 * burkaF;
-    uDz.uVietor.value.set(Math.cos(0.8) * vs * 4, Math.sin(0.8) * vs * 4);
+    uDz.uVietor.value.set(-Math.sin(vietor.smer) * vs * 4, -Math.cos(vietor.smer) * vs * 4);
     uDz.uFarba.value.set(0.55, 0.6, 0.68).multiplyScalar(0.12 + 0.88 * clamp01(den2 + 0.2) + flash);
   }
 
@@ -484,6 +625,7 @@ export function aktualizujPocasie(dt, cas, stred) {
   // --- vietor pre hru (0..1) ---
   const zaklad = 0.28 + 0.14 * Math.sin(cas / 53) + 0.1 * Math.sin(cas / 17.3 + 1);
   const vietorSila = clamp01(zaklad + cover * 0.2 + dazd * 0.15 + burkaF * 0.35);
+  aktualizujVietor(dt, cas, pf, vietorSila);
 
   // --- prostredie (odrazy PBR) prepocitaj zriedka: pri posune casu o ~20 herných minut ---
   let dh = Math.abs(hodina - hodinaEnv); if (dh > 12) dh = 24 - dh;

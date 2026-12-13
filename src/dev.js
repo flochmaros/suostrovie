@@ -133,7 +133,7 @@ const html = () => `
 <div class="obsah" data-t="svet" hidden>
   <div class="skup"><b>Mesiac</b><button data-mes="0">🌑 Nov</button><button data-mes="1">🌒</button><button data-mes="2">🌓 Štvrť</button><button data-mes="3">🌔</button><button data-mes="4">🌕 Spln</button><button data-mes="6">🌗</button></div>
   <div class="skup"><b>Čas</b><button data-hod="0">Polnoc</button><button data-hod="12">Poludnie</button><button data-hod="18.6">Súmrak</button></div>
-  <div class="skup"><b>Počasie</b><button data-poc="0">Jasno</button><button data-poc="1">Oblačno</button><button data-poc="2">Dážď</button><button data-poc="3">Búrka</button></div>
+  <div class="skup"><b>Počasie</b><button data-poc="0">Jasno</button><button data-poc="1">Oblačno</button><button data-poc="2">Dážď</button><button data-poc="3">Búrka</button><button data-poc="front" title="Burkovy front 1800 m od hraca">Front</button></div>
 </div>
 <div class="obsah" data-t="svet" hidden>
   <div class="skup"><b>Vegetácia</b><button data-h="0.5">0.5×</button><button data-h="1">1×</button><button data-h="2">2×</button><button data-h="3">3×</button></div>
@@ -263,7 +263,8 @@ export function initDev(c) {
     if (t.dataset.a === 'zviePrec') { const z = [...zoznamZvierat()]; z.forEach(odstranZviera); ctx.oznam(`Odstránených zvierat: ${z.length}`); }
     if (t.dataset.mes) ctx.oznam(`Mesiac: ${ctx.mesiac(+t.dataset.mes)}`);
     if (t.dataset.hod) { ctx.skokNaHodinu(+t.dataset.hod); ctx.oznam(`Skok na ${t.textContent}`); }
-    if (t.dataset.poc) { ctx.pocasie(+t.dataset.poc); ctx.oznam(`Počasie: ${t.textContent}`); }
+    if (t.dataset.poc === 'front') { ctx.front(); ctx.oznam('Počasie: búrkový front na obzore'); }
+    else if (t.dataset.poc) { ctx.pocasie(+t.dataset.poc); ctx.oznam(`Počasie: ${t.textContent}`); }
     if (t.dataset.lod) { ctx.spawnLod(t.dataset.lod); if (t.dataset.lod === 'piratska') dev.nekonecneGule = panel.querySelector('[data-p=nekonecneGule]').checked = true; }
     if (t.dataset.a === 'piratBurka') { ctx.skusPiratsku(); panel.querySelector('[data-p=nekonecneGule]').checked = true; }
     if (t.dataset.a === 'terce') ctx.spawnTerce(6);
@@ -358,7 +359,8 @@ const POMOC = `Príkazy:
   daj <id> [počet]        predmet do batoha (hľadá aj podľa mena)
   predmety [text]         nájdi id predmetu
   cas <hodina>            skok na hodinu (0 = polnoc, 12 = poludnie)
-  pocasie <0-3>           jasno / oblačno / dážď / búrka
+  pocasie <0-3>           jasno / oblačno / dážď / búrka (3 = burka vsade)
+  front                   burkovy front na obzore (hra.pocasie('front'))
   god                     nesmrteľnosť zap/vyp
   heal                    zdravie, jedlo, voda na 100
   let [rýchlosť]          lietanie zap/vyp
@@ -399,6 +401,7 @@ function prikaz(riadok) {
       return zv ? `Batoh je plný (nezmestilo sa ${zv}×)` : `+${n}× ${PREDMETY[id].meno || id}`;
     }
     case 'cas': if (isNaN(n1)) return 'cas <hodina 0-24>'; ctx.skokNaHodinu(n1); return `Skok na ${n1}:00`;
+    case 'front': ctx.front(); return 'Búrkový front 1800 m od teba';
     case 'pocasie': if (isNaN(n1)) return 'pocasie <0-3>'; ctx.pocasie(n1); return 'Počasie ' + ['jasno', 'oblačno', 'dážď', 'búrka'][n1];
     case 'god': cheat.nesmrtelny = !cheat.nesmrtelny; ctx.syncGod(null, cheat.nesmrtelny); return 'Nesmrteľnosť ' + (cheat.nesmrtelny ? 'zapnutá' : 'vypnutá');
     case 'heal': preziti.zdravie = preziti.hlad = preziti.smad = 100; return 'Doplnené';

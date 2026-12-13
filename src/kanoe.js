@@ -14,6 +14,7 @@ import { vyskaVody, stopaLode, porucha, lodeMasky } from './ocean.js';
 import { postavDruh } from './lode_modely.js';
 import { PIRAT } from './lod_piratska.js';
 import { narazUtesu } from './utesy.js';
+import { vietor } from './pocasie.js';
 
 const tlm = THREE.MathUtils.damp;
 const UP = new THREE.Vector3(0, 1, 0);
@@ -106,10 +107,26 @@ export const VODA = {
 let _vypustNaklad = null;                             // main.js: (x, z, [[id, n], ...]) -> sudy na hladine
 export function priPotopeni(fn) { _vypustNaklad = fn; }
 
-export const vietor = { smer: 0.8, sila: 0.8 };       // smer = kam fuka (rovnaky uhol ako smer kanoe)
-export function aktualizujVietor(t) {
-  vietor.smer = 0.8 + Math.sin(t / 97) * 1.4;
-  vietor.sila = 0.65 + 0.35 * Math.sin(t / 41);
+// vietor ma teraz na starosti pocasie.js (pasat z vychodu, front, narazy); tu sa len cita: { smer (kam fuka), sila, naraz }
+export { vietor };
+export function aktualizujVietor() {}                 // stare API (uz nic nerobi)
+
+// PLACHTA (natacanie): k.plachtaM = uhol ramena (vahy) od osi lode 0.05..1.5 rad; <- pritiahnut, -> povolit, dolna sipka rychlo povolit.
+// Sila plachty = obtekanie ako plocha: uhol nabehu e = (uhol vetra od pridy) - (uhol ramena); pri e<0 plachta vyvetrava (pleska, ziadna sila);
+// priamo proti vetru (~+-31..49 st. od pridy) plachta nefunguje.
+export const PL = { rychlost: 0.9, povolenie: 2.4, mrtvaMin: 0.55, mrtvaMax: 0.85, naklonVoda: 0.3, vodaRychlost: 1.6, heelK: 2.5 };
+const hladko = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+export function silaPlachty(al, m) {                      // al = uhol vetra od pridy (0 = proti vetru .. PI = v chrbte), m = uhol ramena
+  const e = al - m, ee = Math.abs(e);
+  const N = Math.sin(Math.min(ee, Math.PI)) * (1 + 3.5 * Math.exp(-((ee / 0.4) ** 2)));
+  const volna = hladko(0, 0.12, e);                       // e<0 = vyvetrana
+  const mrtva = hladko(PL.mrtvaMin, PL.mrtvaMax, al);     // proti vetru
+  return { tah: N * Math.sin(m) * volna * (1 + 0.5 * Math.sin(al)) * mrtva, bok: N * Math.cos(m) * volna * (0.3 + 0.7 * mrtva), volna, e };
+}
+export function idealnaPlachta(al) {                      // najlepsi uhol ramena pre dany smer vetra
+  let best = 0.05, bt = -1;
+  for (let m = 0.05; m <= 1.5; m += 0.05) { const t = silaPlachty(al, m).tah; if (t > bt) { bt = t; best = m; } }
+  return { m: best, tah: bt };
 }
 
 // ---------- textury (canvas, vytvoria sa raz) ----------
@@ -445,7 +462,7 @@ export function vytvorKanoe(scena, x, z, { pena, zvuky }, druh = 'kanoe') {
     model, padlo: null, plachta: null,
     uroven: 1, stat: DRUHY[druh].stat || STATY[1], plachtaK: 1, druh, sklad: Array(DRUHY[druh].sklad).fill(null), vyl: { pad: 0, plachta: 0, trup: 0, kyl: 0, sklad: 0, tr: 0 },
     poz: new THREE.Vector2(x, z), rych: new THREE.Vector2(),
-    y: 0, smer: -Math.PI / 2, uhlRych: 0, pitch: 0, roll: 0, faza: 0, plachtaV: 0, ucinnost: 0,
+    y: 0, smer: -Math.PI / 2, uhlRych: 0, pitch: 0, roll: 0, faza: 0, plachtaV: 0, ucinnost: 0, plachtaM: 1.0, plachtaTah: 0, plachtaIdeal: 1, plachtaBok: 0, vyvetrava: 0, naklonCiel: 0, sprejPl: 0,
     vy: 0, vPitch: 0, vRoll: 0, ponorPrid: 0, casSpreju: 0, prvy: true,
     SEDADLO: new THREE.Vector3(0, 0.27, 0.6),
     rychlost: () => k.rych.length(),
@@ -492,7 +509,17 @@ export function vytvorKanoe(scena, x, z, { pena, zvuky }, druh = 'kanoe') {
       }
       k.plachtaV = tlm(k.plachtaV, ovladane && (k.plachta || k.animujPlachty) && klavesy.has('ShiftLeft') ? 1 : 0, k.animujPlachty ? 1.4 : 2.5, dt);
       const rel = Math.atan2(Math.sin(vietor.smer - k.smer), Math.cos(vietor.smer - k.smer));
-      k.ucinnost = (1 + Math.cos(rel)) / 2;
+      // natacanie plachty: <- pritiahnut (mensi uhol), -> povolit, ↓ rychlo povolit (pri narazoch)
+      const maPlachtu = !!(k.plachta || k.animujPlachty);
+      if (ovladane && maPlachtu && k.plachtaV > 0.3) {
+        const dm = (klavesy.has('ArrowRight') ? 1 : 0) - (klavesy.has('ArrowLeft') ? 1 : 0);
+        k.plachtaM = THREE.MathUtils.clamp(k.plachtaM + dm * PL.rychlost * dt + (klavesy.has('ArrowDown') ? PL.povolenie * dt : 0), 0.05, 1.5);
+      }
+      const al = Math.PI - Math.abs(rel), sgnV = rel >= 0 ? 1 : -1;   // uhol vetra od pridy; strana, na ktoru vietor tlaci (+ = dolava)
+      const pl = silaPlachty(al, k.plachtaM), ideal = idealnaPlachta(al);
+      k.plachtaTah = maPlachtu ? pl.tah : 0; k.plachtaBok = maPlachtu ? pl.bok : 0; k.plachtaIdeal = ideal.m;
+      k.ucinnost = ideal.tah > 0.02 ? Math.min(1, pl.tah / ideal.tah) : 0;          // 0..1: ako dobre je plachta nastavena (pre HUD)
+      k.vyvetrava = maPlachtu && k.plachtaV > 0.5 ? 1 - pl.volna : 0;
 
       const F = FYZ[k.druh] ?? FYZ.kanoe;
       let vf = k.rych.x * fx + k.rych.y * fz;
@@ -500,7 +527,9 @@ export function vytvorKanoe(scena, x, z, { pena, zvuky }, druh = 'kanoe') {
       // zaber padla: tah pulzuje v rytme padla (priemer ostava rovnaky) - lod "skace" dopredu po kazdom zabere
       const pulz = k.padlo ? 0.45 + 1.1 * Math.sin(k.faza) ** 2 : 1;
       const sytyZaber = ovladane && maEfekt('veslo') ? 1.5 : 1;   // jedlo z hrnca: silnejsi zaber (asi +20 % rychlost)
-      vf += (tah * S.pad * pulz * sytyZaber + S.plachta * vietor.sila * k.ucinnost * k.plachtaV) * dt;
+      vf += (tah * S.pad * pulz * sytyZaber + S.plachta * vietor.sila * k.plachtaTah * k.plachtaV) * dt;
+      vf += Math.cos(rel) * 0.12 * vietor.sila * dt; vr += Math.sin(rel) * 0.12 * vietor.sila * dt;   // vietor na trup: pri veslovani skoro necitit
+      vr -= sgnV * S.plachta * vietor.sila * k.plachtaBok * k.plachtaV * 0.1 * dt;                     // plachta lod trochu zanasa na zavetrnu stranu
       // tazka lod (voda v nej) a poskodeny trup = vacsi odpor
       const zataz = 1 + 1.2 * k.voda + 0.35 * (1 - k.trup / maxTrup(k));
       vf -= (vf * Math.abs(vf) * 0.055 * S.odpor * zataz + vf * 0.08) * dt;   // strop: ~9 m/s padlom (ur. 1), ~16 m/s s plachtou po vetre (ur. 4)
@@ -555,10 +584,13 @@ export function vytvorKanoe(scena, x, z, { pena, zvuky }, druh = 'kanoe') {
       k.sklonP = sumP / (2 * (2 * L2 * L2 + 2 * L2 * L2 / 9));       // sklon hladiny pozdlz lode (+ = prida vyssie)
       k.sklonR = (sumPr - sumL) / 4 / (rozchod + rozL);               // sklon naprieč (+ = pravy bok vyssie)
       // ciele: kam by sa lod ustalila; pruzina s tlmicom k nim dotiahne vysku, predklon aj naklon (zotrvacnost = dokmitavanie)
-      const plachtaSila = S.plachta * vietor.sila * k.plachtaV;
+      // naklon: sila plachty bokom rastie so stvorcom vetra (narazy!) - treba povolit; bez plachty narazy lod len mierne nakloni
+      const naklonPl = sgnV * S.plachta * vietor.sila * vietor.sila * k.plachtaBok * k.plachtaV * F.vietorN * PL.heelK;
+      const naklonNaraz = sgnV * vietor.naraz * 0.05 * (F.vietorN / 0.012);
+      k.naklonCiel = Math.abs(naklonPl + naklonNaraz);
       const cY = hS - 0.08 - k.voda * 0.3 * (S.hlbka ?? 0.4);       // plna lod sedi nizsie
       const cP = Math.atan(k.sklonP) + Math.min(Math.abs(vf), 14) * F.klz;   // pri rychlosti dvihne pridu
-      const cR = Math.atan(k.sklonR) * (S.rollK ?? 1) + F.nakZat * k.uhlRych * vf + Math.sin(rel) * plachtaSila * F.vietorN;
+      const cR = Math.atan(k.sklonR) * (S.rollK ?? 1) + F.nakZat * k.uhlRych * vf + naklonPl + naklonNaraz;
       if (k.prvy) { k.y = cY; k.pitch = cP; k.roll = cR; k.prvy = false; }
       const kroky = Math.ceil(dt / 0.02), h = dt / kroky;
       for (let i = 0; i < kroky; i++) {
@@ -621,6 +653,13 @@ export function vytvorKanoe(scena, x, z, { pena, zvuky }, druh = 'kanoe') {
         }
         if (k.voda >= 1 || k.trup <= 0) potop(k.trup <= 0 ? 'Trup sa rozbil – loď sa prevrátila!' : 'Loď sa naplnila vodou a prevrátila!');
       }
+      // naklon v narazoch: otvorena lod nabera vodu cez bok, kym hrac nepovoli plachtu
+      if (k.prevratCas <= 0 && k.posadka) {
+        const nakl = Math.abs(k.roll);
+        if (!S.paluba && nakl > PL.naklonVoda) k.voda = Math.min(1, k.voda + (nakl - PL.naklonVoda) * PL.vodaRychlost * netesnost(k) * dt);
+        if (k.plachtaV > 0.5 && k.naklonCiel > PL.naklonVoda * 0.8 && k.hlaskaCas <= 0 && !S.paluba) { k.hlaska = 'Silný náraz! Povoľ plachtu (→ alebo ↓).'; k.hlaskaCas = 6; }
+      }
+      if (ovladane) zvuky.plachtaHlas?.(k.plachtaV > 0.5 ? k.ucinnost * Math.min(1, k.plachtaTah * 1.2) : 0, k.vyvetrava);
       k.prevrUhol = tlm(k.prevrUhol, k.prevratCas > 0 ? 2.9 : 0, k.prevratCas > 0 ? 3 : 1.2, dt);
       model.position.set(k.poz.x, k.y - Math.sin(Math.min(k.prevrUhol, 3)) * 0.15, k.poz.y);
       model.rotation.set(k.pitch, k.smer, k.roll + kolis + k.prevrUhol, 'YXZ');
@@ -637,9 +676,13 @@ export function vytvorKanoe(scena, x, z, { pena, zvuky }, druh = 'kanoe') {
       k.animujPlachty?.(dt, k.plachtaV, rel, k);
       if (plachta) {
         plachta.visible = k.plachtaV > 0.01 || k.uroven >= 2 || k.druh !== 'kanoe';
-        plachta.rotation.y = tlm(plachta.rotation.y, THREE.MathUtils.clamp(rel * 0.6, -1.2, 1.2), 3, dt);
+        // rameno stoji na zavetrnej strane; vyvetrana plachta sa narovna do smeru vetra a pleska
+        const uholRamena = Math.min(k.plachtaM, Math.max(al, 0.05));
+        const plesk = k.vyvetrava * Math.sin(t * 22) * 0.07;
+        plachta.rotation.y = tlm(plachta.rotation.y, -sgnV * uholRamena + plesk, 5, dt);
         const KK = K * (k.druh === 'kanoe' ? 1 : 1 + 0.1 * k.vyl.tr);
-        plachta.scale.set(KK, KK * (0.06 + 0.94 * k.plachtaV), KK * (0.25 + 0.75 * k.plachtaV));
+        const napnuta = 1 + 0.06 * Math.min(1, k.plachtaTah) * k.plachtaV - 0.05 * k.vyvetrava * (0.5 + 0.5 * Math.sin(t * 17));
+        plachta.scale.set(KK, KK * (0.06 + 0.94 * k.plachtaV) * napnuta, KK * (0.25 + 0.75 * k.plachtaV) * napnuta);
       }
 
       // brazda: castice stopy do textury vody (ocean.js). Kazdy trup ma vlastnu stopu (katamaran = dve V).

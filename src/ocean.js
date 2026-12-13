@@ -32,6 +32,7 @@ export const priliv = t => PRILIV_A * Math.sin(t * 2 * Math.PI / PRILIV_T) * (1 
 // globalny nasobok amplitudy vln podla pasma (tlmene sa nastavuje v aktualizuj; rovnaka hodnota ide do uniformu uVlnySila)
 export const uVlnySila = { value: 1 };
 const SILA_PASMA = [1, 1, 1.5, 1.8, 2.8, 2.2];    // index = pasmo 1..5
+export const burkaVlny = { k: 0 };               // 0..1 lokalna sila burky (pocasie.js): vlny az o 60 % vyssie
 export const upokojenePasma = new Map();           // pasmo -> nasobok vln (zapaleny maják upokoji more v pasme, src/majak.js)
 const sila = i => SILA_PASMA[i] * (upokojenePasma.get(i) ?? 1);
 export function silaPasma(p) {                     // plynula interpolacia podla pasmoPlynule (1.0..5.0)
@@ -468,7 +469,7 @@ export function vytvorOcean(g) {
   return {
     mesh: ocean,
     aktualizuj(x, z, t) {
-      const cil = silaPasma(pasmoPlynule(x, z)) * (1 - 0.82 * miestnyPriliv.zona) * (1 - miestnyPokoj.k), dt = tPred === null ? 99 : Math.max(0, Math.min(t - tPred, 0.5));
+      const cil = silaPasma(pasmoPlynule(x, z)) * (1 - 0.82 * miestnyPriliv.zona) * (1 - miestnyPokoj.k) * (1 + 0.6 * burkaVlny.k), dt = tPred === null ? 99 : Math.max(0, Math.min(t - tPred, 0.5));
       tPred = t;
       uVlnySila.value = THREE.MathUtils.damp(uVlnySila.value, cil, 0.5, dt);   // ~niekolko sekund prechodu
       uCas.value = t;
