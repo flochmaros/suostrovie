@@ -210,7 +210,7 @@ const kde = new THREE.Vector3(), tmp = new THREE.Color(), FARBY = [0xffb347, 0xf
 export function aktualizujOhne(dt, cas, hrac, vietor = { smer: 0, sila: 0 }) {
   const uvarene = [], zmeny = new Set();                 // zmeny = zvuky ('cink' dokonale, 'zhorelo', 'uvarene')
   let priOhni = false, najD = Infinity, sycStav = 0, sycSila = 0, bubSila = 0;
-  const vx = Math.cos(vietor.smer) * vietor.sila * 0.6, vz = Math.sin(vietor.smer) * vietor.sila * 0.6;
+  const vx = -Math.sin(vietor.smer) * vietor.sila * 0.6, vz = -Math.cos(vietor.smer) * vietor.sila * 0.6;   // smer vetra ako smer lode: dopredu = (-sin, -cos)
   for (const o of ohne) {
     const d = Math.hypot(o.x - hrac.x, o.z - hrac.z);
     o.d = d;

@@ -815,7 +815,7 @@ window.hra = {
   vietor(o) {
     if (o !== undefined) nastavVietor(o);
     const k = kanoe;
-    return { smer: +vietor.smer.toFixed(2), odkial: Math.round(((vietor.smer * 180 / Math.PI + 180) % 360 + 360) % 360), sila: +vietor.sila.toFixed(2), naraz: +vietor.naraz.toFixed(2),
+    return { smer: +vietor.smer.toFixed(2), odkial: Math.round((uhol(vietor.smer) + 180) % 360), kam: Math.round(uhol(vietor.smer)),   // kompas: 0 = S, 90 = V; pasat ma byt odkial ~ 90 sila: +vietor.sila.toFixed(2), naraz: +vietor.naraz.toFixed(2),
       lod: { druh: k.druh, plachtaM: +k.plachtaM.toFixed(2), ideal: +k.plachtaIdeal.toFixed(2), ucinnost: +k.ucinnost.toFixed(2), tah: +k.plachtaTah.toFixed(2), vyvetrava: +k.vyvetrava.toFixed(2),
         roll: +k.roll.toFixed(3), naklonCiel: +k.naklonCiel.toFixed(3), voda: +k.voda.toFixed(3), rychlost: +k.rychlost().toFixed(2), smer: +k.smer.toFixed(2) } };
   },
