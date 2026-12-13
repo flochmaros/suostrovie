@@ -79,6 +79,9 @@ export const STOPA_L = 192, STOPA_RES = 512;
 const STOPA_N = 1600;
 export const uStopaStred = { value: new THREE.Vector2() };
 
+// flow-map morskych prudov (plni prudy.js): textura RGBA 8 bit okolo hraca, R,G = vektor prudu (m/s / 5 + 0.5), B = sila 0..1, A = vzdialenost od osi / polsirka
+export const prudUniformy = { uPrudTex: { value: null }, uPrudStred: { value: new THREE.Vector2(1e9, 1e9) }, uPrudL: { value: 1536 }, uPrudK: { value: 4 } };
+
 // maska vody pod lodami: lode sa zaregistruju (kanoe.js), shader v ich podoryse stiahne hladinu pod palubu.
 // stat.maska = [polsirka, z od, z do, max. vyska vody] v lokalnych suradniciach modelu
 const MAX_MASIEK = 4;
@@ -223,6 +226,10 @@ uniform vec4 uPoruchy[32];
 uniform sampler2D uStopa;
 uniform vec2 uStopaStred;
 uniform float uStopaL;
+uniform sampler2D uPrudTex;
+uniform vec2 uPrudStred;
+uniform float uPrudL;
+uniform float uPrudK;
 varying vec3 vSvet;
 varying vec3 vNorm;
 varying float vVyska;
@@ -303,6 +310,36 @@ void main() {
     N = normalize(N - vec3(hx, 0.0, hz) * (okS * 1.6 / (2.0 * e * uStopaL)));
   }
 
+  // morsky prud (flow-map): vlnky a pruhy sa posuvaju v smere prudu (2 fazy, aby sa textura neutiahla), pena na okrajoch (strih), jemny odtien
+  float prudPena = 0.0, prudPruh = 0.0;
+  vec2 puv = (p - uPrudStred) / uPrudL;
+  float pOk = smoothstep(0.0, 0.06, puv.x) * smoothstep(1.0, 0.94, puv.x) * smoothstep(0.0, 0.06, puv.y) * smoothstep(1.0, 0.94, puv.y);
+  vec4 pd = texture2D(uPrudTex, puv);
+  float pS = pd.b * pOk;
+  if (pS > 0.02) {
+    vec2 pf = (pd.rg * 2.0 - 1.0) * 5.0;
+    float spd = max(length(pf), 1e-3);
+    vec2 dir = pf / spd, per = vec2(-dir.y, dir.x), fv = pf * uPrudK;
+    const float PT = 1.1;
+    float f0 = fract(uCas / PT), f1 = fract(uCas / PT + 0.5);
+    float w0 = 1.0 - abs(2.0 * f0 - 1.0), w1 = 1.0 - w0;
+    vec2 q0 = p - fv * f0 * PT, q1 = p - fv * f1 * PT;
+    vec2 c0 = vec2(dot(q0, dir), dot(q0, per)), c1 = vec2(dot(q1, dir), dot(q1, per));
+    float blizko = exp(-dist / 200.0);
+    float pr0 = mix(sumP(vec2(c0.x / 70.0, c0.y / 7.0)), sumP(vec2(c0.x / 15.0, c0.y / 1.5)) * 0.65 + sumP(vec2(c0.x / 5.0, c0.y / 0.6)) * 0.35, blizko);
+    float pr1 = mix(sumP(vec2(c1.x / 70.0, c1.y / 7.0)), sumP(vec2(c1.x / 15.0, c1.y / 1.5)) * 0.65 + sumP(vec2(c1.x / 5.0, c1.y / 0.6)) * 0.35, blizko);
+    float prN = pr0 * w0 + pr1 * w1;
+    float pruh = smoothstep(0.52, 0.8, prN);
+    // vlnky zo textury sa posuvaju s vodou
+    vec3 m0 = texture2D(uVlnky, (p - fv * f0 * PT) / 8.0).xzy * 2.0 - 1.0;
+    vec3 m1 = texture2D(uVlnky, (p - fv * f1 * PT) / 8.0 + 0.37).xzy * 2.0 - 1.0;
+    vec3 mm = m0 * w0 + m1 * w1;
+    float pSs = smoothstep(0.03, 0.35, pS);
+    N = normalize(N + vec3(mm.x, 0.0, mm.z) * 0.35 * pSs * exp(-dist / 400.0) + vec3(per.x, 0.0, per.y) * (prN - 0.5) * 0.5 * pSs);
+    prudPruh = pruh * pSs;
+    float strih = smoothstep(0.5, 0.72, pd.a) * smoothstep(1.0, 0.8, pd.a);
+    prudPena = strih * smoothstep(0.03, 0.2, pS) * (0.12 + 0.85 * pruh) * (0.5 + 0.5 * pSs) + pruh * pSs * 0.2 * blizko;
+  }
   float pena1 = texture2D(uVlnky, p / 3.1 + uCas * vec2(0.03, -0.02)).r;
   float pena2 = texture2D(uVlnky, p / 9.0 - uCas * vec2(0.01, 0.025)).g;
   float sumPeny = pena1 * pena2;
@@ -349,6 +386,12 @@ void main() {
   float vlnenie = 0.5 + 0.5 * sin(uCas * 1.6 - hrubka * 9.0 + pena2 * 3.0);
   float pena = breh * smoothstep(0.42, 0.52, sumPeny + vlnenie * 0.3 + breh * 0.3);
   pena += smoothstep(0.55, 0.85, vVyska) * smoothstep(0.3, 0.6, sumPeny) * 0.7;
+  if (pS > 0.02) {                       // prud: mierne zeleno-tyrkysovy odtien + svetlejsie pruhy
+    float pSs = smoothstep(0.03, 0.5, pS);
+    farba = mix(farba, farba * vec3(0.84, 1.0, 1.05) + vec3(0.0, 0.025, 0.03) * uSvetlo, 0.6 * pSs);
+    farba += vec3(0.06, 0.16, 0.16) * prudPruh * uSvetlo;
+  }
+  pena += prudPena;
   // brazda: prevzdusnena voda je svetlejsia (tyrkysova), pena sa trha podla textury
   float penaS = max(stopa.r, 0.0);
   farba += vec3(0.02, 0.09, 0.08) * clamp(penaS * 1.5 + stopa.b * 0.15, 0.0, 1.0) * uSvetlo;
@@ -415,6 +458,7 @@ export function vytvorOcean(g) {
   mat.uniforms.uStopa = uStopaTex;
   mat.uniforms.uStopaStred = uStopaStred;
   mat.uniforms.uStopaL = { value: STOPA_L };
+  Object.assign(mat.uniforms, prudUniformy);
   mat.uniforms.uLodInv = uLodInv;
   mat.uniforms.uLodR = uLodR;
   const geoP = new THREE.InstancedBufferGeometry().copy(new THREE.PlaneGeometry(1, 1));

@@ -9,7 +9,8 @@
 // su vygenerovane okolo pasma 4 tak, aby kazdy ostrov pasma 4 lezal do 300 m od niektoreho prudu. Prepocet: hra.prudy().prepocitaj().
 import * as THREE from 'three';
 import { vyskaTerenu, MENOVANE_OSTROVY, ostrovVBunke, pasmo, polomerRetaze, BUNKA } from './svet.js';
-import { vyskaVody } from './ocean.js';
+import { vyskaVody, prudUniformy, stopaLode } from './ocean.js';
+import { klavesy } from './vstup.js';
 import { zvukovyKontext } from './zvuk.js';
 import { PRUDY_DATA } from './obsah/prudy_data.js';
 import { dev as devF2 } from './dev.js';
@@ -45,7 +46,12 @@ export const VIR = { id: 'vir_kotla', meno: 'Vír Kotla', x: 5450, z: 800, R: 25
 const BH = 0.35;                      // jadro (plna sila) = BH * polsirka, od jadra po okraj mak. dozvukanie
 const MAX_V = 5.0;                    // strop sucet prudov (m/s)
 const CELL = 128;
-const SEG_USEK = 3;                   // 1 usek na mape = 3 body ciary (~330 m)
+const SEG_USEK = 3;
+// M6: prudy ako cesty. Lod v prude ide JAZDA-krat rychlejsie nez "fyzicky" prud (pri Zeleznej ceste ~14 m/s = ~5,5 min na 4,7 km);
+// plavec len 2x (5 m/s), vizualne vlnky/pruhy sa posuvaju 0,8 * JAZDA (lod voci vode mierne ide)
+export const JAZDA = 5.8, JAZDA_PLAVEC = 2.0, VIZ = JAZDA * 0.8;
+const ZAB = 1.4;                       // s: zotrvacnost lode (rozbeh do prudu)
+const TEX_N = 128, TEX_L = 1536, TEX_C = TEX_L / TEX_N;     // flow-map: 128 x 128 buniek po 12 m okolo hraca                   // 1 usek na mape = 3 body ciary (~330 m)
 
 // ---------- stav ----------
 export const PODM = { burka: 0, burkaCiel: 0, maj4: false, krakenVyhra: false, svetlo: 1, nasobok: 1 };
@@ -62,7 +68,7 @@ function pripravPrud(d, body) {
   const n = p.body.length, m = p.zavrety ? n : n - 1;
   for (let i = 0; i < m; i++) {
     const a = p.body[i], b = p.body[(i + 1) % n], dx = b.x - a.x, dz = b.z - a.z, len = Math.hypot(dx, dz) || 1;
-    p.seg.push({ x0: a.x, z0: a.z, dx, dz, len2: len * len, ux: dx / len, uz: dz / len, i });
+    p.seg.push({ x0: a.x, z0: a.z, dx, dz, len, len2: len * len, ux: dx / len, uz: dz / len, i });
   }
   p.objavene = new Uint8Array(Math.ceil(p.seg.length / SEG_USEK));
   return p;
@@ -93,8 +99,8 @@ function postav() {
 }
 
 // ---------- vektor prudu ----------
-const TMP_P = [], TMP_D = [], TMP_S = [];
-let posledny = { p: null, s: null };                // prud s najvacsou silou v poslednom volani prudNa
+const TMP_P = [], TMP_D = [], TMP_S = [], TMP_T = [];
+let posledny = { p: null, s: null, d: 0, t: 0 };                // prud s najvacsou silou v poslednom volani prudNa
 const NUL = { vx: 0, vz: 0, sila: 0, id: null };
 
 export function prudNa(x, z, out) {
@@ -108,18 +114,23 @@ export function prudNa(x, z, out) {
     for (let q = 0; q < l.length; q += 2) {                      // z kazdeho prudu len najblizsi usek (v zlomoch by sa inak scitali dva)
       const p = l[q], s = l[q + 1];
       let t = ((x - s.x0) * s.dx + (z - s.z0) * s.dz) / s.len2;
+      const tr = t;
       t = t < 0 ? 0 : t > 1 ? 1 : t;
       const d = Math.hypot(x - s.x0 - t * s.dx, z - s.z0 - t * s.dz);
       if (d >= p.hw) continue;
       let k = TMP_P.indexOf(p);
-      if (k < 0 || k >= n) { TMP_P[n] = p; TMP_D[n] = d; TMP_S[n] = s; n++; }
-      else if (d < TMP_D[k]) { TMP_D[k] = d; TMP_S[k] = s; }
+      if (k < 0 || k >= n) { TMP_P[n] = p; TMP_D[n] = d; TMP_S[n] = s; TMP_T[n] = tr; n++; }
+      else if (d < TMP_D[k]) { TMP_D[k] = d; TMP_S[k] = s; TMP_T[k] = tr; }
     }
     for (let k = 0; k < n; k++) {
       const p = TMP_P[k], s = TMP_S[k];
-      const mag = p.v * (1 - hladke(p.hw * BH, p.hw, TMP_D[k])) * (p.p4 ? PODM.nasobok : PODM.burkaNas);
+      let mag = p.v * (1 - hladke(p.hw * BH, p.hw, TMP_D[k])) * (p.p4 ? PODM.nasobok : PODM.burkaNas);
+      if (!p.zavrety) {                                              // zaciatok a koniec prudu: plynuly nabeh / dobeh (nie nahly stop)
+        if (s.i === 0) mag *= hladke(0, 90, TMP_T[k] * s.len);
+        if (s.i === p.seg.length - 1) mag *= hladke(0, 260, (1 - TMP_T[k]) * s.len);
+      }
       r.vx += s.ux * mag; r.vz += s.uz * mag;
-      if (mag > best) { best = mag; r.id = p.id; posledny.p = p; posledny.s = s; }
+      if (mag > best) { best = mag; r.id = p.id; posledny.p = p; posledny.s = s; posledny.d = TMP_D[k]; posledny.t = TMP_T[k]; }
     }
   }
   // vir Kotla
@@ -129,7 +140,7 @@ export function prudNa(x, z, out) {
     const tx = -vz / d, tz = vx / d;                                // dotycnica v smere hodin (z smeruje dole na mape)
     const mx = tx * VIR.vt * f - vx / d * VIR.vin * f, mz = tz * VIR.vt * f - vz / d * VIR.vin * f, mg = Math.hypot(mx, mz);
     r.vx += mx; r.vz += mz;
-    if (mg > best) { best = mg; r.id = VIR.id; posledny.p = VIR; posledny.s = null; }
+    if (mg > best) { best = mg; r.id = VIR.id; posledny.p = VIR; posledny.s = null; posledny.d = Math.abs(d - VIR.R * 0.8); }
   }
   const mv = Math.hypot(r.vx, r.vz);
   if (mv > Math.max(best * 1.3, 0.001) && mv > 0) { const k = Math.max(best * 1.3, 0.001) / mv; r.vx *= k; r.vz *= k; }
@@ -258,11 +269,13 @@ function objavUsek(p, s) {
 export function ulozPrudy() {
   const o = {};
   for (const p of prudy) { const u = []; for (let i = 0; i < p.objavene.length; i++) if (p.objavene[i]) u.push(i); if (u.length) o[p.id] = u; }
+  o._videny = prudy.filter(p => p.videny).map(p => p.id);      // prudy, ktorych nazov uz hrac videl (fanfara len prvy raz)
   return o;
 }
 export function nacitajPrudy(d) {
   postav();
   if (!d) return;
+  for (const id of d._videny || []) { const p = prudy.find(q => q.id === id); if (p) p.videny = true; }
   for (const p of prudy) for (const i of d[p.id] || []) if (i < p.objavene.length) p.objavene[i] = 1;
   verziaPrudov++;
 }
@@ -389,13 +402,13 @@ function aktualizujVizual(dt, cas, sx, sz) {
     if (zije) {
       const v = prudNa(pr.x[i], pr.z[i], _v);
       if (v.sila < 0.04 || Math.hypot(pr.x[i] - sx, pr.z[i] - sz) > R_VIS * 1.2) zije = false;
-      else { pr.x[i] += v.vx * dt; pr.z[i] += v.vz * dt; pr.vek[i] += dt; pr.a[i] = Math.sin(Math.PI * pr.vek[i] / pr.zivot[i]) * (0.3 + 0.7 * v.sila); }
+      else { pr.x[i] += v.vx * dt * VIZ; pr.z[i] += v.vz * dt * VIZ; pr.vek[i] += dt; pr.a[i] = Math.sin(Math.PI * pr.vek[i] / pr.zivot[i]) * (0.3 + 0.7 * v.sila); }
     }
     if (!zije) {
       pr.vek[i] = 1e9; pr.a[i] = 0;
       const u = Math.random() * 6.283, d = 8 + Math.random() * (R_VIS - 8), x = sx + Math.cos(u) * d, z = sz + Math.sin(u) * d, v = prudNa(x, z, _v);
       if (v.sila > 0.08 && Math.random() < 0.15 + v.sila) {
-        pr.x[i] = x; pr.z[i] = z; pr.vek[i] = 0; pr.zivot[i] = 2.5 + Math.random() * 3; pr.L[i] = 6 + Math.random() * (6 + 20 * v.sila); pr.W[i] = 0.9 + Math.random() * 1.7;
+        pr.x[i] = x; pr.z[i] = z; pr.vek[i] = 0; pr.zivot[i] = 1.8 + Math.random() * 2.2; pr.L[i] = 6 + Math.random() * (6 + 20 * v.sila) * (1 + v.sila); pr.W[i] = 0.9 + Math.random() * 1.7;
       }
     }
     if (pr.vek[i] < 1e8) {
@@ -413,7 +426,7 @@ function aktualizujVizual(dt, cas, sx, sz) {
     if (q.zije) {
       const v = prudNa(q.x, q.z, _v);
       if (v.sila < 0.1 || Math.hypot(q.x - sx, q.z - sz) > R_VIS * 1.15) q.zije = false;
-      else { q.x += v.vx * dt * 0.92; q.z += v.vz * dt * 0.92; q.rot += dt * 0.12 * Math.sin(q.ph + cas * 0.3); }
+      else { q.x += v.vx * dt * VIZ * 0.95; q.z += v.vz * dt * VIZ * 0.95; q.rot += dt * 0.12 * Math.sin(q.ph + cas * 0.3); }
     }
     if (!q.zije && sila0 > 0.05 && Math.random() < dt * 0.6) {
       const u = Math.random() * 6.283, d = 30 + Math.random() * (R_VIS - 40), x = sx + Math.cos(u) * d, z = sz + Math.sin(u) * d, v = prudNa(x, z, _v);
@@ -443,12 +456,101 @@ function zvukPrudu(sila) {
     src.connect(f).connect(g).connect(prostredie); src.start();
     zv = { ctx, g, f };
   }
-  zv.g.gain.setTargetAtTime(sila * sila * 0.09, zv.ctx.currentTime, 0.6);
-  zv.f.frequency.setTargetAtTime(300 + sila * 450, zv.ctx.currentTime, 0.8);
+  zv.g.gain.setTargetAtTime(sila * sila * (0.07 + 0.12 * cit.sila), zv.ctx.currentTime, 0.6);
+  zv.f.frequency.setTargetAtTime(300 + sila * 450 + cit.sila * 350, zv.ctx.currentTime, 0.8);
 }
 
+// ---------- flow-map: dataova textura prudov okolo hraca (cita ju shader vody v ocean.js) ----------
+// Stavia sa po riadkoch (8 na snimok) do zalozneho pola a ked je hotova, prehodi sa; stred sa obnovi, ked hrac odide >250 m.
+const texData = new Uint8Array(TEX_N * TEX_N * 4), texBuf = new Uint8Array(TEX_N * TEX_N * 4);
+let tex = null, texStavba = null;                         // { ox, oz, riadok }
+const _t = { vx: 0, vz: 0, sila: 0, id: null };
+function aktualizujTexturu(sx, sz) {
+  if (!tex) {
+    tex = new THREE.DataTexture(texData, TEX_N, TEX_N, THREE.RGBAFormat);
+    tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.generateMipmaps = false; tex.needsUpdate = true;
+    prudUniformy.uPrudTex.value = tex; prudUniformy.uPrudL.value = TEX_L; prudUniformy.uPrudK.value = VIZ;
+  }
+  const u = prudUniformy.uPrudStred.value;
+  if (!texStavba && Math.hypot(sx - (u.x + TEX_L / 2), sz - (u.y + TEX_L / 2)) > 250) texStavba = { ox: Math.round((sx - TEX_L / 2) / TEX_C) * TEX_C, oz: Math.round((sz - TEX_L / 2) / TEX_C) * TEX_C, riadok: 0 };
+  if (!texStavba) return;
+  const T = texStavba;
+  for (let n = 0; n < 8 && T.riadok < TEX_N; n++, T.riadok++) {
+    for (let i = 0; i < TEX_N; i++) {
+      const r = prudNa(T.ox + (i + 0.5) * TEX_C, T.oz + (T.riadok + 0.5) * TEX_C, _t), o = (T.riadok * TEX_N + i) * 4;
+      const hw = posledny.p === VIR ? VIR.R * 0.4 : posledny.p ? posledny.p.hw : 1;
+      texBuf[o] = Math.max(0, Math.min(255, Math.round((r.vx / MAX_V * 0.5 + 0.5) * 255)));
+      texBuf[o + 1] = Math.max(0, Math.min(255, Math.round((r.vz / MAX_V * 0.5 + 0.5) * 255)));
+      texBuf[o + 2] = Math.round(Math.min(1, r.sila * 1.4) * 255);
+      texBuf[o + 3] = r.sila > 0 ? Math.round(Math.min(1, posledny.d / hw) * 255) : 255;
+    }
+  }
+  if (T.riadok >= TEX_N) { texData.set(texBuf); tex.needsUpdate = true; u.set(T.ox, T.oz); texStavba = null; }
+}
+
+// ---------- pocit pri vstupe: FOV, hukot, nazov prudu (nastavuje aktualizujPrudy, cita kamera.js a HUD) ----------
+export const cit = { sila: 0, fov: 0, id: null, tah: 0, lat: 0, vPrude: false };
+const FOV_PRUD = 7;
+let nazovEl = null, nazovCas = 0, naposledyId = null, naposledyCas = -999, vstupT = 0;
+function ukazNazov(p, prvy) {
+  if (!nazovEl) {
+    nazovEl = document.createElement('div'); nazovEl.id = 'prudNazov';
+    document.body.appendChild(nazovEl);
+  }
+  nazovEl.innerHTML = `<span class="pn-male">${p.past ? 'Nebezpečný prúd' : prvy ? 'Nový prúd objavený' : 'Morský prúd'}</span><span class="pn-meno">${p.meno}</span>`;
+  nazovEl.classList.toggle('past', !!p.past); nazovEl.classList.toggle('prvy', !!prvy);
+  nazovEl.classList.remove('ukaz'); void nazovEl.offsetWidth; nazovEl.classList.add('ukaz');
+  nazovCas = prvy ? 4.2 : 3;
+  if (prvy) fanfara();
+}
+function fanfara() {                                     // kratka trojtonova fanfara (Web Audio)
+  const z = zvukovyKontext(); if (!z) return;
+  const { ctx, prostredie } = z, t0 = ctx.currentTime;
+  [[523.25, 0], [659.25, 0.13], [783.99, 0.26], [1046.5, 0.4]].forEach(([f, d]) => {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'triangle'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t0 + d); g.gain.exponentialRampToValueAtTime(0.09, t0 + d + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 0.55);
+    o.connect(g).connect(prostredie); o.start(t0 + d); o.stop(t0 + d + 0.6);
+  });
+}
+
+// ---------- unasanie lodi: prud ako cesta ----------
+export const TAH = { stred: 0.45, okraj: 2.4, riadi: 0.22 };       // priťah k osi (1/s a m/s na okraji), nasobok pri kormidlovani
+const dAng = (a, b) => { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
+const _pr = { vx: 0, vz: 0, sila: 0, id: null };
+// vrati { sila, tah, lat, id } pre aktivnu lod (pre pocit a konzolu)
+function unesLod(l, dt, riadi, aktivna, sp) {
+  const v = prudNa(l.poz.x, l.poz.y, _pr), p = posledny.p, s = posledny.s, d = posledny.d;
+  const pv = l._pv || (l._pv = { x: 0, z: 0 });
+  const a = 1 - Math.exp(-dt / ZAB);
+  pv.x += (v.vx * JAZDA - pv.x) * a; pv.z += (v.vz * JAZDA - pv.z) * a;
+  l.poz.x += pv.x * dt; l.poz.y += pv.z * dt;
+  sp.sila = v.sila; sp.id = v.id; sp.tah = 0; sp.lat = 0;
+  if (v.sila < 0.03 || !p) return;
+  const ride = hladke(0.04, 0.3, v.sila);
+  // priťah k osi (len polyciarove prudy; vir nema os)
+  if (s) {
+    const r = Math.min(1, d / p.hw), lat = (l.poz.x - s.x0) * -s.uz + (l.poz.y - s.z0) * s.ux, sg = lat < 0 ? -1 : 1;
+    const okraj = 1 - hladke(0.88, 1.0, r);
+    const tah = -(Math.max(-60, Math.min(60, lat)) * TAH.stred + sg * TAH.okraj * r * r * r) * okraj * ride * (riadi ? TAH.riadi : 1);
+    l.poz.x += -s.uz * tah * dt; l.poz.y += s.ux * tah * dt;
+    sp.tah = tah; sp.lat = lat;
+  }
+  // otacanie pozdlz prudu (aj v zakrute): nie pri zataceni, pri veslovani slabsie, pri smerovani proti prudu vobec
+  const mg = Math.hypot(v.vx, v.vz);
+  if (mg > 0.05) {
+    const ciel = Math.atan2(-v.vx / mg, -v.vz / mg), rozdiel = dAng(l.smer, ciel);
+    const veslo = aktivna && (klavesy.has('KeyW') || klavesy.has('KeyS'));
+    const zatac = aktivna && (klavesy.has('KeyA') || klavesy.has('KeyD'));
+    if (!zatac && !(veslo && Math.abs(rozdiel) > 0.55)) l.smer += rozdiel * Math.min(1, dt * 1.3 * ride * (veslo ? 0.45 : 1));
+  }
+}
+
+// ---------- jazda: meranie casu prudom (hra.prudy().jazda(id)) ----------
+let jazdaStav = null;
+
 // ---------- hlavny haciek (main.js) ----------
-// k = { hrac, lode, naLodi, poz: {x, z}, burka (0|1), svetlo (0..1), maj4, krakenVyhra }
+// k = { hrac, lode, aktivna (lod hraca), naLodi, poz: {x, z}, pena (castice), burka (0|1), svetlo (0..1), maj4, krakenVyhra }
 export function aktualizujPrudy(dt, cas, k) {
   if (!pripravene) postav();
   PODM.svetlo = k.svetlo ?? 1; PODM.maj4 = !!k.maj4; PODM.krakenVyhra = !!k.krakenVyhra;
@@ -457,26 +559,84 @@ export function aktualizujPrudy(dt, cas, k) {
   PODM.nasobok = PODM.burkaNas * (PODM.maj4 ? 0.6 : 1);                 // pasmo 4: po zapaleni majaka 4 clovek dycha
   PODM.virNas = PODM.burkaNas * (PODM.maj4 ? 0.6 : 1) * (PODM.krakenVyhra ? 0.25 : 1);
   // unasanie lodi (kazda lod vo vode) a plavajuceho hraca
+  const mojaId = { sila: 0, id: null, tah: 0, lat: 0 };
+  let mojaLod = null;
   for (const l of k.lode) {
-    const v = prudNa(l.poz.x, l.poz.y, _v);
-    if (v.sila > 0) { l.poz.x += v.vx * dt; l.poz.y += v.vz * dt; }
+    const moja = k.naLodi && l === k.aktivna;
+    const sp = moja ? mojaId : { sila: 0, id: null, tah: 0, lat: 0 };
+    const riadi = moja && ['KeyW', 'KeyS', 'KeyA', 'KeyD'].some(c => klavesy.has(c));
+    unesLod(l, dt, riadi, moja, sp);
+    if (moja) mojaLod = l;
+    if (jazdaStav && l === k.aktivna) jazdaTik(l, dt, sp);
   }
   const v = prudNa(k.poz.x, k.poz.z, _v);
-  if (!k.naLodi && k.hrac.plava && v.sila > 0) { k.hrac.poz.x += v.vx * dt * 0.85; k.hrac.poz.z += v.vz * dt * 0.85; }
+  const plava = !k.naLodi && k.hrac.plava;
+  if (plava && v.sila > 0) { k.hrac.poz.x += v.vx * dt * JAZDA_PLAVEC; k.hrac.poz.z += v.vz * dt * JAZDA_PLAVEC; }
+  const posl = { p: posledny.p, s: posledny.s };
   // objavovanie a zvuk (podla prudu pod hracom / jeho lodou)
-  if (v.sila > 0.25 && posledny.p) {
-    if (posledny.p === VIR) { if (!VIR.objaveny) { VIR.objaveny = true; verziaPrudov++; } }
-    else if (posledny.s && (!posledny.p.skryty || (posledny.p.vObjav = (posledny.p.vObjav || 0) + dt) > 5) && (k.naLodi || k.hrac.plava)) objavUsek(posledny.p, posledny.s);
+  if (v.sila > 0.25 && posl.p) {
+    if (posl.p === VIR) { if (!VIR.objaveny) { VIR.objaveny = true; verziaPrudov++; } }
+    else if (posl.s && (!posl.p.skryty || (posl.p.vObjav = (posl.p.vObjav || 0) + dt) > 5) && (k.naLodi || k.hrac.plava)) objavUsek(posl.p, posl.s);
   }
+  // pocit: silny prud pod lodou -> FOV, hukot, sprej, nazov
+  const silna = k.naLodi && mojaId.sila > 0.4 ? hladke(0.4, 0.75, mojaId.sila) : 0;
+  cit.sila += (silna - cit.sila) * (1 - Math.exp(-dt / (silna > cit.sila ? 1.2 : 2.2)));
+  cit.fov = FOV_PRUD * cit.sila; cit.id = mojaId.id; cit.tah = mojaId.tah; cit.lat = mojaId.lat; cit.vPrude = mojaId.sila > 0.03 && k.naLodi;
   zvukPrudu(k.naLodi || k.hrac.plava ? v.sila : 0);
+  if (nazovCas > 0) { nazovCas -= dt; if (nazovCas <= 0) nazovEl?.classList.remove('ukaz'); }
+  if (silna > 0.5 && mojaId.id) {
+    vstupT += dt;
+    const p = prudy.find(q => q.id === mojaId.id) || (mojaId.id === VIR.id ? VIR : null);
+    if (p && vstupT > 0.4 && (naposledyId !== p.id || cas - naposledyCas > 40) && (!p.skryty || p.vObjav > 5)) {
+      const prvy = !p.videny;
+      p.videny = true;
+      ukazNazov(p, prvy && p !== VIR);
+      naposledyId = p.id; naposledyCas = cas;
+    }
+  } else vstupT = 0;
+  // sprej z prydy + brazda za kormou
+  if (mojaLod && cit.sila > 0.15 && k.pena) {
+    const l = mojaLod, S = l.stat, fx = -Math.sin(l.smer), fz = -Math.cos(l.smer), rx = Math.cos(l.smer), rz = -Math.sin(l.smer), pv = l._pv || { x: 0, z: 0 };
+    const rychl = Math.hypot(pv.x, pv.z), bx = l.poz.x + fx * (S.dlzka || 4) * 0.45, bz = l.poz.y + fz * (S.dlzka || 4) * 0.45;
+    sprejAk += dt * cit.sila * 38; stopaAk += dt;
+    while (sprejAk >= 1) {
+      sprejAk--; const str = Math.random() < 0.5 ? -1 : 1, bok = (0.4 + Math.random() * 0.6) * str;
+      k.pena.vypust(bx + rx * bok * 0.4, l.y + 0.25, bz + rz * bok * 0.4, rx * bok * (1.5 + Math.random() * 2.5) + fx * rychl * 0.35, 1.2 + Math.random() * 2.2, rz * bok * (1.5 + Math.random() * 2.5) + fz * rychl * 0.35, 0xffffff, 0.45 + Math.random() * 0.35);
+    }
+    if (stopaAk > 0.12) { stopaAk = 0; const kx = l.poz.x - fx * (S.dlzka || 4) * 0.4, kz = l.poz.y - fz * (S.dlzka || 4) * 0.4; stopaLode(1, kx, kz, 0, 0, 0, 3.2, 3.2, 0.03, 0.8 * cit.sila, 2.2, 0.9); }
+  }
   ladLinie.visible = LAD.zobraz || !!devF2.prudy;
+  aktualizujTexturu(k.poz.x, k.poz.z);
   aktualizujVizual(dt, cas, k.poz.x, k.poz.z);
+}
+let sprejAk = 0, stopaAk = 0;
+
+function jazdaTik(l, dt, sp) {
+  const J = jazdaStav; if (!J || J.hotovo) return;
+  J.t += dt;
+  const koniec = J.p.body[J.p.body.length - 1], d = Math.hypot(l.poz.x - koniec.x, l.poz.y - koniec.z);
+  const pv = l._pv || { x: 0, z: 0 };
+  J.najd = Math.max(J.najd, Math.hypot(sp.lat || 0)); J.vrchol = Math.max(J.vrchol, Math.hypot(pv.x, pv.z));
+  J.cesta += Math.hypot(pv.x, pv.z) * dt;
+  if (d < 90 || J.t > 1500) { J.hotovo = true; J.vysledok = { id: J.id, sekundy: Math.round(J.t), minuty: +(J.t / 60).toFixed(2), cestaM: Math.round(J.cesta), maxBocnaOdchylkaM: Math.round(J.najd), maxRychlost: +J.vrchol.toFixed(1), dosiel: d < 90 }; }
 }
 
 // ---------- konzola: hra.prudy() ----------
-export function konzolaPrudov(teleport) {
+export function konzolaPrudov(teleport, ctx = () => ({})) {
   postav();
   return {
+    // postavi aktivnu lod na zaciatok prudu (ak sa da) a meria cas jazdy bez veslovania: hra.prudy().jazda('zelezna_cesta'), potom hra.sim(400) a hra.prudy().jazda()
+    jazda: id => {
+      if (!id) return jazdaStav ? (jazdaStav.hotovo ? jazdaStav.vysledok : { bezi: true, sekundy: Math.round(jazdaStav.t), cestaM: Math.round(jazdaStav.cesta) }) : 'najprv jazda(id)';
+      const p = prudy.find(q => q.id === id), c = ctx();
+      if (!p || !c.aktivna) return 'neznamy prud alebo ziadna lod';
+      const a = p.body[0], b = p.body[1], l = c.aktivna, dx = b.x - a.x, dz = b.z - a.z, dl = Math.hypot(dx, dz) || 1;
+      l.poz.set(a.x + dx / dl * 20, a.z + dz / dl * 20); l.rych.set(0, 0); l.smer = Math.atan2(-dx, -dz); l.uhlRych = 0; l._pv = { x: 0, z: 0 };
+      jazdaStav = { id, p, t: 0, najd: 0, vrchol: 0, cesta: 0, hotovo: false };
+      if (!c.naLodi) teleport(a.x, a.z);
+      return `lod postavena pred zaciatok '${id}'; teraz hra.sim(sekundy) a hra.prudy().jazda() ukaze vysledok`;
+    },
+    stav: () => ({ vPrude: cit.vPrude, id: cit.id, sila: +cit.sila.toFixed(2), tahKStredu: +cit.tah.toFixed(2), bocnaOdchylka: +cit.lat.toFixed(1), fovPrirastok: +cit.fov.toFixed(1) }),
     zoznam: () => zoznamPrudov().map(p => `${p.id} · ${p.meno} · ${p.v} m/s · šírka ${Math.round(p.hw * 2)} · body ${p.body.length}` + (p.p4 ? ' · pásmo 4' : '')),
     na: (x, z) => { const r = prudNa(x, z); return { vx: +r.vx.toFixed(2), vz: +r.vz.toFixed(2), rychlost: +Math.hypot(r.vx, r.vz).toFixed(2), sila: +r.sila.toFixed(2), id: r.id }; },
     odkry: () => { odkryVsetkyPrudy(); return 'všetky prúdy sú na mape'; },
