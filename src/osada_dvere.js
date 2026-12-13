@@ -8,7 +8,6 @@
 import * as THREE from 'three';
 import { stlacene, spotrebuj, klavesy } from './vstup.js';
 import { dielec } from './pevnost_model.js';
-import { cieleNavyse } from './boj.js';
 import { terenOsady } from './ostrovy/osada_teren.js';
 
 const PACENIE_DVERI = 4;                     // s drzania E bez kluca (rovnaky princip ako PACENIE v pirati)
@@ -39,17 +38,22 @@ export function initDvere(o) {
 }
 export const najdiDvere = id => DVERE.find(d => d.id === id);
 
-function nastav(id, otvorene, odomkni = false) {
+// zdroj: 'hrac' | 'npc' (AI pirátov; kto drží kľúč, otvorí zamknuté dvere bez trvalého odomknutia)
+function nastav(id, otvorene, odomkni = false, zdroj = 'hrac', sKlucom = false) {
   const d = plan.dvere.find(x => x.id === id), s = stavy.get(id);
-  if (!d || !s || d.typ === 'brana') return;
+  if (!d || !s || d.typ === 'brana') return false;
   if (odomkni) s.odomknute = true;
-  if (otvorene && d.zam && !s.odomknute) return;
-  if (s.otvorene === otvorene) return;
+  if (otvorene && d.zam && !s.odomknute && !sKlucom) return false;
+  if (s.otvorene === otvorene) return true;
   s.otvorene = otvorene;
   if (d.k) d.k.vyp = otvorene;
-  dispatchEvent(new CustomEvent('dvere', { detail: { id, otvorene } }));
+  dispatchEvent(new CustomEvent('dvere', { detail: { id, otvorene, zdroj } }));
+  return true;
 }
 export const otvorDvere = (id, odomkni = true) => nastav(id, true, odomkni);
+// API pre AI: pirát / námorník otvorí (zamknuté len s kľúčom) alebo zavrie dvere
+export const otvorNpc = (id, sKlucom = false) => nastav(id, true, false, 'npc', sKlucom);
+export const zavriNpc = id => nastav(id, false, false, 'npc');
 
 // 3D: listy dveri a zeriav (skupina zony)
 export function postavDvere(g) {
@@ -88,7 +92,9 @@ function posun(d, s) {
 }
 
 const pri = (d, r = 2.0) => { const [u, v] = zoSveta(hrac.poz.x, hrac.poz.z); return Math.hypot(u - d.u, v - d.v) < r && Math.abs(hrac.poz.y - d.y) < 2.2; };
-const maKluc = m => kluce.has(m) || (m === 'cely' && (() => { try { return !!window.hra?.pirati?.().kluc_mam; } catch { return false; } })());
+let klucCely = () => false;                   // pirati.js sem da funkciu (kluc od ciel ukradnuty kapitanovi / zo zaluznika / z klinca)
+export const nastavKlucCely = f => { klucCely = f; };
+const maKluc = m => kluce.has(m) || (m === 'cely' && klucCely());
 
 export function aktualizujDvere(dt, cas) {
   for (const d of plan.dvere) {
@@ -129,7 +135,7 @@ export function akcieDvere() {
     if (stlacene('KeyE')) { spotrebuj('KeyE'); prejdiFn({ x: 0, y: naj.spod[2], z: 0, u: naj.spod[0], v: naj.spod[1] }, 'Zlieza si po rebríku do pivnice.'); return null; }
     return '<kbd>E</kbd> zísť do pivnice';
   }
-  if (naj.zam && !s.odomknute) {
+  if (naj.zam && !s.odomknute && !s.otvorene) {
     if (maKluc(naj.zam)) {
       if (stlacene('KeyE')) { spotrebuj('KeyE'); nastav(naj.id, true, true); oznam('🔓 Odomkol si: ' + nazov); return null; }
       return `<kbd>E</kbd> odomknúť (${nazov})`;
@@ -180,7 +186,6 @@ function aktualizujZeriav(dt) {
       const [wx, , wz] = plan.doSveta(p.u, p.v, 0);
       dispatchEvent(new CustomEvent('hluk', { detail: { x: wx, z: wz, dosah: 45, druh: 'zeriav' } }));
       dispatchEvent(new CustomEvent('osadaZasah', { detail: { x: wx, y: zem, z: wz, dmg: 60, polomer: 3, zdroj: 'zeriav' } }));
-      try { cieleNavyse.udri?.(wx, wz, 0, 0, 60, { dosah: 3, vsetkych: true, strela: { poz: { y: zem + 1 } } }); } catch { /* AI nemusi bezat */ }
       if (Math.hypot(hrac.poz.x - wx, hrac.poz.z - wz) < 3 && Math.abs(hrac.poz.y - zem) < 2) dispatchEvent(new CustomEvent('osadaZasah', { detail: { hrac: true, dmg: 40 } }));
       z.padanie = null; z.cakaj = 8; z.vyska = 0; z.cielVyska = 0;
       by = zem + 0.5;
