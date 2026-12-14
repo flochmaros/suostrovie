@@ -464,10 +464,21 @@ export function postavOsadu(zona, J = null, ZAR = {}, PODL = {}) {
   const cestaKamen = [0x6a675f, 0x615e57, 0x726f66];
   for (const c of CESTY) {
     for (let i = 1; i < c.body.length; i++) {
-      const a = c.body[i - 1], b = c.body[i], dx = b.x - a.x, dz = b.z - a.z, Ls = Math.hypot(dx, dz), n = Math.max(1, Math.round(Ls / 1.9)), pitch = Math.atan2(b.y - a.y, Ls), ry = Math.atan2(dx, dz);
+      const a = c.body[i - 1], b = c.body[i], dx = b.x - a.x, dz = b.z - a.z, Ls = Math.hypot(dx, dz), n = Math.max(1, Math.round(Ls / 1.9)), ry = Math.atan2(dx, dz), sr = Math.sin(ry), cr = Math.cos(ry);
+      const dl = Ls / n + 0.08;
       for (let j = 0; j < n; j++) {
-        const t = (j + 0.5) / n, x = a.x + dx * t, z = a.z + dz * t, y = terenOsady(x, z);
-        Z.d('blok', x, z, y + 0.02, ry, c.hw * 1.7 + (j % 2) * 0.25 - 0.1, 0.12, Ls / n + 0.08, vyber(cestaKamen), -pitch, 0);
+        const t = (j + 0.5) / n, x = a.x + dx * t, z = a.z + dz * t, w = c.hw * 1.7 + (j % 2) * 0.25 - 0.1, h0 = terenOsady(x, z);
+        // dlazdica lezi na ceste: sklon pozdlz usekov (a.y -> b.y), naprec rovno (cesta je zarezana naplocho); vyska podla najvyssieho rohu (nikdy pod zemou),
+        // hrubka kryje miesta, kde je teren pod rohmi nizsie (nic nevisi vo vzduchu)
+        const sklon = (b.y - a.y) / Ls;
+        let vyc = 0, nizke = 0;
+        for (const [su, sv] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]]) {
+          const lx = su * w / 2, lz = sv * dl / 2, qx = x + lx * cr + lz * sr, qz = z - lx * sr + lz * cr, o = terenOsady(qx, qz) - (h0 + sklon * lz);
+          vyc = Math.max(vyc, o); nizke = Math.min(nizke, o);
+        }
+        const rx = -Math.atan(sklon), rz = 0;
+        const hr = 0.22 - nizke, vrch = h0 + vyc + 0.03;
+        Z.d('blok', x, z, vrch - hr / 2, ry, w, hr, dl, vyber(cestaKamen), rx, rz);
       }
     }
     // lampy pozdlz hlavnych ciest
