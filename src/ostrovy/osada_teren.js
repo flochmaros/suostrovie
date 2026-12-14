@@ -20,12 +20,12 @@ export const COVE = { cx: 70, cz: -268, rx: 26, rz: 44, hl: -4 };               
 // stred kanala: [x, z, polsirka]; vjazd do zatoky ide z juhozapadneho mora cez kroviaci sa kanal (~40 m siroky)
 export const KANAL = [[-118, 8, 38], [-165, 8, 20], [-195, 12, 20], [-215, 36, 20], [-222, 72, 20], [-215, 110, 21], [-200, 150, 23], [-185, 188, 28], [-165, 225, 38], [-140, 270, 52]];
 
-function dElipsa(x, z, E) {                                   // priblizna vzdialenost od okraja elipsy (zaporna vnutri)
+export function dElipsa(x, z, E) {                                   // priblizna vzdialenost od okraja elipsy (zaporna vnutri)
   const dx = x - E.cx, dz = z - E.cz, e = Math.hypot(dx / E.rx, dz / E.rz);
   const g = Math.hypot(dx / (E.rx * E.rx), dz / (E.rz * E.rz)) / Math.max(e, 1e-6);
   return g < 1e-9 ? -Math.min(E.rx, E.rz) : (e - 1) / g;
 }
-function dKanal(x, z) {
+export function dKanal(x, z) {
   let naj = 1e9;
   for (let i = 1; i < KANAL.length; i++) {
     const [ax, az, aw] = KANAL[i - 1], [bx, bz, bw] = KANAL[i], dx = bx - ax, dz = bz - az;
@@ -253,3 +253,15 @@ export function maskaMesta(x, z) {
   return i >= 0 && j >= 0 && i < MN && j < MN ? maska[j * MN + i] : 0;
 }
 export { distUsecka };
+
+// pomocna funkcia pre farby a porast (nemeni vysku): vzdialenost od osi najblizsej cesty a jej polsirka -> { d, hw }; d = 999, ak je cesta dalej ako ~16 m
+export function vzdialenostCesty(x, z) {
+  const l = indexCiest.get(Math.floor(x / BUNKA) * 10000 + Math.floor(z / BUNKA));
+  let naj = 999, hw = 0;
+  if (l) for (const u of l) {
+    const dx = u.bx - u.ax, dz = u.bz - u.az, t = lim(((x - u.ax) * dx + (z - u.az) * dz) / (dx * dx + dz * dz || 1), 0, 1);
+    const d = Math.hypot(x - u.ax - dx * t, z - u.az - dz * t) - u.hw;
+    if (d < naj) { naj = d; hw = u.hw; }
+  }
+  return { d: naj === 999 ? 999 : naj + hw, hw };
+}

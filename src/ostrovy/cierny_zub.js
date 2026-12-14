@@ -2,7 +2,8 @@
 // pri nej nabrezie, mola a zeriav, na vychodnom svahu terasy s domami, hore citadela, na vrchole pozorovatelna, na severe pasericka zatoka.
 // Teren a rozlozenie: osada_teren.js (cisla), osada_stavby.js (budovy a kolizie), src/pevnost.js (3D). Struktura: NAVRH.md "Cierny zub v2".
 import { TY, LOD, AI, ZONY } from './pevnost_plan.js';
-import { terenOsady, maskaMesta, KANAL, ZATOKA, budova } from './osada_teren.js';
+import { terenOsady, KANAL, ZATOKA, budova } from './osada_teren.js';
+import { farbaCZ, zonaCZ, ZONY as ZONY_CZ, druhBalvanuCZ, zhlukyCZ } from './cierny_zub_porast.js';
 
 const POKLOP = [AI.poklop[0], AI.poklop[1]];
 const BRANA = [AI.brana.u, AI.brana.v];
@@ -18,15 +19,18 @@ export default {
   // konecna vyska (breh, more, mesto, cesty, pady pod budovami) je v osada_teren.js: `terenOsady` - tam sa budovy, cesty aj AI berú z rovnakej zeme
   vyska(x, z) { return terenOsady(x, z); },
 
+  // farba terenu (zatoka, breh, trava, hlina, skaly) a porast: cierny_zub_porast.js; `detaily` zapne dodatocne detaily v shaderi terenu
+  detaily: true,
+  // voda v zatoke a kanali ma tlmenejsiu farbu (ocean.js: uZatoka): kruhy [x, z, polomer] kryju zatoku aj kanal
+  voda: { kruhy: [[ZATOKA.cx, ZATOKA.cz, 110], ...KANAL.map(([x, z, w]) => [x, z, w + 26])].slice(0, 11) },
+  farba: farbaCZ,
   vegetacia: {
-    zony: {
-      skaly: { balvan: 0.12, kamienky: 0.35, trava: 1.2, aloe: 0.05, ker: 0.04 },
-      vrchy: { trava: 3, strom: 0.05, ker: 0.1, balvan: 0.08, kamienky: 0.2 },
-    },
-    zona(x, z, h, P) {
-      if (h < 1.0 || maskaMesta(x, z)) return null;
-      return h > 12 && P.noise(x * 0.02, z * 0.02, 41) > 0 ? 'vrchy' : 'skaly';
-    },
+    zony: ZONY_CZ,
+    zona: zonaCZ,
+    druhBalvanu: druhBalvanuCZ,
+    zhluky: zhlukyCZ,
+    oblast: [-300, 330, -300, 300],     // vzorkuje sa len tam, kde je ostrov (viac rastlin na jednotku plochy)
+    limit: 2.5,                          // strop poctu pokusov x2,5 (osada ma hustu travu a kriky)
   },
 
   predmety: { nahodne: ['kamen', 'kamen', 'palica'], pocet: 60 },

@@ -125,7 +125,8 @@ export function postavVegetaciu(o, skupina, r, h, zobrate) {
   const kl = o.bx + ',' + o.bz;
   const bujnost = (jeBujny(o) ? 2.5 : 1) * nasobokHustoty;
   const rozsah = V ? o.ext * 0.9 : o.R * 1.25;
-  const plocha = V ? (2 * rozsah) * (2 * rozsah) / 100 * bujnost : Math.PI * o.R * o.R / 100 * 1.18 * (B.k || 1) * bujnost;
+  const ob = V?.oblast || null;                          // rucny ostrov: [x0, x1, z0, z1] = kde sa vzorkuje (menej mora = viac rastlin na tej istej hranici poctu)
+  const plocha = V ? (ob ? (ob[1] - ob[0]) * (ob[3] - ob[2]) : (2 * rozsah) * (2 * rozsah)) / 100 * bujnost : Math.PI * o.R * o.R / 100 * 1.18 * (B.k || 1) * bujnost;
   const prijmi = (druh, b) => { if (!V) return true; const z = zonaBodu(b); return !!z && !!z[druh] && r() * B[druh] < z[druh]; };
   const obsadene = new Map();          // jednoducha mriezka 2 m, aby stromy neboli v sebe
   const volne = (x, z, d) => {
@@ -138,7 +139,7 @@ export function postavVegetaciu(o, skupina, r, h, zobrate) {
   };
   const obsad = (x, z) => obsadene.set(Math.floor(x / 2) + ',' + Math.floor(z / 2), [x, z]);
   const bod = () => {
-    const x = o.x + (r() * 2 - 1) * rozsah, z = o.z + (r() * 2 - 1) * rozsah;
+    const x = ob ? o.x + ob[0] + r() * (ob[1] - ob[0]) : o.x + (r() * 2 - 1) * rozsah, z = ob ? o.z + ob[2] + r() * (ob[3] - ob[2]) : o.z + (r() * 2 - 1) * rozsah;
     const vStlpe = o.utes?.stlpy.some(p => Math.hypot(x - o.x - p.x, z - o.z - p.z) < p.r * 1.35);   // nic nerastie vnutri skalneho stlpu
     return { x, z, y: vStlpe ? -99 : h(x, z) };
   };
@@ -163,54 +164,63 @@ export function postavVegetaciu(o, skupina, r, h, zobrate) {
     uzly.push(u);
     return u;
   };
-  const druhBalvanu = o.biom === 'dzungla' ? 'kamenMach' : o.biom === 'sopecny' ? 'kamenSopka' : 'kamen';
+  const druhBalvanu0 = o.biom === 'dzungla' ? 'kamenMach' : o.biom === 'sopecny' ? 'kamenSopka' : 'kamen';
+  const druhB = b => (V?.druhBalvanu && V.druhBalvanu(b.x - o.x, b.z - o.z, POMOC)) || druhBalvanu0;     // rucny ostrov: kamen alebo kamen s machom podla miesta
+
+  // jeden pokus o rastlinu `druh` v bode b (nahodny alebo z rucneho zhluku)
+  const skus = (druh, b) => {
+    if (druh === 'trava') {
+      const maska = o.biom === 'savana' ? -0.7 : -0.2;
+      if (b.y > (o.plazH ? Math.max(0.6, o.plazH(b.x, b.z) - 0.3) : 1.5) && (b.zhluk || perlin.noise(b.x * 0.05, b.z * 0.05, o.seed) > maska) && sklon(b) < 1.4) {
+        pridaj('trava', Math.floor(r() * 2), b.x, b.y - 0.05, b.z, 0.9 + r() * 0.8, 0.25);
+        travaBunky.add(Math.floor(b.x / BUNKA_TRAVY) + ',' + Math.floor(b.z / BUNKA_TRAVY));
+      }
+      return;
+    }
+    if (druh === 'kamienky') {
+      if (b.y > -3) pridaj(druhB(b), 0, b.x, b.y - 0.05, b.z, 0.12 + r() * 0.35, 0.1, null, 1);
+      return;
+    }
+    if (druh === 'balvan') {
+      if (b.y < 0.4 || !volne(b.x, b.z, 2.5)) return;
+      obsad(b.x, b.z);
+      const mierka = 0.8 + r() * 1.0, db = druhB(b);
+      pridaj(db, Math.floor(r() * DRUHY[db].varianty.length), b.x, b.y - 0.15 * mierka, b.z, mierka, 0.1,
+        uzol('balvan', b.x, b.y, b.z, 0.85 * mierka, 0.3), 0.4);
+      return;
+    }
+    if (druh === 'obsidian') {                       // obsidianova zila (len sopecny ostrov), ostra, treba krompac
+      if (b.y < 1 || !volne(b.x, b.z, 2.5)) return;
+      obsad(b.x, b.z);
+      const mierka = 0.8 + r() * 0.7;
+      pridaj('obsidianZila', Math.floor(r() * DRUHY.obsidianZila.varianty.length), b.x, b.y - 0.1 * mierka, b.z, mierka, 0.05,
+        uzol('obsidian', b.x, b.y, b.z, 0.7 * mierka, 0.3), 0.15);
+      return;
+    }
+    const P = PRAVIDLA[druh];
+    if (b.y < P.ymin || b.y > (P.ymax ?? 99)) return;
+    if (P.sklon !== undefined && sklon(b) > P.sklon) return;
+    if (P.odstup && !volne(b.x, b.z, P.odstup)) return;
+    if (P.odstup >= 2.5) obsad(b.x, b.z);
+    const mierka = (P.m[0] + r() * (P.m[1] - P.m[0])) * (b.mierka || 1);
+    const v = Math.floor(r() * DRUHY[druh].varianty.length);
+    const uz = uzol(druh, b.x, b.y, b.z, P.rK * mierka, P.rZ);
+    if (uz) uz.vyska = (DRUHY[druh].varianty[v].vyska || 6) * mierka;     // vyska koruny (pre liany)
+    pridaj(druh, v, b.x, b.y + P.dy, b.z, mierka, P.odtien, uz, P.naklon);
+  };
+  // rucne zhluky (len rucne ostrovy): V.zhluky(h, P) -> [[druh, x, z, mierka?], ...] v lokalnych suradniciach, napr. zahonky pri domoch
+  const zhluky = V?.zhluky ? V.zhluky(POMOC) : [];
 
   for (const druh of PORADIE) {
     const hustota = B[druh];
-    if (!hustota) continue;
-    const pokusov = Math.min(plocha * hustota, (druh === 'trava' ? (bujnost > 1 ? 18000 : 12000) : 9000) * (V ? 3 : 1));
-    for (let i = 0; i < pokusov; i++) {
-      const b = bod();
-      if (!prijmi(druh, b)) continue;
-      if (druh === 'trava') {
-        const maska = o.biom === 'savana' ? -0.7 : -0.2;
-        if (b.y > (o.plazH ? Math.max(0.6, o.plazH(b.x, b.z) - 0.3) : 1.5) && perlin.noise(b.x * 0.05, b.z * 0.05, o.seed) > maska && sklon(b) < 1.4) {
-          pridaj('trava', Math.floor(r() * 2), b.x, b.y - 0.05, b.z, 0.9 + r() * 0.8, 0.25);
-          travaBunky.add(Math.floor(b.x / BUNKA_TRAVY) + ',' + Math.floor(b.z / BUNKA_TRAVY));
-        }
-        continue;
+    if (hustota) {
+      const pokusov = Math.min(plocha * hustota, (druh === 'trava' ? (bujnost > 1 ? 18000 : 12000) : 9000) * (V ? 3 * (V.limit || 1) : 1));
+      for (let i = 0; i < pokusov; i++) {
+        const b = bod();
+        if (prijmi(druh, b)) skus(druh, b);
       }
-      if (druh === 'kamienky') {
-        if (b.y > -3) pridaj(druhBalvanu, 0, b.x, b.y - 0.05, b.z, 0.12 + r() * 0.35, 0.1, null, 1);
-        continue;
-      }
-      if (druh === 'balvan') {
-        if (b.y < 0.4 || !volne(b.x, b.z, 2.5)) continue;
-        obsad(b.x, b.z);
-        const mierka = 0.8 + r() * 1.0;
-        pridaj(druhBalvanu, Math.floor(r() * DRUHY[druhBalvanu].varianty.length), b.x, b.y - 0.15 * mierka, b.z, mierka, 0.1,
-          uzol('balvan', b.x, b.y, b.z, 0.85 * mierka, 0.3), 0.4);
-        continue;
-      }
-      if (druh === 'obsidian') {                       // obsidianova zila (len sopecny ostrov), ostra, treba krompac
-        if (b.y < 1 || !volne(b.x, b.z, 2.5)) continue;
-        obsad(b.x, b.z);
-        const mierka = 0.8 + r() * 0.7;
-        pridaj('obsidianZila', Math.floor(r() * DRUHY.obsidianZila.varianty.length), b.x, b.y - 0.1 * mierka, b.z, mierka, 0.05,
-          uzol('obsidian', b.x, b.y, b.z, 0.7 * mierka, 0.3), 0.15);
-        continue;
-      }
-      const P = PRAVIDLA[druh];
-      if (b.y < P.ymin || b.y > (P.ymax ?? 99)) continue;
-      if (P.sklon !== undefined && sklon(b) > P.sklon) continue;
-      if (P.odstup && !volne(b.x, b.z, P.odstup)) continue;
-      if (P.odstup >= 2.5) obsad(b.x, b.z);
-      const mierka = P.m[0] + r() * (P.m[1] - P.m[0]);
-      const v = Math.floor(r() * DRUHY[druh].varianty.length);
-      const uz = uzol(druh, b.x, b.y, b.z, P.rK * mierka, P.rZ);
-      if (uz) uz.vyska = (DRUHY[druh].varianty[v].vyska || 6) * mierka;     // vyska koruny (pre liany)
-      pridaj(druh, v, b.x, b.y + P.dy, b.z, mierka, P.odtien, uz, P.naklon);
     }
+    for (const [d, lx, lz, mi] of zhluky) if (d === druh) { const x = o.x + lx, z = o.z + lz; skus(druh, { x, z, y: h(x, z), zhluk: true, mierka: mi }); }
   }
 
   // vrstvy pod korunami: podrast zhlukmi okolo kmenov (3-5 rastlin) a liany visiace z korun
