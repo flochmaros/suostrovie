@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { ImprovedNoise } from 'three/addons/math/ImprovedNoise.js';
 import { hash, rng } from './nahoda.js';
-import { uCas, uPriliv, uNoc } from './ocean.js';
+import { uCas, uPriliv, uNoc, nastavVodneZony } from './ocean.js';
 import { postavVegetaciu, uvolniVegetaciu } from './vegetacia.js';
 import { PREDMETY } from './obsah/predmety.js';
 import { OSTROVY, MAX_EXT } from './ostrovy/index.js';
@@ -90,6 +90,7 @@ const MENOVANE = OSTROVY.map(({ id, def, x, z }) => {
 });
 for (const o of MENOVANE) o.pasmo = pasmo(o.x, o.z);
 export const MENOVANE_OSTROVY = MENOVANE;
+nastavVodneZony(MENOVANE.flatMap(o => (o.voda?.kruhy || []).map(([x, z, r]) => [o.x + x, o.z + z, r])));   // ostrov moze mat vlastnu farbu vody (zatoka)
 // ostrov, ktoreho stvorec terenu obsahuje bod (rucne navrhnute maju prednost), inak ostrov bunky
 export function ostrovNa(x, z) {
   for (const o of MENOVANE) if (Math.abs(x - o.x) < o.ext && Math.abs(z - o.z) < o.ext) return o;
@@ -381,12 +382,13 @@ float sumT(vec2 p) {
 `;
 export const matTeren = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.93, envMapIntensity: 0.3,
   polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });   // ostrov vyhra nad morskym dnom (z-fighting)
+matTeren.defaultAttributeValues = { aDet: [0, 0, 0] };   // geometria bez aDet (napr. jaskyna) = bez detailov
 matTeren.onBeforeCompile = sh => {
   sh.uniforms.uCas = uCas; sh.uniforms.uNoc = uNoc;
   sh.uniforms.uPriliv = uPriliv;
-  sh.vertexShader = 'varying vec3 vSvetP;\nattribute vec4 aPiesok;\nvarying vec4 vPiesok;\n' + sh.vertexShader.replace('#include <begin_vertex>',
-    '#include <begin_vertex>\nvSvetP = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvPiesok = aPiesok;');
-  sh.fragmentShader = 'uniform float uCas;\nuniform float uPriliv;\nuniform float uNoc;\nvarying vec3 vSvetP;\nvarying vec4 vPiesok;\n' + KAUSTIKA + SUM_T + sh.fragmentShader
+  sh.vertexShader = 'varying vec3 vSvetP;\nattribute vec4 aPiesok;\nvarying vec4 vPiesok;\nattribute vec3 aDet;\nvarying vec3 vDet;\n' + sh.vertexShader.replace('#include <begin_vertex>',
+    '#include <begin_vertex>\nvSvetP = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvPiesok = aPiesok;\nvDet = aDet;');
+  sh.fragmentShader = 'uniform float uCas;\nuniform float uPriliv;\nuniform float uNoc;\nvarying vec3 vSvetP;\nvarying vec4 vPiesok;\nvarying vec3 vDet;\n' + KAUSTIKA + SUM_T + sh.fragmentShader
     .replace('#include <color_fragment>', `#include <color_fragment>
       // prechod piesok -> trava: nie ostra ciara, ale trsy travy v piesku (sum v 2 velkostiach)
       float trs = sumT(vSvetP.xz * 0.8) * 0.55 + sumT(vSvetP.xz * 3.1) * 0.45;
@@ -402,6 +404,24 @@ matTeren.onBeforeCompile = sh => {
       diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.25, 1.1, 0.7), smoothstep(0.55, 0.78, flak) * zelen * 0.75);
       diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.7, 0.92, 0.68), smoothstep(0.42, 0.2, flak) * zelen);
       diffuseColor.rgb *= 1.0 + (zrno - 0.5) * (0.1 + 0.3 * zelen);
+      // detaily rucnych ostrovov (aDet, inde 0): x = okruhliaky, y = mach a lisajnik na kameni, z = svetlejsie a tmavsie trsy travy
+      if (vDet.x > 0.01) {
+        vec2 pp = vSvetP.xz * 3.4, gi = floor(pp), gf = fract(pp);
+        vec2 oj = vec2(hashT(gi), hashT(gi + 7.3)) * 0.4 + 0.3;
+        float rad = 0.2 + 0.18 * hashT(gi + 3.1), kam = smoothstep(rad, rad - 0.08, length(gf - oj));
+        vec3 kc = mix(vec3(0.07, 0.065, 0.06), vec3(0.34, 0.31, 0.27), hashT(gi + 11.7));
+        diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * 0.5, kc, kam), vDet.x);
+      }
+      if (vDet.y > 0.01) {
+        float f1 = sumT(vSvetP.xz * 0.9) * 0.6 + sumT(vSvetP.xz * 3.7) * 0.4;
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.04, 0.08, 0.028) * (0.8 + 0.5 * zrno), smoothstep(0.48, 0.64, f1) * vDet.y * 0.85);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.21, 0.15), smoothstep(0.68, 0.8, sumT(vSvetP.xz * 2.1 + 17.0)) * vDet.y * 0.5);
+      }
+      if (vDet.z > 0.01) {
+        float t1 = sumT(vSvetP.xz * 2.2), t2 = sumT(vSvetP.xz * 0.45 + 5.0);
+        diffuseColor.rgb *= 1.0 + ((t1 - 0.5) * 0.4 + (t2 - 0.5) * 0.45) * vDet.z;
+        diffuseColor.rgb *= mix(vec3(1.0), vec3(1.12, 1.02, 0.8), smoothstep(0.55, 0.8, t2) * vDet.z * 0.6);
+      }
       diffuseColor.rgb *= mix(vec3(1.0), vec3(0.84, 0.78, 0.66), (1.0 - smoothstep(-0.1, 1.0, nadVodou)) * step(-0.6, nadVodou));   // mokry piesok: zlatobezovy, nie hnedy`)
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       float hl = uPriliv - vSvetP.y;
@@ -464,7 +484,8 @@ function odtienOstrova(o, farba) {
   return new THREE.Color().setHSL(hsl.h + (r() - 0.5) * 0.05, hsl.s * (0.88 + r() * 0.24), hsl.l * (0.92 + r() * 0.14));
 }
 
-const FB = { trava: null, piesok: null };
+const FB = { trava: null, piesok: null, det: [0, 0, 0] };
+let NULY_DET = null;                                   // spolocny nulovy atribut aDet pre ostrovy bez detailov (shader ho cita vzdy)
 function postavTeren(o) {
   const seg = o.menovany ? Math.round(THREE.MathUtils.clamp(o.ext * 0.8, 120, 300)) : Math.round(THREE.MathUtils.clamp(o.R * 1.15, 70, 170));
   const geo = new THREE.PlaneGeometry(o.ext * 2, o.ext * 2, seg, seg).rotateX(-Math.PI / 2);
@@ -477,7 +498,7 @@ function postavTeren(o) {
   geo.computeVertexNormals();
 
   // color = trava/hora, aPiesok = farba plaze (rgb) + kolko travy (w); shader ich zmiesa (trsy travy na okraji plaze)
-  const nor = geo.attributes.normal, farby = new Float32Array(poz.count * 3), piesky = new Float32Array(poz.count * 4);
+  const nor = geo.attributes.normal, farby = new Float32Array(poz.count * 3), piesky = new Float32Array(poz.count * 4), det = o.farba && o.detaily ? new Float32Array(poz.count * 3) : null;
   const t2 = new THREE.Color(), t3 = new THREE.Color(), ps = new THREE.Color();
   const T = terenOstrova(o), tr1 = odtienOstrova(o, T.tr[0]), tr2 = odtienOstrova(o, T.tr[1]);
   const S = THREE.MathUtils.smoothstep;
@@ -511,12 +532,17 @@ function postavTeren(o) {
       t2.lerp(SKALA_V, S(strmost, 0.3, 0.5) * 0.9 * v);
     }
     t2.offsetHSL(0, 0, n * 0.03); ps.offsetHSL(0, 0, n * 0.03);
-    if (o.farba) { FB.trava = t2; FB.piesok = ps; o.farba(x - o.x, z - o.z, h, FB, P_ZAKLAD); }
+    if (o.farba) { FB.trava = t2; FB.piesok = ps; FB.det[0] = FB.det[1] = FB.det[2] = 0; o.farba(x - o.x, z - o.z, h, FB, P_ZAKLAD); if (det) det.set(FB.det, i * 3); }
     farby.set([t2.r, t2.g, t2.b], i * 3);
     piesky.set([ps.r, ps.g, ps.b, S(h, hranica - 0.4, hranica + 1.8)], i * 4);
   }
   geo.setAttribute('color', new THREE.BufferAttribute(farby, 3));
   geo.setAttribute('aPiesok', new THREE.BufferAttribute(piesky, 4));
+  if (det) geo.setAttribute('aDet', new THREE.BufferAttribute(det, 3));
+  else {
+    if (!NULY_DET || NULY_DET.count < poz.count) NULY_DET = new THREE.BufferAttribute(new Float32Array(poz.count * 3), 3);
+    geo.setAttribute('aDet', NULY_DET);
+  }
   const teren = new THREE.Mesh(geo, matTeren);
   teren.position.set(o.x, 0, o.z);
   teren.receiveShadow = true;

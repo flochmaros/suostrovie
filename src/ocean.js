@@ -57,6 +57,11 @@ for (const v of VLNY) {
 glsl += '  return r;\n}\n' + glslPosun + '  return r;\n}\n';
 
 export const uCas = { value: 0 };
+// vodne zony s vlastnou farbou (zatoka Cierneho zuba): kruhy [x, z, polomer] vo svete; mimo nich sa voda nemeni
+export const uZatoka = { value: Array.from({ length: 16 }, () => new THREE.Vector4(0, 0, 0, 0)) };
+export function nastavVodneZony(kruhy) {
+  uZatoka.value.forEach((v, i) => { const k = kruhy[i]; if (k) v.set(k[0], k[1], k[2], 1); else v.set(0, 0, 0, 0); });
+}
 export const VODA = { u: null };           // uniformy materialu vody (plni sa vo vytvorOcean)
 export const uPriliv = { value: 0 };
 // noc 0..1 (nastavuje pocasie.js) - svietiaci plankton, meduzy
@@ -220,6 +225,7 @@ uniform vec3 uObzor;
 uniform vec3 uZenit;
 uniform float uSvetlo;
 uniform float uNoc;
+uniform vec4 uZatoka[16];
 uniform vec3 uFaklaPoz;
 uniform vec3 uFaklaFarba;
 uniform vec4 uPoruchy[32];
@@ -362,10 +368,13 @@ void main() {
   vec3 dno = min(texture2D(uSvet, uvL).rgb, vec3(20.0));   // obmedzit jas (slnko na oblohe je extremne jasne)
 
   // pohltenie svetla vo vode: cervena zmizne najskor
-  vec3 prenos = exp(-hrubka * vec3(0.36, 0.07, 0.05));
+  // vodna zona (zatoka): tlmenejsia, zelenavo-bridlicova voda namiesto jasneho tyrkysu
+  float zz = 0.0;
+  for (int i = 0; i < 16; i++) { vec4 zk = uZatoka[i]; if (zk.w > 0.0) zz = max(zz, 1.0 - smoothstep(zk.z * 0.6, zk.z, length(p - zk.xy))); }
+  vec3 prenos = exp(-hrubka * mix(vec3(0.36, 0.07, 0.05), vec3(0.3, 0.2, 0.2), zz));
   // farba vody: ciry tyrkys (plytko) -> tmavy tyrkys -> safirova modra (hlboko)
   float hl01 = smoothstep(0.6, 14.0, hrubka);
-  vec3 hlbokaFarba = mix(vec3(0.02, 0.36, 0.36), vec3(0.004, 0.05, 0.20), smoothstep(0.15, 1.0, hl01)) * uSvetlo;
+  vec3 hlbokaFarba = mix(mix(vec3(0.02, 0.36, 0.36), vec3(0.03, 0.135, 0.11), zz), mix(vec3(0.004, 0.05, 0.20), vec3(0.01, 0.07, 0.07), zz), smoothstep(0.15, 1.0, hl01)) * uSvetlo;
   vec3 tint = 1.0 - exp(-hrubka * vec3(0.5, 0.16, 0.12));
   vec3 farba = dno * prenos + hlbokaFarba * tint;
   // svetlo prechadzajuce hrebenmi vln (tyrkysovy nadych)
@@ -443,6 +452,7 @@ export function vytvorOcean(g) {
   mat.uniforms.uPriliv = uPriliv;
   mat.uniforms.uVlnySila = uVlnySila;
   mat.uniforms.uNoc = uNoc;
+  mat.uniforms.uZatoka = uZatoka;
   mat.uniforms.uFaklaPoz = uFaklaPoz;
   mat.uniforms.uFaklaFarba = uFaklaFarba;
   mat.uniforms.uPoruchy = { value: poruchy };
