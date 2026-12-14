@@ -30,7 +30,7 @@ predmet('drevo', { meno: 'Drevo', ikona: ik('log', '#b07a45'), popis: 'Poleno zo
 predmet('palica', { meno: 'Palica', ikona: ik('wood-stick', '#c9a06a'), popis: 'Suchá palica.',
   model: modelPalica() });
 predmet('kamen', { meno: 'Kameň', ikona: ik('rock', '#a19d95'), popis: 'Hodí sa na nástroje.',
-  model: modelKamen() });
+  model: modelKamen(), modelZem: modelKamen(4) });     // modelZem = jednoduchsi model lezaci na zemi (vykon)
 predmet('obsidian', { meno: 'Obsidián', ikona: ik('crystal-growth', '#56487e'), popis: 'Čierne sopečné sklo, ostré ako britva.',
   model: modelObsidian() });
 predmet('sira', { meno: 'Síra', ikona: ik('ore', '#e8d040'), popis: 'Žltá hrudka z kráteru.',
@@ -38,7 +38,7 @@ predmet('sira', { meno: 'Síra', ikona: ik('ore', '#e8d040'), popis: 'Žltá hru
 predmet('kokos', { meno: 'Kokos', ikona: ik('coconuts', '#8a5a32'), popis: 'Jedlo aj pitie.', jedlo: { sytost: 10, voda: 30 },
   model: modelKokos() });
 predmet('musla', { meno: 'Mušľa', ikona: ik('spiral-shell', '#f2cdb5'), popis: 'Pekná mušľa z pláže.',
-  model: modelMusla() });
+  model: modelMusla(), modelZem: modelMusla(56, 10) });
 predmet('list', { meno: 'Palmový list', ikona: ik('monstera-leaf', '#5fae4c'), popis: 'Na strechy a vlákno.',
   model: modelList() });
 predmet('vlakno', { meno: 'Vlákno', ikona: ik('herbs-bundle', '#d6c08a'), popis: 'Z kríkov a trávy, na viazanie.',

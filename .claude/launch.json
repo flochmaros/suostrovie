@@ -96,6 +96,17 @@
         "PORT": "8161"
       },
       "port": 8161
+    },
+    {
+      "name": "hra-optim",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "server.py"
+      ],
+      "env": {
+        "PORT": "8171"
+      },
+      "port": 8171
     }
   ]
 }

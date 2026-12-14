@@ -50,6 +50,7 @@ body.v-pauze #hud { visibility: hidden; }
 .pz-list.aktivna { display: block; animation: pz-zjav .25s; }
 #nastavenia label { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 9px 2px; font-weight: 800; font-size: 14.5px; cursor: pointer; border-bottom: 1px solid rgba(13,59,79,.14); }
 #nastavenia input[type=range] { width: 180px; flex: none; accent-color: #14808c; }
+#nastavenia select { flex: none; font: inherit; font-size: 14px; padding: 3px 8px; border-radius: 8px; border: 1px solid rgba(13,59,79,.3); background: #f4fbfb; color: #0d3b4f; }
 #nastavenia input[type=checkbox] { width: 19px; height: 19px; flex: none; accent-color: #14808c; }
 #ovladanie { margin-top: 10px; font-size: 13px; }
 .ov-mriezka { display: grid; grid-template-columns: 58px 1fr; gap: 6px 10px; align-items: baseline; line-height: 1.75; }

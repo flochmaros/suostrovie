@@ -10,6 +10,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { bodG, M, KVALITY, spravujSvetla, BEZ_OPTIM } from './vykon.js';
 
 export const VRSTVA_VODA = 1;
 export const SLNKO = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(58), THREE.MathUtils.degToRad(150));
@@ -68,6 +69,10 @@ export function vytvorGrafiku() {
   slnko.shadow.normalBias = 0.04;
   scena.add(slnko, slnko.target);
 
+  // aktualne nastavenie kvality (nastavKvalitu) + prepinace casti na meranie (vyp)
+  const K = { bloomMierka: 1, bloomZap: true, podvod: 2, tienKazdy: 1, svetla: 99, pomer: 1.25 };
+  const vyp = {};
+  let cisloSnimky = 0;
   // textura sveta bez vody (polovicne rozlisenie staci)
   const velkost = new THREE.Vector2();
   renderer.getDrawingBufferSize(velkost);
@@ -75,9 +80,14 @@ export function vytvorGrafiku() {
     type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(velkost.x / 2, velkost.y / 2),
   });
 
-  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(velkost.x, velkost.y, { type: THREE.HalfFloatType, samples: 4 }));
-  composer.addPass(new RenderPass(scena, kamera));
+  const ciel = new THREE.WebGLRenderTarget(velkost.x, velkost.y, { type: THREE.HalfFloatType, samples: 4 });
+  const composer = new EffectComposer(renderer, ciel);
+  const renderPass = new RenderPass(scena, kamera);
+  composer.addPass(renderPass);
   const bloom = new UnrealBloomPass(velkost.clone(), 0.4, 0.45, 2.2);   // makka ziara odleskov a svietiacich veci (jas > 2.2)
+  // bloom v zmensenom rozliseni (kvalita.bloom 0.5 = polovica): rozmazana ziara to nepozna
+  const bloomSetSize = bloom.setSize.bind(bloom);
+  bloom.setSize = (w, h) => bloomSetSize(Math.max(1, Math.round(w * K.bloomMierka)), Math.max(1, Math.round(h * K.bloomMierka)));
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
   // farebne ladenie (po tone mappingu): sytost, kontrast, tiene do modra / svetla do tepla, vignetacia
@@ -148,17 +158,43 @@ export function vytvorGrafiku() {
     renderer.setSize(innerWidth, innerHeight);
     renderer.getDrawingBufferSize(velkost);
     composer.setSize(innerWidth, innerHeight);
-    podvod.setSize(velkost.x / 2, velkost.y / 2);
+    podvod.setSize(Math.round(velkost.x / K.podvod), Math.round(velkost.y / K.podvod));
     uObrazovka.value.copy(velkost);
+  }
+
+  // kvalita: 'nizka' | 'stredna' | 'vysoka' (vykon.js KVALITY)
+  function nastavKvalitu(meno, bloomPovoleny = true) {
+    if (BEZ_OPTIM) meno = 'povodna';
+    const q = KVALITY[meno]; if (!q) return;
+    K.meno = meno;
+    K.pomer = q.pomer; K.podvod = q.podvod; K.tienKazdy = q.tienKazdy; K.svetla = q.svetla;
+    K.bloomMierka = q.bloom || 1; K.bloomZap = q.bloom > 0 && bloomPovoleny;
+    bloom.enabled = K.bloomZap && !vyp.bloom;
+    renderer.setPixelRatio(Math.min(devicePixelRatio, q.pomer));
+    if (slnko.shadow.mapSize.x !== q.tien) {
+      slnko.shadow.mapSize.set(q.tien, q.tien);
+      slnko.shadow.map?.dispose(); slnko.shadow.map = null;     // vytvori sa nova pri dalsom kresleni
+    }
+    krokTiena = (2 * S) / q.tien;
+    const typ = q.tienPcfSoft ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+    if (renderer.shadowMap.type !== typ) {
+      renderer.shadowMap.type = typ;
+      scena.traverse(o => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; });
+    }
+    ciel.samples = q.msaa;
+    zmenVelkost();
+    composer.reset(ciel);                          // MSAA zmena: render targety sa vytvoria nanovo
+    composer.setSize(innerWidth, innerHeight);
+    K.priZmene?.(q);                               // main.js: dohlad vegetacie
   }
   addEventListener('resize', zmenVelkost);
 
-  const krokTiena = (2 * S) / 4096;
+  let krokTiena = (2 * S) / 4096;
   return {
     uNocGrad: grad.uniforms.uNoc,
     renderer, scena, kamera, slnko,
     obloha, hemi, obnovProstredie, bloom,
-    podvod, uObrazovka, strachPass,
+    podvod, uObrazovka, strachPass, composer, K, vyp, nastavKvalitu,
     // strach 0..1, pulz 0..1 (uder srdca); vola main.js kazdy snimok
     nastavStrachObrazu(strach, pulz = 0) {
       strachPass.enabled = strach > 0.003;
@@ -173,15 +209,29 @@ export function vytvorGrafiku() {
       slnko.target.position.set(x, stred.y, z);
       slnko.position.set(x, stred.y, z).addScaledVector(SLNKO, 250);
     },
+    // kreslenie snimky: tiene -> svet bez vody (textura pre vodu) -> svet s vodou + bloom + farby (composer)
+    // bodG = meranie casu prechodov (len pri hra.vykon('meraj'))
     vykresli() {
       renderer.info.reset();
-      renderer.shadowMap.needsUpdate = true;
-      kamera.layers.disable(VRSTVA_VODA);
-      renderer.setRenderTarget(podvod);
-      renderer.render(scena, kamera);
-      kamera.layers.enable(VRSTVA_VODA);
-      renderer.setRenderTarget(null);
+      cisloSnimky++;
+      spravujSvetla(scena, kamera, vyp.svetla ? 99 : K.svetla);
+      scena.updateMatrixWorld();                    // raz za snimok (nie v kazdom render volani)
+      const auto = scena.matrixWorldAutoUpdate; scena.matrixWorldAutoUpdate = false;
+      bodG('priprava');
+      // mapa tienov sa prekresli v prvom render volani (svet bez vody); pri nizkej kvalite len kazdy 2. snimok
+      renderer.shadowMap.enabled = !vyp.tiene;
+      renderer.shadowMap.needsUpdate = cisloSnimky % K.tienKazdy === 0 || M.zap;
+      if (!vyp.voda) {
+        kamera.layers.disable(VRSTVA_VODA);
+        renderer.setRenderTarget(podvod);
+        renderer.render(scena, kamera);
+        kamera.layers.enable(VRSTVA_VODA);
+        renderer.setRenderTarget(null);
+      }
+      bodG('tiene+svetBezVody');
       composer.render();
+      bodG('svetSVodou+post');
+      scena.matrixWorldAutoUpdate = auto;
     },
   };
 }

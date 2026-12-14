@@ -7,6 +7,7 @@
 // Rovnaké rekvizity jednej budovy sa kreslia cez InstancedMesh; budova mimo dosahu (160 m) sa nekreslí.
 // Interakcie (E): truhlica (sklad, páčenie/kľúč), debna, posteľ (spánok), stojan so zbraňami, sud (rozbiť úderom / naliať),
 // sušiak a iné zdroje (dorastajú), kľúče na klinci, listy a mapy (Denník → Listy), ohnisko (skutočný oheň z ohen.js).
+import { BEZ_OPTIM } from './vykon.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
@@ -115,15 +116,20 @@ function postavBudovu(b) {
     const v = [p.meno]; if (p.def.prazdny) v.push(p.def.prazdny); if (p.def.potom) v.push(p.def.potom); if (p.def.t === 'sud') v.push('sud_rozbity');
     for (const m of new Set(v)) { if (!skupiny.has(m)) skupiny.set(m, []); skupiny.get(m).push(p); }
   }
+  // gula celej budovy (svetove suradnice, skupina je v 0,0,0): kamera aj tiene kreslia len budovy v zabere (vykon)
+  let polomer = 4, sy = 0;
+  for (const p of polozky) { polomer = Math.max(polomer, Math.hypot(p.wx - b.x, p.wz - b.z) + 3); sy += p.wy || 0; }
+  const gula = new THREE.Sphere(new THREE.Vector3(b.x, polozky.length ? sy / polozky.length : 0, b.z), polomer + 6);
   for (const [meno, zoz] of skupiny) {
     const im = new THREE.InstancedMesh(vzor(meno), MAT, zoz.length);
-    im.frustumCulled = false; im.receiveShadow = true; im.castShadow = zoz.length > 0 && !/^(zbran|krigel|flase|lampas|kocky|mapa|listy|pohare)/.test(meno);
+    if (BEZ_OPTIM) im.frustumCulled = false; else im.boundingSphere = gula;
+    im.receiveShadow = true; im.castShadow = zoz.length > 0 && !/^(zbran|krigel|flase|lampas|kocky|mapa|listy|pohare)/.test(meno);
     zoz.forEach((p, i) => { p.slot[meno] = { im, i }; });
     g.add(im);
   }
   const obj = { id: b.id, g, polozky, x: b.x, y: b.y, z: b.z, rot: b.rot || 0, naSvet };
   for (const p of polozky) ukaz(p, null, true);
-  g.visible = false;
+  g.visible = false; g.userData.cast = 'osada';
   scena.add(g);
   budovy.push(obj);
   return obj;
