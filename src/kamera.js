@@ -10,6 +10,7 @@ import { vzdialenostKJaskyni } from './horor_zona.js';
 import { tlmUhol } from './hrac.js';
 import { vzdialenostKPevnosti } from './pevnost.js';
 import { nastavenia } from './nastavenia.js';
+import { cit as prudCit } from './prudy.js';
 
 const tlm = THREE.MathUtils.damp;
 const SMER = new THREE.Vector3(), CIEL = new THREE.Vector3(), POHLAD = new THREE.Vector3();
@@ -70,7 +71,7 @@ export function vytvorKameru(kamera) {
       kamera.rotation.y += (Math.random() - 0.5) * k.otras;
       k.otras *= Math.exp(-dt * 14);
     }
-    const fov = (70 + Math.min(rychlost, 16) * 0.9 - 14 * m) * (1 - 0.2 * priblizenie);   // mierenie hodu (m) aj z diel (priblizenie)
+    const fov = (70 + Math.min(rychlost, 16) * 0.9 + prudCit.fov - 14 * m) * (1 - 0.2 * priblizenie);   // mierenie hodu (m) aj z diel (priblizenie)
     if (Math.abs(kamera.fov - fov) > 0.05) { kamera.fov = tlm(kamera.fov, fov, 3, dt); kamera.updateProjectionMatrix(); }
   };
   return k;

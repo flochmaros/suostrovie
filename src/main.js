@@ -536,7 +536,7 @@ function aktualizuj(dt) {
   if (!vKanoe && !naPalube) kanoe = lodBlizko(1e9) || kanoe;                    // na brehu je aktivna najblizsia lod
   const lx = vKanoe || naPalube ? kanoe.poz.x : hrac.poz.x, lz = vKanoe || naPalube ? kanoe.poz.y : hrac.poz.z;
   if (--prudKrakenT <= 0) { prudKrakenT = 60; prudKrakenVyhra = stavKraken().vyhra; }
-  aktualizujPrudy(dt, cas, { hrac, lode, naLodi: vKanoe || naPalube, poz: { x: lx, z: lz }, burka: poc?.burka, svetlo: poc?.svetlo ?? 1, maj4: jeZapaleny(4), krakenVyhra: prudKrakenVyhra });   // unasanie lodi a plavca, vzhlad prudov
+  aktualizujPrudy(dt, cas, { hrac, lode, aktivna: kanoe, pena, naLodi: vKanoe || naPalube, poz: { x: lx, z: lz }, burka: poc?.burka, svetlo: poc?.svetlo ?? 1, maj4: jeZapaleny(4), krakenVyhra: prudKrakenVyhra });   // unasanie lodi a plavca, vzhlad prudov
   for (const l of lode) l.posadka = (vKanoe || naPalube) && l === kanoe;          // len posadka moze vylievat vodu (V)
   for (const l of lode) if (!(vKanoe && l === kanoe) && Math.hypot(l.poz.x - lx, l.poz.y - lz) < 250) l.aktualizuj(dt, cas, false);
   kolizieLodi(lode);
@@ -800,7 +800,7 @@ function devPirati(co) {
 }
 window.hra = {
   pirati: () => konzolaPiratov(), osadaVeci: stavOsadaVeci,
-  prudy: () => konzolaPrudov((x, z) => teleportDev(x, z)),
+  prudy: () => konzolaPrudov((x, z) => teleportDev(x, z), () => ({ aktivna: kanoe, naLodi: vKanoe || naPalube })),
   g, hrac, kamera, objavene, oznam, get kanoe() { return kanoe; }, lode, kam, scena, zobrate, sloty, stavPreziti,
   hodina: hodinaHry, bledi: () => stavBledych(), rezia: stavRezie, hluk, bledyZoz: zoznamBledych, bledyAI: v => (bledyNast.ai = v ?? !bledyNast.ai), bledySem: () => bledySem(hrac)?.id, vykuk: () => vykukniSem(hrac)?.id ?? 'nie je strom',
   pevnost: () => PEVNOST, kraken: stavKraken, polozene: zoznamPolozenych, strely: stavStrely, vystrel: vystrelProjektil, harpuna: stavHarpuny,
