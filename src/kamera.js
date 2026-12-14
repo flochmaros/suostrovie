@@ -17,11 +17,11 @@ const SMER = new THREE.Vector3(), CIEL = new THREE.Vector3(), POHLAD = new THREE
 export const CITLIVOST = 0.0032;
 
 export function vytvorKameru(kamera) {
-  const k = { yaw: -Math.PI / 2, pitch: 0.28, vzdialenost: 6, akt: 6, ciel: new THREE.Vector3(), prvy: true, otras: 0, mier: 0 };
+  const k = { yaw: -Math.PI / 2, pitch: 0.28, vzdialenost: 6, akt: 6, ciel: new THREE.Vector3(), prvy: true, otras: 0, mier: 0, zoom: 0 };
   k.zatras = sila => { k.otras = Math.max(k.otras, sila); };
   const p = new THREE.Vector3();
 
-  k.aktualizuj = (dt, t, cielPoz, { vKanoe = false, smerKanoe = 0, rychlost = 0, podVodu = false, extra = 0, mierenie = false, volna = false, priblizenie = 0 } = {}) => {
+  k.aktualizuj = (dt, t, cielPoz, { vKanoe = false, smerKanoe = 0, rychlost = 0, podVodu = false, extra = 0, mierenie = false, volna = false, priblizenie = 0, zoom = 0 } = {}) => {
     k.yaw -= mys.dx * CITLIVOST * nastavenia.citlivost;
     k.mier = tlm(k.mier, mierenie ? 1 : 0, 11, dt);                    // 0 = bezna kamera, 1 = cez prave rameno
     k.pitch = THREE.MathUtils.clamp(k.pitch + mys.dy * CITLIVOST * nastavenia.citlivost * (1 - 0.3 * k.mier), mierenie ? -1.05 : -0.6, 1.35);
@@ -33,6 +33,7 @@ export function vytvorKameru(kamera) {
     k.ciel.z = tlm(k.ciel.z, cielPoz.z, 25, dt);
     k.ciel.y = tlm(k.ciel.y, cielPoz.y, 14, dt);
 
+    k.zoom = tlm(k.zoom, zoom, 6, dt);                                   // prachove zbrane: jemne priblizenie pri miereni (strely.js)
     const m = k.mier;
     const ciel = THREE.MathUtils.lerp(vKanoe ? k.vzdialenost + 3.5 + extra : k.vzdialenost, 2.9, m);
     // pri miereni sa stred obeznej drahy posunie nad prave rameno; pri pohlade hore kamera neklesa pod zem, len sa sklopi
@@ -71,7 +72,7 @@ export function vytvorKameru(kamera) {
       kamera.rotation.y += (Math.random() - 0.5) * k.otras;
       k.otras *= Math.exp(-dt * 14);
     }
-    const fov = (70 + Math.min(rychlost, 16) * 0.9 + prudCit.fov - 14 * m) * (1 - 0.2 * priblizenie);   // mierenie hodu (m) aj z diel (priblizenie)
+    const fov = (70 + Math.min(rychlost, 16) * 0.9 + prudCit.fov - 14 * m - k.zoom) * (1 - 0.2 * priblizenie);   // mierenie hodu (m) aj z diel (priblizenie)
     if (Math.abs(kamera.fov - fov) > 0.05) { kamera.fov = tlm(kamera.fov, fov, 3, dt); kamera.updateProjectionMatrix(); }
   };
   return k;

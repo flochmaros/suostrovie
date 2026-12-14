@@ -4,7 +4,7 @@ import { vytvorGrafiku, FARBA_HMLY } from './grafika.js';
 import { skuskaLudi } from './ludia.js';
 import { zasahni, aktualizujBoj, initBoj, stav as bojStav } from './boj.js';
 import { initHarpunu, pripojLano, aktualizujHarpunu, harpunaTaha, napovedaHarpuny, stavHarpuny } from './harpuna.js';
-import { initStrely, vstupStrely, aktualizujStrely, mieriSa, napovedaStrelby, najdiLeziace, zoberLeziace, ulozStrely, nacitajStrely, stavStrely, vystrelProjektil } from './strely.js';
+import { initStrely, vstupStrely, aktualizujStrely, mieriSa, napovedaStrelby, najdiLeziace, zoberLeziace, ulozStrely, nacitajStrely, ulozPrask, nacitajPrask, zoomMierenia, stavStrely, vystrelProjektil } from './strely.js';
 import { initVstup, klavesy, mys, stlacene, stlac, spotrebuj, koniecSnimku } from './vstup.js';
 import { initSvet, aktualizujSvet, vyskaTerenu, ostrovPri, startovaciaPozicia, najblizsiPredmet, zober, zobrate, uzlyPri, BIOM_MENO, pasmo, PASMA, MENOVANE_OSTROVY } from './svet.js';
 import { vytvorOcean, vyskaVody, priliv, uNoc, stopaLode, uVlnySila } from './ocean.js';
@@ -174,6 +174,7 @@ try {
     nacitajStaty(u.staty);
     nacitajHmlu(u);
     nacitajStrely(u.strely);
+    nacitajPrask(u.prask);
     nacitajPolozene(u.polozene, u.cas || 0);
     if (Array.isArray(u.postel)) postel = u.postel;
     if ((u.vKanoe || u.naPalube) && kanoe) nastup();
@@ -189,7 +190,7 @@ function uloz() {
   try {
     localStorage.setItem(KLUC, JSON.stringify({ hrac: hrac.poz.toArray(),
       lode: lode.map(l => ({ d: l.druh, x: +l.poz.x.toFixed(1), z: +l.poz.y.toFixed(1), s: +l.smer.toFixed(3), u: l.uroven, v: l.vyl, sk: l.sklad, tr: Math.round(l.trup), vo: +l.voda.toFixed(2) })), aktivna: lode.indexOf(kanoe), lodenice: ulozLodenice(),
-      ts: Date.now(), dielna: ulozDielnu(), zbrojnica: ulozZbrojnicu(), osadaVeci: ulozOsadaVeci(), vKanoe, naPalube, objavene: [...objavene], zobrate: [...zobrate], inventar: sloty, cas, rastliny: stavRastlin(), preziti: ulozPreziti(), pocasie: ulozPocasie(), ohne: ulozOhne(), varenie: ulozVarenie(), fakle: ulozFakle(), stavby: ulozStavby(), ulohy: ulozUlohy(), majaky: ulozMajaky(), znacky: ulozZnacky(), hmla: ulozHmlu(), postel, staty: ulozStaty(), recepty: ulozRecepty(), zatoka: ulozPoklad(), pevnost: ulozPevnost(), pirati: ulozPirati(), strely: ulozStrely(), polozene: ulozPolozene() }));
+      ts: Date.now(), dielna: ulozDielnu(), zbrojnica: ulozZbrojnicu(), osadaVeci: ulozOsadaVeci(), vKanoe, naPalube, objavene: [...objavene], zobrate: [...zobrate], inventar: sloty, cas, rastliny: stavRastlin(), preziti: ulozPreziti(), pocasie: ulozPocasie(), ohne: ulozOhne(), varenie: ulozVarenie(), fakle: ulozFakle(), stavby: ulozStavby(), ulohy: ulozUlohy(), majaky: ulozMajaky(), znacky: ulozZnacky(), hmla: ulozHmlu(), postel, staty: ulozStaty(), recepty: ulozRecepty(), zatoka: ulozPoklad(), pevnost: ulozPevnost(), pirati: ulozPirati(), strely: ulozStrely(), prask: ulozPrask(), polozene: ulozPolozene() }));
     return true;
   } catch (e) { return false; /* ukladanie nedostupne */ }
 }
@@ -706,7 +707,7 @@ function aktualizuj(dt) {
   const stred = vKanoe ? kanoe.model.position : hrac.poz;
   const cielKamery = vKanoe ? new THREE.Vector3(kanoe.poz.x, kanoe.y + (kanoe.stat.kamY ?? 1.5), kanoe.poz.y) : new THREE.Vector3(hrac.poz.x, hrac.poz.y + 1.55, hrac.poz.z);
   if (strelba.kamera) cielKamery.add(strelba.kamera);       // pri mierení z diel sa kamera presunie nad strielajuci bok
-  kam.aktualizuj(dt, cas, cielKamery, { vKanoe, smerKanoe: kanoe.smer, extra: (kanoe.stat.kam ?? 0) * (1 - 0.7 * (strelba.kamera?.blizko ?? 0)), rychlost: vKanoe ? kanoe.rychlost() : 0, podVodu: hrac.potapa, mierenie: mieriSa(), volna: !!strelba.volnaKamera || mieriSa(), priblizenie: strelba.kamera?.blizko ?? 0 });
+  kam.aktualizuj(dt, cas, cielKamery, { vKanoe, smerKanoe: kanoe.smer, extra: (kanoe.stat.kam ?? 0) * (1 - 0.7 * (strelba.kamera?.blizko ?? 0)), rychlost: vKanoe ? kanoe.rychlost() : 0, podVodu: hrac.potapa, mierenie: mieriSa(), volna: !!strelba.volnaKamera || mieriSa(), priblizenie: strelba.kamera?.blizko ?? 0, zoom: zoomMierenia() });
   kameraKovania(kamera);                                // detail na kovadlinu pri rucnom kovani
 
   poc = aktualizujPocasie(dt, cas, stred);

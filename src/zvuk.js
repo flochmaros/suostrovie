@@ -311,11 +311,13 @@ export const zvuky = {
     burst(0.85, 'lowpass', 460, 0.65, 0.8, z); setTimeout(() => burst(0.9, 'lowpass', 330, 0.2, 0.7, z), 170); setTimeout(() => burst(1.1, 'lowpass', 260, 0.1, 0.7, z), 420);
   },
   cvak: () => { burst(0.03, 'bandpass', 3200, 0.3, 4); ton(900, 0.03, 0.06, 500); setTimeout(() => burst(0.35, 'highpass', 4000, 0.04), 40); },   // zvlhnuty prach: len cvaknutie a pssst
+  // spust kresadlovej zamky: kohutik buchne o kresadlo a na panvicke zasyci (potom pride vystrel)
+  zamok: () => { burst(0.025, 'bandpass', 3000, 0.3, 4); ton(650, 0.035, 0.07, 380); setTimeout(() => burst(0.14, 'highpass', 4200, 0.08), 30); },
   // nabijanie: 0 sypanie prachu, 1 vlozenie gulky, 2 pchanie prutikom, 3 kohutik napnuty, 4 hotovo (cvaknutie zamku)
   nabijaj: krok => {
     if (krok === 0) { for (let i = 0; i < 7; i++) setTimeout(() => burst(0.05, 'highpass', 4200, 0.05, 0.8), i * 38); }
     else if (krok === 1) { ton(1500, 0.05, 0.08, 1100); burst(0.05, 'bandpass', 2600, 0.12, 3); }
-    else if (krok === 2) { for (let i = 0; i < 3; i++) setTimeout(() => { burst(0.09, 'bandpass', 700, 0.14, 2); ton(220, 0.08, 0.12, 120); }, i * 240); }
+    else if (krok === 2) { burst(0.09, 'bandpass', 700, 0.14, 2); ton(220, 0.08, 0.12, 120); }          // jedno pritlacenie nabijakom (strely.js ich pusti 3x)
     else if (krok === 3) { burst(0.04, 'bandpass', 2800, 0.16, 4); ton(520, 0.05, 0.08, 380); }
     else { burst(0.04, 'bandpass', 3400, 0.22, 4); ton(780, 0.06, 0.1, 520); setTimeout(() => ton(1040, 0.05, 0.06, 840), 70); }
   },
