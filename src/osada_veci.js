@@ -167,6 +167,25 @@ function obnovStav() {
   }
 }
 
+// AI: námorník zoberie jednu strelnú zbraň (pištoľ / mušketa) zo stojana v okruhu r m od (x, z); vráti id zbrane alebo null (prázdne stojany nekradne)
+export function zoberZoStojana(x, z, r = 9) {
+  let naj = null, nd = r;
+  for (const b of budovy) for (const p of b.polozky) {
+    if (p.meno !== 'stojan_zbrane' || !p.zb || !p.key) continue;
+    const d = Math.hypot(p.wx - x, p.wz - z), vz = S(p.key).vz || {};
+    if (d < nd && p.zb.some(([id, n]) => (id === 'pistol' || id === 'musketa') && n - (vz[id] || 0) > 0)) { nd = d; naj = p; }
+  }
+  if (!naj) return null;
+  const s = S(naj.key), vz = s.vz = { ...(s.vz || {}) };
+  const [id] = naj.zb.find(([i, n]) => (i === 'pistol' || i === 'musketa') && n - (vz[i] || 0) > 0);
+  vz[id] = (vz[id] || 0) + 1;
+  obnovStav();
+  dispatchEvent(new CustomEvent('hluk', { detail: { x: naj.wx, z: naj.wz, dosah: 6, druh: 'zbrane' } }));
+  return id;
+}
+// kolko strelnych zbrani este ostava na stojanoch (pre diagnostiku)
+export const zbraneNaStojanoch = () => budovy.flatMap(b => b.polozky).filter(p => p.meno === 'stojan_zbrane' && p.key).map(p => ({ key: p.key, x: p.wx, z: p.wz, ostava: p.zb.filter(([id]) => id === 'pistol' || id === 'musketa').map(([id, n]) => [id, n - ((S(p.key).vz || {})[id] || 0)]) }));
+
 // ---------- zdroje, ktore dorastaju (susiak, kos, dosky...) ----------
 function zasoba(p) {
   const s = st.v[p.key], d = p.def;
