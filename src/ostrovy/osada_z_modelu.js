@@ -88,8 +88,8 @@ export function zModelu(Z, J, ZAR = {}, PODL = {}) {
     const pk = (j.otvory || []).find(o => o.typ === 'poklop');
     if (id === 'sklad' && pk) {
       const hl = -(j.podlahy.pivnica ?? -3), cs = j.kolizie.filter(c => c.c[1] + c.s[1] / 2 <= 0.05 && c.c[1] < -0.5);
-      const x0 = Math.min(...cs.map(c => c.c[0] - c.s[0] / 2)) + 0.45, x1 = Math.max(...cs.map(c => c.c[0] + c.s[0] / 2)) - 0.45;
-      const z0 = Math.min(...cs.map(c => c.c[2] - c.s[2] / 2)) + 0.45, z1 = Math.max(...cs.map(c => c.c[2] + c.s[2] / 2)) - 0.45;
+      const [rw, rd] = j.rozmer, x0 = Math.max(-rw / 2 + 0.45, Math.min(...cs.map(c => c.c[0] - c.s[0] / 2)) + 0.45), x1 = Math.min(rw / 2 - 0.45, Math.max(...cs.map(c => c.c[0] + c.s[0] / 2)) - 0.45);   // jama nesmie vybehnut za steny budovy (schodisko von z pivnice)
+      const z0 = Math.max(-rd / 2 + 0.45, Math.min(...cs.map(c => c.c[2] - c.s[2] / 2)) + 0.45), z1 = Math.min(rd / 2 - 0.45, Math.max(...cs.map(c => c.c[2] + c.s[2] / 2)) - 0.45);
       nastavJamy([...JAMY.filter(q => q.b !== 'sklad'), { b: 'sklad', x0, x1, z0, z1, hl }]);
       // podlaha nad jamou s otvorom pre poklop (pod nou sa da chodit, hore sa stoji na doskach)
       const [hx, hz] = pk.s.length === 2 ? pk.s : [pk.s[0], pk.s[1]], px0 = pk.c[0] - hx / 2, px1 = pk.c[0] + hx / 2, pz0 = pk.c[2] - hz / 2, pz1 = pk.c[2] + hz / 2;

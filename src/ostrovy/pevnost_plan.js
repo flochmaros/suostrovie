@@ -367,7 +367,7 @@ export const AI = {
     hl('vazenie', [[ZK[0].dvereBod[0], ZK[0].dvereBod[1] + 0.5, ZK[0].dvereBod[2] ?? ZK[0].y], [ZK[3].dvereBod[0], ZK[3].dvereBod[1] + 0.5, ZK[3].y]]),
     hl('zadny_dvor', [[262, -22, TY], [262, -6, TY], [262, 10, TY]]),
     hl('molo', [[42, -16, Y], [42, 16, Y], [34, 7, Y], [16, 7, Y], [34, -7, Y], [16, -7, Y]]),
-    hl('brana_dole', [[203, 0, yT(203, 0)], [184, 12, yT(184, 12)], [170, 2, yT(170, 2)], [142, 6, yT(142, 6)], [112, 22, yT(112, 22)], [62, 4, yT(62, 4)], [46, 0, Y]]),
+    hl('brana_dole', [[203, 0, yT(203, 0)], [184, 12, yT(184, 12)], [170, 2, yT(170, 2)], [142, 6, yT(142, 6)], [112, 26, yT(112, 26)], [62, 4, yT(62, 4)], [46, 0, Y]]),
   ],
   // stojaci strazcovia [u, v, y, du, dv]; pevnostnych je presne 11 (indexy veze/jaskyne nasleduju)
   straze: [

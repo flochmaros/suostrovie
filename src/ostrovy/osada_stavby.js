@@ -542,6 +542,11 @@ export function postavOsadu(zona, J = null, ZAR = {}, PODL = {}) {
   hrana('m_st', 'c_hlavna_0'); hrana('nam_stred', najblizsi(...Z.uzly.get('nam_stred'), m => m.startsWith('c_')));
   // vstupy novych budov: uzol `_vnut` kazdych dveri sa spoji so stredom (alebo horou) budovy
   for (const h of Z.zModelu) for (const d of DVERE.filter(x => x.b === h.id && x.uzly)) { const hore = d.y > Z.uzly.get(h.stred)[2] + 1.5; if (!hore || h.hore) hrana(d.uzly[2], hore ? h.hore : h.stred); }
+  // tesaren je otvorena zo strany cesty: stred sa napoji priamo na najblizsi uzol cesty (dvere v zadnej kolni su len doplnok)
+  if (Z.uzly.has('tesaren_stred')) {                     // stlpy v strede predu (x = -50) blokuju priamu cestu: obid medzi stlpmi
+    const yt = budova('tesaren').y, v1 = uzel('te_v1', -47.2, 83.6, yt), v2 = uzel('te_v2', -47.2, 88, yt);
+    hrana(najblizsi(-47.2, 83.6, yt, m => m.startsWith('c_')), v1, v2, 'tesaren_stred');
+  }
   Z.tag = null;
   // poradie postelí: prvych 9 = kasarne (POSADKA spi(0..8)), potom domy a krcma
   const poradie = [...Z.kasarenPostele, ...Z.postele.map((_, i) => i).filter(i => !Z.kasarenPostele.includes(i))];
