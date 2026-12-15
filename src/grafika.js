@@ -85,6 +85,12 @@ export function vytvorGrafiku() {
   const renderPass = new RenderPass(scena, kamera);
   composer.addPass(renderPass);
   const bloom = new UnrealBloomPass(velkost.clone(), 0.4, 0.45, 2.2);   // makka ziara odleskov a svietiacich veci (jas > 2.2)
+  // ochrana: prilis jasny pixel (napr. zablesk svetla tesne pri postave) prekroci HalfFloat -> nekonecno,
+  // rozmazanie z neho urobi NaN a bloom zacierni celu obrazovku. Jas pre bloom preto orezeme a NaN zahodime.
+  bloom.materialHighPassFilter.fragmentShader = bloom.materialHighPassFilter.fragmentShader.replace(
+    'vec4 texel = texture2D( tDiffuse, vUv );',
+    'vec4 texel = clamp( texture2D( tDiffuse, vUv ), 0.0, 40.0 ); if ( any( isnan( texel ) ) ) texel = vec4( 0.0 );');
+  bloom.materialHighPassFilter.needsUpdate = true;
   // bloom v zmensenom rozliseni (kvalita.bloom 0.5 = polovica): rozmazana ziara to nepozna
   const bloomSetSize = bloom.setSize.bind(bloom);
   bloom.setSize = (w, h) => bloomSetSize(Math.max(1, Math.round(w * K.bloomMierka)), Math.max(1, Math.round(h * K.bloomMierka)));
@@ -157,6 +163,9 @@ export function vytvorGrafiku() {
     kamera.updateProjectionMatrix();
     renderer.setSize(innerWidth, innerHeight);
     renderer.getDrawingBufferSize(velkost);
+    // composer si pamata vlastny pixelRatio z vytvorenia (1.25) -> po zmene kvality by kreslil v inom rozliseni
+    // nez textura pre vodu a voda by citala "svet pod sebou" posunuty (biele duchy postavy/listov na vode)
+    composer.setPixelRatio(renderer.getPixelRatio());
     composer.setSize(innerWidth, innerHeight);
     podvod.setSize(Math.round(velkost.x / K.podvod), Math.round(velkost.y / K.podvod));
     uObrazovka.value.copy(velkost);
