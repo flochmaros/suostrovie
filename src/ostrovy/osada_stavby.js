@@ -19,6 +19,7 @@ const T = 0.4;                                               // hrubka bezneho m
 const KLUCE = { cely: 'kluc od ciel', zbrojnica: 'kluc od zbrojnice', prachar: 'kluc od prachárne', kapitan: 'kluc od sidla' };
 
 import { zModelu } from './osada_z_modelu.js';
+import { distUsecka } from './pomoc.js';
 
 export function postavOsadu(zona, J = null, ZAR = {}, PODL = {}) {
   s0 = 4242;
@@ -462,22 +463,29 @@ export function postavOsadu(zona, J = null, ZAR = {}, PODL = {}) {
   // =============================================================== CESTY: dlazba a svetla
   Z.tag = 'cesty';
   const cestaKamen = [0x6a675f, 0x615e57, 0x726f66];
-  for (const c of CESTY) {
+  // Z-fighting: dlazdice na seba nesmu lezat koplanarne. 1) dlazdica, ktorej stred je v koridore inej (skor postavenej) cesty alebo v pôdoryse budovy, sa preskoci;
+  // 2) susedne dlazdice maju vyskovy odstup (j % 2 = 3 cm) a kazda cesta vlastny (ri % 3 = 1 cm) - hlbkovy buffer ich vzdy rozlisi; 3) vrch je 6 cm nad terenom
+  //    (pri 3 cm sa miestami prelinal s trojuholnikmi siete terenu).
+  const budovyPodlah = BUDOVY.filter(b => b.id !== 'citadela' && b.id !== 'molo' && b.id !== 'zeriav').map(b => ({ b, w: b.pad?.[0] ?? b.w, d: b.pad?.[1] ?? b.d }));
+  const vBudove = (x, z, m) => budovyPodlah.some(({ b, w, d }) => { const c = Math.round(Math.cos(b.rot)), s2 = Math.round(Math.sin(b.rot)), dx = x - b.x, dz = z - b.z, lx = dx * c - dz * s2, lz = dx * s2 + dz * c; return Math.abs(lx) < w / 2 + m && Math.abs(lz) < d / 2 + m; });
+  const vInejCeste = (x, z, ri) => { for (let k = 0; k < ri; k++) { const o = CESTY[k]; for (let i = 1; i < o.body.length; i++) if (distUsecka(x, z, o.body[i - 1].x, o.body[i - 1].z, o.body[i].x, o.body[i].z) < o.hw * 0.8) return true; } return false; };
+  CESTY.forEach((c, ri) => {
     for (let i = 1; i < c.body.length; i++) {
       const a = c.body[i - 1], b = c.body[i], dx = b.x - a.x, dz = b.z - a.z, Ls = Math.hypot(dx, dz), n = Math.max(1, Math.round(Ls / 1.9)), ry = Math.atan2(dx, dz), sr = Math.sin(ry), cr = Math.cos(ry);
-      const dl = Ls / n + 0.08;
+      const dl = Ls / n + 0.05;
       for (let j = 0; j < n; j++) {
         const t = (j + 0.5) / n, x = a.x + dx * t, z = a.z + dz * t, w = c.hw * 1.7 + (j % 2) * 0.25 - 0.1, h0 = terenOsady(x, z);
+        if (vInejCeste(x, z, ri) || vBudove(x, z, 0.4)) continue;
         // dlazdica lezi na ceste: sklon pozdlz usekov (a.y -> b.y), naprec rovno (cesta je zarezana naplocho); vyska podla najvyssieho rohu (nikdy pod zemou),
         // hrubka kryje miesta, kde je teren pod rohmi nizsie (nic nevisi vo vzduchu)
         const sklon = (b.y - a.y) / Ls;
         let vyc = 0, nizke = 0;
-        for (const [su, sv] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]]) {
+        for (const [su, sv] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]]) {
           const lx = su * w / 2, lz = sv * dl / 2, qx = x + lx * cr + lz * sr, qz = z - lx * sr + lz * cr, o = terenOsady(qx, qz) - (h0 + sklon * lz);
           vyc = Math.max(vyc, o); nizke = Math.min(nizke, o);
         }
         const rx = -Math.atan(sklon), rz = 0;
-        const hr = 0.22 - nizke, vrch = h0 + vyc + 0.03;
+        const hr = 0.25 - nizke, vrch = h0 + vyc + 0.06 + (j % 2) * 0.03 + (ri % 3) * 0.01;
         Z.d('blok', x, z, vrch - hr / 2, ry, w, hr, dl, vyber(cestaKamen), rx, rz);
       }
     }
@@ -489,7 +497,7 @@ export function postavOsadu(zona, J = null, ZAR = {}, PODL = {}) {
         for (let d = 0; d < Ls; d += 2) { akum += 2; if (akum >= (c.id === 'hlavna' ? 24 : 34)) { akum = 0; const x = a.x + dx * d - dz * (c.hw + 1.2), z = a.z + dz * d + dx * (c.hw + 1.2); Z.svetlo('lampas', x, z, terenOsady(x, z) - 0.1, 0, 10); } }
       }
     }
-  }
+  });
 
   // =============================================================== NAVIGACNY GRAF: cesty (uzly po ~9 m), dvere, zluceny strom
   for (const c of CESTY) {

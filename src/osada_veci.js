@@ -40,7 +40,8 @@ if (!new URLSearchParams(location.search).has('bezglb')) {
     nacitany = true;
   } catch (e) { console.warn('Rekvizity osady: model z Blenderu sa nenacital, ostanu kvadre', e.message); }
 }
-const vzor = meno => VZORY[meno] || (VZORY[meno] = new THREE.BoxGeometry(0.5, 0.5, 0.5).translate(0, 0.25, 0));
+const ALIAS = { truhlica_pokladnica: 'truhlica_zamknuta' };      // rekvizita bez vlastného modelu = model iného mena
+const vzor = meno => VZORY[meno] || VZORY[ALIAS[meno]] || (VZORY[meno] = new THREE.BoxGeometry(0.5, 0.5, 0.5).translate(0, 0.25, 0));
 
 // ---------- stav (uklada sa) ----------
 let st = { v: {} };
@@ -56,6 +57,28 @@ function rng(seed) {
   return () => { h = Math.imul(h ^ (h >>> 16), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
 }
 const losuj = (tabulka, r) => tabulka.flatMap(([id, a, b, p]) => (PREDMETY[id] && r() < p ? [[id, a + Math.floor(r() * (b - a + 1))]] : []));
+
+// cenné nálezy: zvuk a oznam (truhlica, debna)
+const CENNE = new Set(['dublona', 'zlaty_prsten', 'zlaty_retaz', 'strieborny_pohar', 'drahokam', 'mapa_pokladu', 'perla', 'nacrt', 'stary_kompas', 'kluc_skladu', 'kluc_kapitana', 'kluc_prachare', 'kluc_ciel']);
+function lesk(zoz) {
+  const c = zoz.filter(([id]) => CENNE.has(id));
+  if (!c.length) return;
+  zvuky.poklad?.();
+  ctx.oznam?.('✨ Cenný nález: ' + c.map(([id]) => PREDMETY[id].ikona + ' ' + PREDMETY[id].meno).join(', '));
+}
+// žiara nad neotvorenými truhlicami (sprity v skupine budovy; zamknuté svietia silnejšie)
+let TEX_ZIARA = null;
+function matZiara(hex) {
+  if (!TEX_ZIARA) {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,0.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    TEX_ZIARA = new THREE.CanvasTexture(c);
+  }
+  return new THREE.SpriteMaterial({ map: TEX_ZIARA, color: hex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.95 });
+}
+const MAT_ZIARA = { bezna: null, zamknuta: null };
 
 // da veci hracovi; co sa nezmesti, ostane lezat pri nom
 function daj(zoznam, poz) {
@@ -116,10 +139,14 @@ function postavBudovu(b) {
     const v = [p.meno]; if (p.def.prazdny) v.push(p.def.prazdny); if (p.def.potom) v.push(p.def.potom); if (p.def.t === 'sud') v.push('sud_rozbity');
     for (const m of new Set(v)) { if (!skupiny.has(m)) skupiny.set(m, []); skupiny.get(m).push(p); }
   }
-  // gula celej budovy (svetove suradnice, skupina je v 0,0,0): kamera aj tiene kreslia len budovy v zabere (vykon)
-  let polomer = 4, sy = 0;
-  for (const p of polozky) { polomer = Math.max(polomer, Math.hypot(p.wx - b.x, p.wz - b.z) + 3); sy += p.wy || 0; }
-  const gula = new THREE.Sphere(new THREE.Vector3(b.x, polozky.length ? sy / polozky.length : 0, b.z), polomer + 6);
+  // gula celej budovy v LOKALNYCH suradniciach skupiny (skupina je posunuta a otocena; bounding sphere sa transformuje jej maticou - svetove
+  // suradnice tu davali gulu daleko od budovy a rekvizity sa mizli, ked kamera nesmerovala na to "falosne" miesto): kamera aj tiene kreslia len budovy v zabere
+  let mx = 0, my = 0, mz = 0;
+  for (const p of polozky) { mx += p.lx; my += p.ly; mz += p.lz; }
+  const np = Math.max(1, polozky.length); mx /= np; my /= np; mz /= np;
+  let polomer = 4;
+  for (const p of polozky) polomer = Math.max(polomer, Math.hypot(p.lx - mx, p.ly - my, p.lz - mz) + 3);
+  const gula = new THREE.Sphere(new THREE.Vector3(mx, my, mz), polomer + 4);
   for (const [meno, zoz] of skupiny) {
     const im = new THREE.InstancedMesh(vzor(meno), MAT, zoz.length);
     if (BEZ_OPTIM) im.frustumCulled = false; else im.boundingSphere = gula;
@@ -127,7 +154,13 @@ function postavBudovu(b) {
     zoz.forEach((p, i) => { p.slot[meno] = { im, i }; });
     g.add(im);
   }
-  const obj = { id: b.id, g, polozky, x: b.x, y: b.y, z: b.z, rot: b.rot || 0, naSvet };
+  const ziary = [];
+  for (const p of polozky) if (p.def.t === 'truhla' && p.key) {
+    const zam = !!p.def.zam, sp = new THREE.Sprite(zam ? (MAT_ZIARA.zamknuta ||= matZiara(0xffc850)) : (MAT_ZIARA.bezna ||= matZiara(0xffe8b0)));
+    sp.position.set(p.lx, p.ly + (zam ? 0.95 : 0.8), p.lz); sp.scale.setScalar(zam ? 1.0 : 0.65); sp.renderOrder = 5; sp.userData = { p, zam, f: Math.random() * 6 };
+    g.add(sp); ziary.push(sp);
+  }
+  const obj = { id: b.id, ziary, g, polozky, x: b.x, y: b.y, z: b.z, rot: b.rot || 0, naSvet };
   for (const p of polozky) ukaz(p, null, true);
   g.visible = false; g.userData.cast = 'osada';
   scena.add(g);
@@ -247,7 +280,7 @@ function ponukaPre(p, hrac, dt, hodina) {
     }
     case 'debna':
       if (s.l) return { text: 'prázdne' + (d.potom ? '' : ''), akcia: null, tichy: true };
-      return { text: E + 'prehľadať debnu', akcia: () => { s.l = 1; zvuky.uder('drevo'); const zoz = losuj(KORIST[d.korist] || KORIST.debna, rng(p.key)); if (!zoz.length) ctx.oznam?.('Debna je prázdna'); else daj(zoz, hrac); if (d.potom) ukaz(p, d.potom); } };
+      return { text: E + 'prehľadať debnu', akcia: () => { s.l = 1; zvuky.uder('drevo'); const zoz = losuj(KORIST[d.korist] || KORIST.debna, rng(p.key)); if (!zoz.length) ctx.oznam?.('Debna je prázdna'); else { daj(zoz, hrac); lesk(zoz); } if (d.potom) ukaz(p, d.potom); } };
     case 'postel': {
       const noc = hodina >= 19 || hodina < 5;
       return { text: E + (noc ? 'ľahnúť si a spať do rána' : 'zdriemnuť si'), akcia: () => ctx.spi?.({ x: p.wx, z: p.wz, y: p.wy, u: p.yaw + Math.PI }, noc) };
@@ -282,7 +315,7 @@ function ponukaPre(p, hrac, dt, hodina) {
     }
     case 'klin': {
       if (s.l) return { text: 'prázdny klin', akcia: null };
-      return { text: E + 'vziať kľúče z klinca', akcia: () => { s.l = 1; daj([d.kus], hrac); } };
+      return { text: E + 'vziať kľúče z klinca', akcia: () => { s.l = 1; daj([d.kus], hrac); lesk([d.kus]); } };
     }
     case 'list': return { text: E + 'prečítať list', akcia: () => { precitajSpravu(d.list); } };
   }
@@ -295,6 +328,7 @@ function otvor(p, s) {
     const r = rng(p.key), zoz = d.korist ? losuj(KORIST[d.korist] || [], r) : [];
     s.sk = novaTruhla(d.pol || 12);
     zoz.forEach(([id, n], i) => { s.sk[i] = { typ: id, pocet: n }; });
+    lesk(zoz);
   }
   zvuky.uder('drevo');
   otvorTruhlu(s.sk, d.nazov || 'Truhlica');
@@ -323,6 +357,11 @@ export function aktualizujOsadaVeci(dt, t, { hrac, pesi = true, tma = 1, hodina 
     const d = Math.hypot(b.x - hrac.x, b.z - hrac.z), v = d < DOSAH;
     if (b.g.visible !== v) { b.g.visible = v; if (v) obnovStav(); }
     if (d < 70) { blizko = true; zabezpecOhne(b); }
+    if (v) for (const sp of b.ziary) {
+      const { p, zam, f } = sp.userData, ot = !!S(p.key).sk;
+      sp.visible = !ot;
+      if (!ot) sp.scale.setScalar((zam ? 1.0 : 0.65) * (0.85 + 0.2 * Math.sin(t * 2.2 + f)));
+    }
   }
   if (blizko) aktualizujSvetla(hrac, t, tma); else svetla.forEach(l => (l.intensity = 0));
   // dorastanie zasob: vizual sa obnovi pri zmene

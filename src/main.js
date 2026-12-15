@@ -581,10 +581,10 @@ function aktualizuj(dt) {
         if (r !== true) oznam(r);
         else { hrac.zdvihni(); zvuky.uder('list'); oznam('Fakľa zapichnutá – <kbd>E</kbd> ju zoberieš späť'); }
       }
-    } else if (d?.id === 'utrzok_mapy') {
-      const u = pouziUtrzok(hrac.poz.x, hrac.poz.z);
-      if (!u) oznam('Na útržku je len to, čo už poznáš');
-      else { odober(d.id, 1); vykresliInventar(); hrac.drz(vybranyPredmet()); zvuky.zober(); oznam(`🗺 Útržok ukazuje ostrov: ${u.smer}, asi ${u.vzd} m – pozri mapu (<kbd>N</kbd>)`); }
+    } else if (d?.id === 'utrzok_mapy' || d?.id === 'mapa_pokladu') {
+      const u = pouziUtrzok(hrac.poz.x, hrac.poz.z), u2 = u && d.id === 'mapa_pokladu' ? pouziUtrzok(hrac.poz.x, hrac.poz.z) : null;   // mapa pokladu zakresli dva ostrovy
+      if (!u) oznam(d.id === 'mapa_pokladu' ? 'Mapa ukazuje len miesta, ktoré už poznáš' : 'Na útržku je len to, čo už poznáš');
+      else { odober(d.id, 1); vykresliInventar(); hrac.drz(vybranyPredmet()); zvuky.zober(); if (u2) zvuky.poklad?.(); oznam(`🗺 ${d.id === 'mapa_pokladu' ? 'Mapa pokladu' : 'Útržok'} ukazuje ostrov: ${u.smer}, asi ${u.vzd} m${u2 ? ` a ďalší: ${u2.smer}, asi ${u2.vzd} m` : ''} – pozri mapu (<kbd>N</kbd>)`); }
     } else if (d?.jedlo) {
       if (zjedz(d)) { pocitaj('jedla'); hlasUlohy('zjedz'); odober(d.id, 1); vykresliInventar(); zvuky.zober(); oznam(`Zjedol si: ${d.ikona} ${d.meno}`); }
       else oznam('Nie si hladný ani smädný');
