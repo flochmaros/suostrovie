@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import './kanoe.js';                                    // musi byt pred lod_piratska.js (importuju sa navzajom)
-import { OSADA_Z_MODELU, ZONY, AI, LOD, MOLO, SIDLO, F, TY, OY, CHODBA, STROP_OD, STROP_Y, KONIEC, DVERE, PAKA, naChodbe, sirkaJaskyne, naOstrov, doZony } from './ostrovy/pevnost_plan.js';
+import { OSADA_Z_MODELU, FORT_Z_MODELU, ZONY, AI, LOD, MOLO, SIDLO, F, TY, OY, CHODBA, STROP_OD, STROP_Y, KONIEC, DVERE, PAKA, naChodbe, sirkaJaskyne, naOstrov, doZony } from './ostrovy/pevnost_plan.js';
 import { ZMENA } from './ostrovy/osada_z_modelu.js';
 import { BUDOVY, padY } from './ostrovy/osada_teren.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -207,7 +207,7 @@ export const PEVNOST = {
   dela: pevnost.plan.dela.map(([u, v, y, ry]) => {
     const du = Math.sin(ry), dv = Math.cos(ry);
     return { ...bod(pevnost, u, v, y), ustie: bod(pevnost, u + du * 1.3, v + dv * 1.3, y + 0.78), smer: smerZ(pevnost, du, dv), rozsah: 0.62,
-      obsluha: bod(pevnost, u - du * 1.4, v - dv * 1.4, y) };
+      obsluha: bod(pevnost, u - du * 1.15, v - dv * 1.15, y) };
   }),
   lod: {
     ...bod(pevnost, LOD.u, LOD.v, 0), smer: smerZ(pevnost, -1, 0), mostik: bod(pevnost, LOD.u, -5.3, 1.8), kormidlo: bod(pevnost, LOD.u + 6.75, LOD.v, 1.62),
@@ -342,13 +342,25 @@ async function nacitajBudovyGlb(g) {
   } catch (e) { console.warn('Osada: budovy.glb sa nenacitalo, ostavaju sive boxy', e.message); }
 }
 
+// Drevený fort (citadela) z Blenderu: modely/osada/fort.glb (nastroje/blender/osada_fort.py). Sivé boxy citadely sa pri ňom nekreslia.
+async function nacitajFortGlb(g) {
+  try {
+    const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/');
+    const gl = await new GLTFLoader().setDRACOLoader(draco).loadAsync(new URL('../modely/osada/fort.glb', import.meta.url).href);
+    const b = PEVNOST.budovy_zona.find(x => x.id === 'citadela'), hi = gl.scene.getObjectByName('fort'), lo = gl.scene.getObjectByName('fort_lod1');
+    if (!b || !hi) return;
+    for (const o of [hi, lo]) if (o) { o.position.set(b.x, b.y, b.z); o.rotation.y = b.rot; o.traverse(m => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; } }); g.add(o); }
+    if (lo) { lo.visible = false; (pohyb.budovyLod ||= []).push({ hi, lo, x: b.x, z: b.z, r: 140 }); }
+  } catch (e) { console.warn('Osada: fort.glb sa nenacitalo', e.message); }
+}
+
 function postav(z) {
   const g = new THREE.Group();
   g.position.set(z.X, 0, z.Z); g.rotation.y = z.a;
   const pridaj = (m, u, v, y, ry = 0) => { m.position.set(u, y, v); m.rotation.y = ry; g.add(m); return m; };
   let staticke = z.D;
   const glbOsada = z === pevnost && OSADA_Z_MODELU;   // volitelne: modely budov z Blenderu (O2) namiesto sivych boxov
-  if (glbOsada) { const mimo = new Set(ZMENA); staticke = z.D.filter(d => !mimo.has(d[11])); nacitajBudovyGlb(g); }
+  if (glbOsada) { const mimo = new Set(ZMENA); if (FORT_Z_MODELU) mimo.add('citadela'); staticke = z.D.filter(d => !mimo.has(d[11])); nacitajBudovyGlb(g); if (FORT_Z_MODELU) nacitajFortGlb(g); }
   if (z === veza) {                                      // signalny kos je zvlast (da sa zhodit)
     staticke = z.D.filter(d => d[0] !== 'kos');
     pohyb.kos = pridaj(dielec('kos'), 0.6, 0.6, 36);
@@ -468,7 +480,7 @@ export function aktualizujPevnost(dt, cas, { stred, pesi }) {
   aktualizujDvere(dt, cas);
   if (pohyb.budovyLod?.length) {                                         // blízko = plný model, ďaleko = lod1 (menej trojuholníkov)
     const [pu, pv] = zoSveta(pevnost, hracRef.poz.x, hracRef.poz.z);
-    for (const o of pohyb.budovyLod) { const blizko = Math.hypot(pu - o.x, pv - o.z) < 75; o.hi.visible = blizko; o.lo.visible = !blizko; }
+    for (const o of pohyb.budovyLod) { const blizko = Math.hypot(pu - o.x, pv - o.z) < (o.r || 75); o.hi.visible = blizko; o.lo.visible = !blizko; }
   }
   if (pohyb.mreza) {
     pohyb.mreza.position.y = THREE.MathUtils.damp(pohyb.mreza.position.y, stav.mreza ? 4.2 : 0.9, 1.6, dt);

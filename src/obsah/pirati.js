@@ -54,6 +54,10 @@ export const DELA = {
   oblok: 1.05,            // rad od osi dela
   obsluh: 4,              // kolko diel naraz obsadia pri poplachu
   pesi: 22,               // zranenie pesieho hraca pri dopade do 3.2 m
+  varuj: 235,             // lod blizsie ako toto (a v zornom poli dela) = pevnost ju zacne varovat
+  varCas: [6, 9],         // s: kym zaznie varovny vystrel; po nom este s kym zacne strielat naostro (poplach)
+  zasoba: 4,              // gule pripravene pri kazdom dele pre hraca
+  hrac: { rychlost: 55, nabijanie: 4.5, dmg: 25 },   // delo obsluhovane hracom
 };
 
 export const CLNY = {

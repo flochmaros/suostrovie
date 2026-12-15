@@ -1131,6 +1131,7 @@ export function aktualizujPirati(dt, o) {
   let napoveda = aktualizujNpc(dt, { cas, pesi, blizko: bliz.pevnost, lod, kluc: G.kluc || pocet('kluc_ciel') > 0, hodina: o.hodina, alarm: PEVNOST.poplach, hluk: hlukPiratov, kotvisko: SC.zacata && !SC.hotova && !G.lodUkradnuta ? PEVNOST.lod.mostik : null });
   napoveda = aktualizujMorePiratov(dt, {
     cas, lod: S.lod, alarm: PEVNOST.poplach, ukradnuta: G.lodUkradnuta, zivy: o.zivy, pesi, vonku: mimoHradieb,
+    yaw: o.yaw, pitch: o.pitch, otvorene: o.otvorene, poplach: () => poplach(null, true),
     obsluhuje: i => ludia.some(p => p.stav === 'delo' && p.delo === i && p.c && Math.hypot(p.x - PEVNOST.dela[i].obsluha.x, p.z - PEVNOST.dela[i].obsluha.z) < 1),
     strazene: i => ludia.some(p => !p.mrtvy && p.stav !== 'uspaty' && p.c && Math.hypot(p.x - PEVNOST.dela[i].obsluha.x, p.z - PEVNOST.dela[i].obsluha.z) < 3 && Math.abs(p.poz.y - PEVNOST.dela[i].y) < 2),
     zbadany: () => { for (const c of clny) if (c.hon) c.t = Math.max(c.t, 2); },

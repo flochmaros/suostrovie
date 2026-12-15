@@ -149,7 +149,7 @@ export function postavOsadu(zona, J = null, ZAR = {}, PODL = {}) {
     // kryt: x -8..-3, z -4.6..-1.4, dvere na +z
     stena(L, -8, -3, -1.8, -1.4, 0, 2.6, [{ s: '+z', p: -5.5, sir: 1.1, meno: 'kryt', nazov: 'kryt munície' }]); stena(L, -8, -3, -4.6, -4.2, 0, 2.6); stena(L, -8, -7.6, -4.2, -1.8, 0, 2.6); stena(L, -3.4, -3, -4.2, -1.8, 0, 2.6);
     L.tvrd(-8.2, -2.8, -4.8, -1.2, 2.6, 2.95, vyber(STRECHA));
-    [-6.4, -2.2, 2.2, 6.4].forEach(x => { const [u, v] = L.p(x, 3.3); Z.dela.push([u, v, B.y, B.rot]); Z.d('delo', u, v, B.y, B.rot); Z.k(u - 0.5, u + 0.5, v - 0.6, v + 0.6, B.y, B.y + 0.9); });
+    [-6.4, -2.2, 2.2, 6.4].forEach(x => { const [u, v] = L.p(x, 3.3); Z.dela.push([u, v, B.y, B.rot]); Z.k(u - 0.5, u + 0.5, v - 0.6, v + 0.6, B.y, B.y + 0.9); });
     vec(L, 'debna', -5.8, -2.4, 0, 0.3, 0.45, 0.9); vec(L, 'sud', -4.4, -3.2, 0, 0, 0.4, 1.1);
     miesto(L, 'sklad', -5.5, -2.8); miesto(L, 'straz', 0, 2, 0, 0, 1); miesto(L, 'straz', -8, 2, 0, 0, 1);
     svetlo(L, 0, 4.2, 1.5, 11); svetlo(L, -5.5, -1.0, 2, 6);
@@ -353,25 +353,35 @@ export function postavOsadu(zona, J = null, ZAR = {}, PODL = {}) {
     // bastiony vo vsetkych rohoch (plosina na ochodzi, na nej dela)
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const x0 = sx > 0 ? hw - 8 : -hw, x1 = x0 + 8, z0 = sz > 0 ? hd - 8 : -hd, z1 = z0 + 8; L.tvrd(x0, x1, z0, z1, 0, H, vyber(KAMEN)); L.tvrd(sx > 0 ? x1 - 0.5 : x0, sx > 0 ? x1 : x0 + 0.5, z0, z1, H, H + PH, vyber(KAMEN)); L.tvrd(x0, x1, sz > 0 ? z1 - 0.5 : z0, sz > 0 ? z1 : z0 + 0.5, H, H + PH, vyber(KAMEN)); }
     // schody na ochodzu: pri bráne (juzne od nej) a pri zadnej stene
-    L.schody(6, 16, hd - t - 1.5, hd - t, 0, H, '+x'); L.schody(-16, -6, -hd + t, -hd + t + 1.5, 0, H, '-x');
+    L.schody(6, 16, hd - t - 1.5, hd - t, 0, H, '+x'); L.tvrd(16, 18.4, hd - t - 1.5, hd - t, 0, H, vyber(TMAVA)); L.schody(-16, -6, -hd + t, -hd + t + 1.5, 0, H, '-x');   // + podesta na konci predneho schodiska
     // dela na predných hradbach (smeruju na zapad)
-    for (const x of [-14, 14]) { const [u, v] = L.p(x, hd - 1.4); Z.dela.push([u, v, B.y + H, B.rot]); Z.d('delo', u, v, B.y + H, B.rot); Z.k(u - 0.6, u + 0.6, v - 0.5, v + 0.5, B.y + H, B.y + H + 0.9); }
+    // (kresli ich pevnost_dela.js: otacaju sa a hrac ich moze obsluhovat; tu su len data a kolizia)
+    for (const x of [-35, -14, 14, 35]) { const [u, v] = L.p(x, hd - 0.95); Z.dela.push([u, v, B.y + H, B.rot]); Z.k(u - 0.6, u + 0.6, v - 0.5, v + 0.5, B.y + H, B.y + H + 0.9); }
+    // strazny dom pri brane (zrub): x -13..-6, z 20.5..26; dvere na strane k bránovej osi (z = 23.25); model z Blenderu je osada_fort.py
+    { const x0 = -13, x1 = -6, z0 = 20.5, z1 = 26, tt = 0.3, hh = 2.8;
+      stena(L, x0, x1, z1 - tt, z1, 0, hh, [], TMAVA); stena(L, x0, x1, z0, z0 + tt, 0, hh, [], TMAVA); stena(L, x0, x0 + tt, z0 + tt, z1 - tt, 0, hh, [], TMAVA);
+      stena(L, x1 - tt, x1, z0 + tt, z1 - tt, 0, hh, [{ s: '+x', p: 23.25, sir: 1.2, v: 2.1, k: -1, meno: 'straznica', nazov: 'strážny dom' }], TMAVA);
+      L.tvrd(x0 - 0.4, x1 + 0.4, z0 - 0.4, z1 + 0.4, hh, hh + 0.35, vyber(STRECHA));
+      lok(L, 'cit_str_stred', -9.8, 23.25); miesto(L, 'straz', -9.9, 22.2, 0, 1, 0); miesto(L, 'straz', -9.9, 24.4, 0, 1, 0);
+      svetlo(L, -9.5, 23.2, 2.3, 7); hrana('cit_nad_1', 'citadela_straznica_von'); hrana('citadela_straznica_vnut', 'cit_str_stred'); }
     // brana: 2 kridla, paka vo vnutri
     const [pku, pkv] = L.p(4.0, hd - t - 1.3);
     Z.pakaBrany = [pku, pkv, B.y]; Z.d('podstavec_paky', pku, pkv, B.y);
     svetlo(L, 4, hd - t - 1.2, 3.4, 12, 'ohen'); svetlo(L, -4, hd - t - 1.2, 3.4, 12, 'ohen');
     Z.svetlo('lampas', ...L.p(-12, hd - 4), B.y, 0, 12); Z.svetlo('lampas', ...L.p(12, hd - 4), B.y, 0, 12);
-    Z.svetlo('lampas', ...L.p(0, -hd + 6), B.y, 0, 12); Z.svetlo('lampas', ...L.p(0, 2), B.y, 0, 12);
-    for (const x of [-30, -24, 24, 30]) { svetlo(L, x, hd - 0.5, H + 0.6, 7, 'fakla'); }
+    Z.svetlo('lampas', ...L.p(0, -hd + 6), B.y, 0, 12); Z.svetlo('lampas', ...L.p(3, 2), B.y, 0, 12);
+    for (const x of [-30, -24, 24, 30]) { svetlo(L, x, hd - 2.2, H + 1.1, 7, 'fakla'); }
     vec(L, 'debna', -26, hd - 5, 0, 0.1, 0.5, 1); vec(L, 'debna', -25, hd - 6.2, 0, 0.4, 0.5, 1); vec(L, 'sudl', -27.5, hd - 5.8, 0, 0, 0.43, 1.1);
     Z.ukryty.push(bodB(L, -26, hd - 5.5));
     // uzly: nadvorie, brana, ochodza (okruh), schody
     lok(L, 'cit_brana_von', 0, hd + 4); lok(L, 'cit_brana', 0, hd - 1.2); lok(L, 'cit_nad_1', 0, 14); lok(L, 'cit_nad_2', -12, 4); lok(L, 'cit_nad_3', 12, 4); lok(L, 'cit_nad_4', 0, -6); lok(L, 'cit_nad_5', -24, -6); lok(L, 'cit_nad_6', 24, 20); lok(L, 'cit_nad_7', 24, -10); lok(L, 'cit_nad_8', -4, -22);
-    hrana('cit_brana_von', 'cit_brana', 'cit_nad_1'); hrana('cit_nad_1', 'cit_nad_2', 'cit_nad_5'); hrana('cit_nad_1', 'cit_nad_3', 'cit_nad_6'); hrana('cit_nad_1', 'cit_nad_4', 'cit_nad_8'); hrana('cit_nad_3', 'cit_nad_7'); hrana('cit_nad_4', 'cit_nad_7');
-    lok(L, 'och_s0', 6, hd - t - 0.7); lok(L, 'och_s1', 15.4, hd - t - 0.7, H - 0.1); lok(L, 'och_z', 21, hd - 1.2, H); lok(L, 'och_b0', -6, -hd + t + 0.7); lok(L, 'och_b1', -15.4, -hd + t + 0.7, H - 0.1);
-    lok(L, 'och_1', 0, hd - 1.2, H); lok(L, 'och_2', -30, hd - 1.2, H); lok(L, 'och_3', -hw + 1.2, hd - 1.2, H); lok(L, 'och_4', -hw + 1.2, 0, H); lok(L, 'och_5', -hw + 1.2, -hd + 1.2, H); lok(L, 'och_6', -15, -hd + 1.2, H);
-    lok(L, 'och_7', 0, -hd + 1.2, H); lok(L, 'och_8', 30, -hd + 1.2, H); lok(L, 'och_9', hw - 1.2, -hd + 1.2, H); lok(L, 'och_10', hw - 1.2, 0, H); lok(L, 'och_11', hw - 1.2, hd - 1.2, H); lok(L, 'och_12', 30, hd - 1.2, H);
-    hrana('cit_nad_1', 'och_s0', 'och_s1', 'och_z'); hrana('och_z', 'och_1', 'och_2', 'och_3', 'och_4', 'och_5', 'och_6'); hrana('och_6', 'och_b1', 'och_b0', 'cit_nad_4'); hrana('och_6', 'och_7', 'och_8', 'och_9', 'och_10', 'och_11', 'och_12', 'och_z');
+    hrana('cit_brana_von', 'cit_brana', 'cit_nad_1'); hrana('cit_nad_1', 'cit_nad_2', 'cit_nad_5'); hrana('cit_nad_1', 'cit_nad_3', 'cit_nad_9', 'cit_nad_6'); hrana('cit_nad_1', 'cit_nad_4', 'cit_nad_8'); hrana('cit_nad_3', 'cit_nad_7'); hrana('cit_nad_4', 'cit_nad_7');
+    const OZ = hd - 2.0;                                      // pruh ochodze pri vnutornom okraji predneho muru (delá stoja bližšie k vonkajšiemu okraju)
+    lok(L, 'och_s0', 6, hd - t - 0.7); lok(L, 'och_s1', 15.4, hd - t - 0.7, H - 0.1); lok(L, 'och_land', 17.3, hd - t - 0.7, H); lok(L, 'och_s3', 17.7, OZ, H); lok(L, 'och_z', 21, OZ, H); lok(L, 'och_b0', -6, -hd + t + 0.7); lok(L, 'och_b1', -15.4, -hd + t + 0.7, H - 0.1);
+    lok(L, 'och_1', 0, OZ, H); lok(L, 'och_2', -30, OZ, H); lok(L, 'och_3', -hw + 1.2, OZ, H); lok(L, 'och_4', -hw + 1.2, 0, H); lok(L, 'och_5', -hw + 1.2, -hd + 1.2, H); lok(L, 'och_6', -15, -hd + 1.2, H);
+    lok(L, 'och_7', 0, -hd + 1.2, H); lok(L, 'och_8', 30, -hd + 1.2, H); lok(L, 'och_9', hw - 1.2, -hd + 1.2, H); lok(L, 'och_10', hw - 1.2, 0, H); lok(L, 'och_11', hw - 1.2, OZ, H); lok(L, 'och_12', 30, OZ, H);
+    lok(L, 'cit_nad_9', 14, 19.5);
+    hrana('cit_nad_1', 'och_s0', 'och_s1', 'och_land', 'och_s3', 'och_z'); hrana('och_z', 'och_1', 'och_2', 'och_3', 'och_4', 'och_5', 'och_6'); hrana('och_6', 'och_b1', 'och_b0', 'cit_nad_4'); hrana('och_6', 'och_7', 'och_8', 'och_9', 'och_10', 'och_11', 'och_12', 'och_z');
     Z.citadelaB = B;
   }
 
