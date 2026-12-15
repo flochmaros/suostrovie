@@ -129,3 +129,29 @@ predmet('taborak', { meno: 'Táborák', ikona: ik('campfire', '#ef7a2f'), kopa: 
 // ---- lodenica (polozit: 'lodenica' = klavesa F polozi lodenicu pri brehu, spracuva main.js + lodenica.js) ----
 predmet('lodenica', { meno: 'Lodenica', ikona: ik('wood-canoe', '#b07a45', ['claw-hammer', '#b8b2a6', .55, 250, -20]), kopa: 2, polozit: 'lodenica', popis: 'Stavba pri vode. Polož (F) na breh do 40 m od vody; v nej staviaš a vylepšuješ lode (E).',
   model: modelLodenica() });
+
+// ---- infiltracia Cierneho zuba (PLAN_INFILTRACIA.md, cast B): rum, verbovaci list, uspavaci prasok ----
+// (pirat_satka / pirat_vesta / pirat_nohavice su vo vystroji: obsah/vystroj.js)
+// rum: tmavozelena flasa s korkom a papierovou etiketou (navnada pre pirátov, E ho použije v osade)
+predmet('rum', { meno: 'Fľaša rumu', kopa: 6, ikona: ik('rum', '#8a4a22'), popis: 'Pirátsky rum – piráti by za ňu predali aj vlastnú šabľu. Dá sa ním niekoho zabaviť (alebo niečo primiešať).',
+  model: [spoj(
+    fv(new THREE.CylinderGeometry(0.075, 0.08, 0.2, 10).translate(0, 0.1, 0), 0x2f4a2a),
+    fv(new THREE.SphereGeometry(0.075, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 0.2, 0), 0x2f4a2a),
+    fv(new THREE.CylinderGeometry(0.026, 0.04, 0.11, 8).translate(0, 0.29, 0), 0x2f4a2a),
+    fv(new THREE.CylinderGeometry(0.03, 0.03, 0.03, 8).translate(0, 0.35, 0), 0x9a7a4a),
+    fv(new THREE.CylinderGeometry(0.083, 0.083, 0.09, 10, 1, true).translate(0, 0.1, 0), 0xe0d2a8)), MAT_V] });
+// verbovaci list: stoceny pergamen s cervenou pecatou, previazany snurou (cita sa cez F -> Dennik, Listy)
+predmet('verbovaci_list', { meno: 'Verbovací list', kopa: 1, cita: 'verbovaci_list', ikona: ik('scroll-unfurled', '#d8b88a'),
+  popis: 'List s pečaťou Čierneho zuba. Ukáž ho pri bráne – prijmú ťa ako nováčika. Vyber ho a stlač F, ak si ho chceš prečítať.',
+  model: [spoj(
+    fv(new THREE.CylinderGeometry(0.045, 0.045, 0.3, 10).rotateZ(Math.PI / 2).translate(0, 0.045, 0), 0xe0cfa0),
+    fv(new THREE.TorusGeometry(0.047, 0.008, 4, 10).rotateY(Math.PI / 2).translate(0, 0.045, 0), 0x6a3a22),
+    fv(new THREE.CylinderGeometry(0.03, 0.03, 0.012, 8).rotateX(Math.PI / 2).translate(0, 0.045, 0.047), 0x8a2a20)), MAT_V] });
+// uspavaci prasok: kozeny mechurik zviazany snurou, vo vnutri fialkasty prasok
+predmet('uspavaci_prasok', { meno: 'Uspávací prášok', kopa: 10, ikona: ik('prach', '#a98ac8'),
+  popis: 'Zomleté okvetie s kvapkou žabieho jedu. Primiešaný do rumu uspí toho, kto ho vypije. (Z kvetu, jedu a huby – Tab.)',
+  model: [spoj(
+    fv(new THREE.SphereGeometry(0.09, 10, 8).scale(1, 0.9, 1).translate(0, 0.085, 0), 0x6b5a7a),
+    fv(new THREE.CylinderGeometry(0.03, 0.05, 0.05, 8).translate(0, 0.18, 0), 0x6b5a7a),
+    fv(new THREE.TorusGeometry(0.034, 0.007, 4, 8).rotateX(Math.PI / 2).translate(0, 0.17, 0), 0xc8a060),
+    fv(new THREE.CylinderGeometry(0.04, 0.02, 0.03, 8).translate(0, 0.22, 0), 0xa98ac8)), MAT_V] });

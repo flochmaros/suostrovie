@@ -27,6 +27,7 @@ export const TIERY = {
   krab:    { f: 0xc8422c, o: 0x7a2414, r: 0.5, m: 0.15 },
   supina:  { f: 0x2f2420, o: 0xff5a10, r: 0.45, m: 0.35, zar: true },
   zelezo:  { f: 0x7a736b, o: 0x34302c, r: 0.62, m: 0.4 },
+  pirat:   { f: 0xa8453a, o: 0x4a2a1e, r: 0.9, m: 0 },   // prevlek: tlmene vyblednute farby
 };
 
 // ---------- materialy (zdielane, jedna sada na tier) ----------
@@ -47,6 +48,10 @@ function mat(t) {
       z: std(0x5a1a10, 0.7), oko: std(0x0c0c0c, 0.12, 0.3), v: std(0x4a3020, 0.9) }),
     supina: () => ({ a: std(0x2e2522, 0.42, 0.45), b: std(0x4a3a33, 0.5, 0.3), c: std(0xd2bf9c, 0.55),
       zar: std(0x3a0e04, 0.6, 0, { emissive: 0xff5a10, emissiveIntensity: 1.0 }) }),
+    // pirat: a = vyblednuta cervena satka, b = tmavsia (zahyby, okraj), c = bodky, v = povraz, u = tmavy uzol, k = kozena vesta,
+    // l = svetlejsia koza (sniurovanie, zaplaty), t = nohavice, t2 = zaplata/zosivnuty lem, m = mosadz
+    pirat: () => ({ a: std(0x7c3a34, 0.92), b: std(0x5a2a26, 0.95), c: std(0xb8aa86, 0.9), v: std(0x8a7452, 0.9), u: std(0x2a1f18, 0.9),
+      k: std(0x4b3727, 0.82), l: std(0x6d4f37, 0.85), t: std(0x4b4d56, 0.95), t2: std(0x6c5f45, 0.95), m: std(0x9d8444, 0.45, 0.5) }),
     // a = kovana platna (ploche plosky = stopy po kladive), b = tmavsie lemy, c = obruseny kov (nity), r = mosadzne znaky,
     // z = tmava koza pod platmi, v = remene, u = podrazky
     zelezo: () => ({ a: std(0x514b45, 0.62, 0.4, { flatShading: true }), b: std(0x302b28, 0.7, 0.35), c: std(0x857d72, 0.5, 0.45),
@@ -845,8 +850,95 @@ function cizma(t, k) {
 }
 function cizmy(t) { return [{ j: 'kL', o: cizma(t, -1), bake: [0, 0.47, 0] }, { j: 'kP', o: cizma(t, 1) }]; }
 
+// ---------- PIRATSKY PREVLEK (tier 'pirat'): satka, vesta, nohavice – obrana 0, len vzhlad ----------
+function piratHlava() {
+  const m = mat('pirat'), g = new THREE.Group(), v = new THREE.Vector3();
+  // satka: kupola + zatylok (mierne zvlnena latka) a okraj cez celo
+  const zvlna = (a, th) => 1 + 0.018 * Math.sin(a * 7 + th * 4) * Math.min(1, th * 4);
+  kupolaHelmy(g, 'pirat', m.a, m.a, 0.6 * PI, 0.42 * PI, zvlna, 56, 0.004);
+  // dva zvisle zvy (zahyby latky) cez temeno + svetlejsi pas cez celo - nech to nie je „huba“ s bodkami
+  for (const a of [-0.5 * PI, -0.2 * PI, 0.2 * PI, 0.5 * PI, 0.8 * PI, 1.2 * PI, 1.5 * PI]) {
+    const pts = [0.06, 0.2, 0.34, 0.46, 0.56].map(thp => { bodHlavy(thp * PI, a, 0.0125, v); return [v.x, v.y, v.z]; });
+    if (Math.abs(wr(a)) < 0.7) pts.length = 3;                         // vpredu zvy konci nad celom
+    ciara(g, m.b, pts, 0.0035);
+  }
+  g.add(M(gPas(R_OKRAJ + 0.016, R_OKRAJ + 0.016, 0.01, 0.017), m.c, HC[0], Y_OKRAJ + 0.004, HC[2]));
+  // uzol vzadu nad zatylkom + dva konce visiace dole (hojdaju sa)
+  bodHlavy(0.58 * PI, PI, 0.012, v);
+  g.add(M(gGula(0.026, 8, 6), m.b, v.x, v.y, v.z + 0.01, 1, 0.85, 1));
+  [[-0.016, 0.15, 0], [0.018, 0.12, 1.7]].forEach(([dx, L, f]) => {
+    const s = new THREE.Group();
+    s.add(M(G('psatkaK' + L, () => new THREE.BoxGeometry(0.036, L, 0.007).translate(0, -L / 2, 0)), m.a));
+    s.add(M(G('psatkaKz' + L, () => new THREE.BoxGeometry(0.037, 0.012, 0.0075).translate(0, -L + 0.006, 0)), m.b));
+    s.position.set(v.x + dx, v.y - 0.01, v.z + 0.03); s.rotation.x = 0.12;
+    g.add(kyvadlo(zapec(s), f, 1, -0.4, 0.4));
+  });
+  return [{ j: 'hlava', o: zapec(g), bake: [0, 0, 0] }];
+}
+function piratTelo() {
+  const m = mat('pirat'), g = new THREE.Group();
+  const pas = (mm, y, d, hr, hy = hr) => g.add(M(gPas((rT(y) + d) * SX, (rT(y) + d) * SZ, hr, hy), mm, 0, y, 0));
+  const A0 = 0.2 * PI;                                              // predny otvor vesty: |a| < A0
+  g.add(M(G('pvesta', () => obrucGeo((y, v) => rT(y) + 0.02 + 0.012 * v, 0.465, 0.07, SX, SZ, A0, 2 * PI - A0, 32, 8)), m.k));
+  for (const k of [-1, 1]) {                                        // lemy vesty + zosivnuty vrch ramena
+    g.add(M(gRurka('pvl' + k, [0.455, 0.37, 0.28, 0.19, 0.1, 0.072].map(y => elip(k * A0, y, rT(y) + 0.024 + 0.012 * (0.465 - y) / 0.4)), 0.0085), m.l));
+  }
+  // snurovanie krizom po prednom otvore
+  [0.4, 0.33, 0.26, 0.19].forEach(y => {
+    const r = y2 => rT(y2) + 0.03 + 0.012 * (0.465 - y2) / 0.4;
+    ciara(g, m.v, [elip(-A0, y, r(y)), elip(A0, y - 0.034, r(y - 0.034))], 0.0045);
+    ciara(g, m.v, [elip(A0, y, r(y)), elip(-A0, y - 0.034, r(y - 0.034))], 0.0045);
+  });
+  // zaplata na boku + mosadzne gombiky na lemoch
+  const zp = M(G('pzapl', () => new THREE.BoxGeometry(0.07, 0.075, 0.008)), m.t2, ...bodTrupu(-0.13, 0.27, 0.03)); zp.rotation.set(0, 0.55, 0.08); g.add(zp);
+  for (const [x, y] of [[0.17, 0.2], [0.18, 0.33]]) g.add(M(gGula(0.009, 6, 4), m.m, ...bodTrupu(x, y, 0.036)));
+  // sirsia sarpa (vyblednuta cervena) + uzol na boku s dvoma koncami + tenky opasok s prackou
+  pas(m.b, 0.085, 0.032, 0.03, 0.05);
+  pas(m.a, 0.09, 0.037, 0.016, 0.03);
+  pas(m.u, 0.125, 0.032, 0.008, 0.012);
+  g.add(M(G('pprac', () => new THREE.BoxGeometry(0.05, 0.036, 0.01)), m.m, ...bodTrupu(0, 0.125, 0.044)));
+  const ak = 0.5, rr = rT(0.09) + 0.045, kx = rr * SX * Math.sin(ak), kz = -rr * SZ * Math.cos(ak);
+  g.add(M(gGula(0.03, 8, 6), m.b, kx, 0.09, kz, 1, 1, 0.8));
+  [[-0.012, 0.15, 0.3], [0.016, 0.115, 1.8]].forEach(([dx, L, f]) => {
+    const s = new THREE.Group();
+    s.add(M(G('ptail' + L, () => new THREE.BoxGeometry(0.04, L, 0.008).translate(0, -L / 2, 0)), m.a));
+    s.position.set(kx + dx, 0.075, kz - 0.008); s.rotation.x = 0.2;
+    g.add(kyvadlo(zapec(s), f, 1, -0.05, 0.5));
+  });
+  return [{ j: 'chrbat', o: zapec(g), bake: [0, 0, 0] }];
+}
+function piratNohy() {
+  const m = mat('pirat'), g = new THREE.Group(), K = [-1, 1];
+  const st = K.map(() => new THREE.Group()), kol = K.map(() => new THREE.Group());
+  g.add(M(gSukna(0.01), m.t, 0, -0.05, 0, SXs, 1, SZs));   // pas a boky nohavic (prikryje aj zakladnu sukienku postavy)
+  const rv = (y, d) => g.add(M(gPas((rS(y) + d) * SXs, (rS(y) + d) * SZs, 0.01, 0.016), m.v, 0, y, 0));
+  rv(0.082, 0.016); rv(0.066, 0.016);                                // povraz okolo pasu + uzol s dvoma koncami
+  const a = -0.35, rr = rS(0.075) + 0.026, kx = rr * SXs * Math.sin(a), kz = -rr * SZs * Math.cos(a);
+  g.add(M(gGula(0.02, 8, 6), m.u, kx, 0.075, kz));
+  [[-0.012, 0.11, 0.9], [0.014, 0.085, 2.2]].forEach(([dx, L, f]) => {
+    const s = pramen(m.v, L, M(gGula(0.012, 6, 4), m.u)); s.position.set(kx + dx, 0.068, kz - 0.008); s.rotation.x = 0.3;
+    g.add(kyvadlo(zapec(s), f, 1, -0.05, 0.5));
+  });
+  K.forEach((k, i) => {
+    st[i].add(M(gValec(0.095, 0.087, 0.26, 12), m.t, 0, -0.285, 0));                         // nohavica po koleno
+    // holen: rovna nohavica po polovicu lyta, zosivnuty strapaty lem (vlakna)
+    kol[i].add(M(G('pholen', () => new THREE.CylinderGeometry(0.087, 0.083, 0.27, 12, 1, true).translate(0, -0.135, 0)), m.t));
+    kol[i].add(M(gPas(0.085, 0.085, 0.006, 0.014), m.t2, 0, -0.27, 0));
+    for (const an of uhly(9, -PI, PI)) { const h = new THREE.Group(); h.position.set(0.085 * Math.sin(an), -0.274, -0.085 * Math.cos(an)); h.rotation.y = -an; h.add(M(G('plem', () => rohGeo(0.03, 0.009, 0.3).rotateX(PI)), m.t2)); kol[i].add(h); }
+    kol[i].add(capa(m.t));
+    if (k > 0) {                                                                          // zaplata s krizovymi stehmi na pravom kolene
+      const z = M(G('pkolz', () => new THREE.BoxGeometry(0.09, 0.08, 0.008)), m.t2, 0.0, 0.02, -0.11); z.rotation.set(0.25, 0, 0.12); kol[i].add(z);
+      ciara(kol[i], m.u, [[-0.034, -0.012, -0.117], [0.034, 0.05, -0.117]], 0.0035); ciara(kol[i], m.u, [[0.034, -0.012, -0.117], [-0.034, 0.05, -0.117]], 0.0035);
+    } else { const z = M(G('pstehno', () => new THREE.BoxGeometry(0.05, 0.065, 0.008)), m.t2, -0.04, -0.2, -0.094); z.rotation.set(0, -0.35, -0.2); st[i].add(z); }
+  });
+  const out = [{ j: 'telo', o: zapec(g), bake: [0, 0, 0] }];
+  K.forEach((k, i) => out.push({ j: k < 0 ? 'sL' : 'sP', o: zapec(st[i]), bake: [0.1 * k, -0.02, 0] }, { j: k < 0 ? 'kL' : 'kP', o: zapec(kol[i]), bake: [0.1 * k, -0.48, 0] }));
+  return out;
+}
+const PIRAT_STAVITELE = { hlava: piratHlava, telo: piratTelo, nohy: piratNohy };
+
 const STAVITELE = { hlava: helma, telo: hrudnik, nohy, cizmy };
-export const kusVystroje = (slot, tier) => STAVITELE[slot](tier);
+export const kusVystroje = (slot, tier) => (tier === 'pirat' ? PIRAT_STAVITELE[slot]() : STAVITELE[slot](tier));
 
 // ---------- model pre predmet (jedna geometria s farbami vo vrcholoch) ----------
 export function zlepModel(diely) {

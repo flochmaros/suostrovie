@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { vystroj } from './preziti.js';
 import { sloty, pocet, odober, pridaj, obnov as obnovInventar } from './inventar.js';
 import { PREDMETY } from './obsah/predmety.js';
-import { VYBAVA, SLOTY, SADA_PODLA_TIERU, BONUS_SADY, MAX_OBRANA, OHEN_SADY } from './obsah/vystroj.js';
+import { PIRAT_PREVLEK, VYBAVA, SLOTY, SADA_PODLA_TIERU, BONUS_SADY, MAX_OBRANA, OHEN_SADY } from './obsah/vystroj.js';
 import { kusVystroje } from './modely_vystroja.js';
 import { postavModel } from './postava.js';
 import { aktivnySlot, klucVystroje } from './sloty.js';
@@ -75,11 +75,17 @@ const CSS = `#postava-box{display:flex;flex-direction:column;align-items:center;
 #postava-plat{width:210px;height:340px;border-radius:14px;background:radial-gradient(ellipse at 50% 35%,rgba(255,255,255,.22),rgba(0,0,0,.28));cursor:grab;touch-action:none}
 #pb-obrana{font-size:15px;font-weight:700;text-align:center;line-height:1.35}#pb-obrana small{display:block;font-weight:500;opacity:.7;font-size:12px}`;
 
+// 0..1: podiel nasadenych kusov piratskeho prevleku (3 kusy: satka, vesta, nohavice); pouziva infiltracia (C)
+export function prevlek() {
+  const na = Object.values(nas);
+  return PIRAT_PREVLEK.filter(id => na.includes(id)).length / PIRAT_PREVLEK.length;
+}
+
 export function initVystroj(hrac, oznam, kam, iskry) {
   const J = hrac.J;
   let nacitane = false;
   // pri nasadeni: iskricky vo farbe kusu okolo klbu, kam sa pripojil
-  const FARBY = { list: 0x7ad050, bambus: 0xe8d080, lastura: 0xffe8f0, krab: 0xff6a40, supina: 0xff8a20, zelezo: 0xffb060,
+  const FARBY = { pirat: 0xb06a50, list: 0x7ad050, bambus: 0xe8d080, lastura: 0xffe8f0, krab: 0xff6a40, supina: 0xff8a20, zelezo: 0xffb060,
     ohnivzdorny_plast: 0xff6a20, kozene_cizmy: 0xa0b060, amulet_hlbin: 0xc080ff };
   const wp = new THREE.Vector3();
   const obleclHrac = oblecenie(J, (id, diely) => {

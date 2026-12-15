@@ -60,3 +60,18 @@ const SPEC = [
   ['amulet_hlbin', 'amulet', 0, '2× dlhší dych pod vodou'],
 ];
 for (const [id, slot, obrana, efekt] of SPEC) { VYBAVA[id] = { slot, obrana, efekt, tier: null }; if (PREDMETY[id]) { PREDMETY[id].vybava = true; PREDMETY[id].kopa = 1; } }
+
+// ---------- Pirátsky prevlek (infiltrácia Čierneho zuba, PLAN_INFILTRACIA.md, časť B) ----------
+// 3 kusy (hlava, telo, nohy), obrana 0: nie je to brnenie, ale „uniforma“ – prevlek() v src/vystroj.js dáva 0..1 podľa nasadených kusov.
+// Bez bonusu sady (nie je v SADA_PODLA_TIERU). Modely: modely_vystroja.js (tier 'pirat'). Šaty sa dajú dostať len od preživšieho
+// (brod_prezivsi.js) a v osade (sušiaky) – žiaden recept.
+export const PIRAT_PREVLEK = ['pirat_satka', 'pirat_vesta', 'pirat_nohavice'];
+[['pirat_satka', 'hlava', 'Pirátska šatka', 'pirat_satka', 'Vyblednutá červená šatka s bielymi bodkami, uviazaná vzadu na uzol.'],
+ ['pirat_vesta', 'telo', 'Pirátska vesta', 'pirat_vesta', 'Ošúchaná kožená vesta cez ľanovú košeľu. Smrdí rumom a morom.'],
+ ['pirat_nohavice', 'nohy', 'Pirátske nohavice', 'pirat_nohavice', 'Zaplátané nohavice po kolená, previazané povrazom.']].forEach(([id, slot, meno, ikona, popis]) => {
+  VYBAVA[id] = { slot, obrana: 0, tier: 'pirat', efekt: 'v osade ťa berú za pirát' };
+  predmet(id, { meno, kopa: 1, vybava: true, ikona: ik(ikona, '#' + TIERY.pirat.f.toString(16).padStart(6, '0')), model: modelKusu(slot, 'pirat'),
+    popis: `${popis} Pirátsky prevlek (3 kusy): s ním ťa v Čiernom zube nepokladajú hneď za votrelca. Nasadíš ho v batohu (Tab), pravý klik.` });
+});
+// uspavaci prasok: tu, lebo obsah/recepty.js (aj ine sessions) nechceme menit
+recept({ id: 'uspavaci_prasok', kluc: 'jed', skupina: 'Nástroje', vysledok: ['uspavaci_prasok', 3], suroviny: [['jed', 1], ['kvet', 2], ['huba', 1]] });
