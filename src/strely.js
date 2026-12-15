@@ -603,7 +603,7 @@ function bodRuky(smerYaw, out) {
   return out.set(h.x - fz * 0.34 + fx * 0.35, h.y + (sedi ? 1.25 : S.hrac.plizi ? 1.38 : 1.72), h.z + fx * 0.34 + fz * 0.35);   // v kanoe sedis nizsie
 }
 // smer hodu: najdi, na co ukazuje stred obrazovky, a mier z ruky tam (+ maly nadhod, nech je obluk prirodzeny)
-function smerMierenia(out, ruka, strelivo = null) {
+function smerMierenia(out, ruka, strelivo = null, sila = 1) {
   const C = S.kamera.position, F = S.kamera.getWorldDirection(new V3()), p = new V3();
   const od = C.distanceTo(S.hrac.poz) + 0.6, max = strelivo ? (strelivo.dosah ?? 60) : 34, krok = strelivo ? ((strelivo.dosah ?? 60) > 60 ? 0.5 : 0.25) : 0.35;
   let ciel = max;
@@ -612,11 +612,45 @@ function smerMierenia(out, ruka, strelivo = null) {
     if (p.y < Math.max(vyskaTerenu(p.x, p.z), vyskaVody(p.x, p.z, S.cas)) || zasahNepriatela(p, 0.05) || cielZviera(p, 0.02) || zasahUzla(p, 0.05)) { ciel = d; break; }
   }
   p.copy(C).addScaledVector(F, Math.max(ciel, od + 2));
-  const vzd = out.subVectors(p, ruka).length();
-  out.normalize();
-  // hod ma prirodzeny nadhod; zbran vyrovna pad len pre plne natiahnutie (slabsia rana teda padne nizsie)
-  out.y += strelivo ? strelivo.gravitacia * vzd / (2 * strelivo.rychlost[1] ** 2) : 0.07;
+  // strelna zbran: uhol, pri ktorom sip pri tejto sile naozaj trafi bod pod zameriavacom (aj s gravitaciou a odporom)
+  if (strelivo) return zamierNa(out, ruka, p, strelivo, THREE.MathUtils.lerp(strelivo.rychlost[0], strelivo.rychlost[1], sila));
+  out.subVectors(p, ruka).normalize();
+  out.y += 0.07;                                            // hod ma prirodzeny nadhod
   return out.normalize();
+}
+// najde uhol vystrelu z bodu `od` do bodu `ciel` rychlostou v: par krokov "vystrel naskusku a oprav uhol"
+const _zp = new V3(), _zr = new V3();
+function zamierNa(out, od, ciel, def, v) {
+  const dx = ciel.x - od.x, dz = ciel.z - od.z, hor = Math.hypot(dx, dz) || 0.001, sx = dx / hor, sz = dz / hor;
+  let uhol = Math.atan2(ciel.y - od.y, hor);
+  for (let it = 0; it < 6; it++) {
+    _zp.copy(od); _zr.set(sx * Math.cos(uhol), Math.sin(uhol), sz * Math.cos(uhol)).multiplyScalar(v);
+    let y = null, d0 = 0;
+    for (let k = 0; k < 720; k++) {
+      const py = _zp.y;
+      krokLetu(_zp, _zr, def, 1 / 120, false);
+      const d = (_zp.x - od.x) * sx + (_zp.z - od.z) * sz;
+      if (d >= hor) { y = py + (_zp.y - py) * (hor - d0) / ((d - d0) || 1e-6); break; }
+      if (d <= d0 && k > 2) break;                           // uz nejde dopredu (nedoletí)
+      d0 = d;
+    }
+    if (y === null) { uhol = Math.min(uhol + 0.1, 0.78); continue; }
+    const chyba = Math.atan2(ciel.y - od.y, hor) - Math.atan2(y - od.y, hor);
+    uhol = THREE.MathUtils.clamp(uhol + chyba, -1.5, 0.78);
+    if (Math.abs(ciel.y - y) < 0.02) break;
+  }
+  return out.set(sx * Math.cos(uhol), Math.sin(uhol), sz * Math.cos(uhol));
+}
+// odkial vyleti sip / kamen: z tetivy luku alebo gumy praku, inak z ruky
+function zaciatokStrely(out) {
+  bodRuky(S.kam.yaw, out);
+  const r = S.hrac.ruka;
+  if (r?.userData.tah) {
+    r.updateWorldMatrix(true, true);
+    const b = r.userData.hrotSipu ? r.userData.hrotSipu(new V3()) : r.localToWorld(new V3(0, 0.205, -0.05));
+    if (b.distanceTo(S.hrac.poz) < 3) out.copy(b);
+  }
+  return out;
 }
 function zatrasSmer(smer, ox, oy) {                          // ox = do strany (rad), oy = hore (rad)
   const prava = t2.crossVectors(smer, HORE).normalize();
@@ -677,12 +711,14 @@ function stavPostavy() {
 }
 
 function ukazDrahu() {
-  const def = mier.def, nab = Math.max(0, mier.nab);
-  bodky.visible = kruh.visible = def.draha;
-  if (!def.draha) return;
-  const poz = bodRuky(S.kam.yaw, new V3());
-  const rych = mier.smer.clone().multiplyScalar(THREE.MathUtils.lerp(def.rychlost[0], def.rychlost[1], mier.nab < 0 ? 0.5 : nab));
-  const h = 1 / 90, odstup = 0.55, predosly = new V3(), usek = new V3();
+  const def = mier.def, nab = Math.max(0, mier.nab), Z = mier.zbran?.strelna;
+  // luk, prak, fukacka: draha az pri natahovani, z tetivy a presne takou silou, akou by sip prave vyletel
+  const ukaz = Z ? mier.nab >= 0 : def.draha;
+  bodky.visible = kruh.visible = ukaz;
+  if (!ukaz) return;
+  const poz = Z ? zaciatokStrely(new V3()) : bodRuky(S.kam.yaw, new V3());
+  const rych = mier.smer.clone().multiplyScalar(THREE.MathUtils.lerp(def.rychlost[0], def.rychlost[1], Z ? Math.max(nab, Z.minNab) : mier.nab < 0 ? 0.5 : nab));
+  const h = 1 / 90, odstup = Z ? 1.1 : 0.55, predosly = new V3(), usek = new V3();
   let i = 0, presla = 0, koniec = false;
   const beh = (S.cas * 1.6) % 1;                            // bodky "tecu" smerom k cielu
   let dalsia = odstup * (0.6 + beh);
@@ -694,7 +730,7 @@ function ukazDrahu() {
     const zem = vyskaTerenu(poz.x, poz.z), voda = vyskaVody(poz.x, poz.z, S.cas);
     koniec = poz.y < Math.max(zem, voda) || (k > 3 && (!!zasahUzla(poz, def.polomer) || !!zasahNepriatela(poz, def.polomer))) || (k % 4 === 3 && !!zasahSteny(predosly, usek.divideScalar(dlzka || 1), dlzka));
     if (presla > dalsia && i < BODOV) {
-      const m = Math.max(0.35, 1 - i / BODOV * 0.8);
+      const m = Math.max(0.35, 1 - i / BODOV * 0.8) * (Z ? 0.6 : 1);
       bodky.setMatrixAt(i++, mt.makeScale(m, m, m).setPosition(poz));
       dalsia += odstup;
     }
@@ -707,7 +743,7 @@ function ukazDrahu() {
   const nz = vyskaTerenu(poz.x, poz.z), naZemi = poz.y < nz + 0.3;
   if (naZemi) { normalaTerenu(poz.x, poz.z, t1); kruh.position.set(poz.x, nz + 0.06, poz.z); kruh.quaternion.setFromUnitVectors(t2.set(0, 0, 1), t1); }
   else { kruh.position.copy(poz); kruh.quaternion.copy(S.kamera.quaternion); }
-  kruh.visible = def.draha && koniec;
+  kruh.visible = koniec;
 }
 
 // volat kazdy snimok po kamere
@@ -715,13 +751,8 @@ export function aktualizujStrely(dt, cas) {
   S.cas = cas;
   const h = S.hrac;
   if (cakajuci && (cakajuci.cas -= dt) <= 0) {              // vec opusti ruku az v strede svihu
-    const ruka = bodRuky(S.kam.yaw, new V3()), Z = cakajuci.zbran, r = h.ruka;
-    if (Z && r?.userData.tah) {                              // vyleti priamo z luku / praku
-      r.updateWorldMatrix(true, true);
-      const b = r.userData.hrotSipu ? r.userData.hrotSipu(new V3()) : r.localToWorld(new V3(0, 0.205, -0.05));
-      if (b.distanceTo(h.poz) < 3) ruka.copy(b);
-    }
-    const smer = smerMierenia(new V3(), ruka, Z ? STRELNE[cakajuci.typ] : null);
+    const Z = cakajuci.zbran, ruka = Z ? zaciatokStrely(new V3()) : bodRuky(S.kam.yaw, new V3());   // zbran: vyleti priamo z luku / praku
+    const smer = smerMierenia(new V3(), ruka, Z ? STRELNE[cakajuci.typ] : null, cakajuci.sila);
     if (Z) {                                                 // trasenie ruky + nepresnost slabo natiahnutej zbrane
       const a = Math.random() * Math.PI * 2, o = Math.sqrt(Math.random()) * cakajuci.chyba;
       zatrasSmer(smer, cakajuci.ox + Math.cos(a) * o, cakajuci.oy + Math.sin(a) * o);
@@ -735,7 +766,8 @@ export function aktualizujStrely(dt, cas) {
   kriz.classList.toggle('zbran', !!mier?.zbran);
   if (mier) {
     const nab = Math.max(0, mier.nab);
-    smerMierenia(mier.smer, bodRuky(S.kam.yaw, new V3()), mier.zbran ? mier.def : null);
+    if (mier.zbran) smerMierenia(mier.smer, zaciatokStrely(new V3()), mier.def, mier.zbran.strelna.prask ? 1 : Math.max(nab, mier.zbran.strelna.minNab));
+    else smerMierenia(mier.smer, bodRuky(S.kam.yaw, new V3()));
     if (mier.zbran) {                                        // po dlhom drzani sa ruka rozochveje, zameriavac ukazuje kam
       const Z = mier.zbran.strelna;
       mier.tras = THREE.MathUtils.clamp((mier.drzi - Z.unava) / 2.5, 0, 1);
@@ -750,7 +782,7 @@ export function aktualizujStrely(dt, cas) {
     kriz.style.setProperty('--nab', nab.toFixed(3));
     kriz.classList.toggle('nabija', mier.nab >= 0);
     kriz.classList.toggle('plne', nab >= 1);
-    if (mier.zbran) bodky.visible = kruh.visible = false; else ukazDrahu();
+    if (mier.zbran?.strelna.prask) bodky.visible = kruh.visible = false; else ukazDrahu();
   } else bodky.visible = kruh.visible = false;
 
   for (let i = veci.length - 1; i >= 0; i--) {
