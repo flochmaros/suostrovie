@@ -1,6 +1,7 @@
 // Nekonecny svet: more je rozdelene na stvorce (bunky) 520 x 520 m. Kazda bunka ma 0 alebo 1 ostrov.
 // Ostrov sa vypocita zo SEED a suradnic bunky -> rovnaky seed = vzdy rovnaky svet.
 // Do grafiky nahravame len bunky okolo hraca, vzdialene mazeme.
+import { BEZ_OPTIM } from './vykon.js';
 import * as THREE from 'three';
 import { ImprovedNoise } from 'three/addons/math/ImprovedNoise.js';
 import { hash, rng } from './nahoda.js';
@@ -609,11 +610,12 @@ function postavPredmety(o, skupina, r) {
     const id = `${o.bx},${o.bz},p${i++}`;
     const otocenie = r() * 6.28;                         // r() volat vzdy, aby sa neposunuli dalsie nahodne cisla
     if (zobrate.has(id)) return;
-    const [geo, mat] = PREDMETY[typ].model;
+    const [geo, mat] = (!BEZ_OPTIM && PREDMETY[typ].modelZem) || PREDMETY[typ].model;   // modelZem: menej trojuholnikov (vykon)
     const m = new THREE.Mesh(geo, mat);
     m.position.set(x, vyskaOstrova(o, x, z), z);
     m.rotation.y = otocenie;
-    m.castShadow = true;
+    if (!geo.boundingSphere) geo.computeBoundingSphere();
+    m.castShadow = BEZ_OPTIM || geo.boundingSphere.radius > 0.25;     // drobnosti (mušle, kamienky) tien takmer nevidno
     m.userData = { id, typ };
     skupina.add(m);
   };

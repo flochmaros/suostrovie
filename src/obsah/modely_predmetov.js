@@ -32,9 +32,9 @@ export function modelKokos() {
 }
 
 // ---------- KAMEN: oblucik z rieky, teply hore, chladnejsi dole, skvrny + trocha machu ----------
-export function modelKamen() {
+export function modelKamen(detail = 11) {       // detail: menej pre kamene lezace na zemi (modelZem)
   const dole = C(0x55524f), stred = C(0x8a857d), hore = C(0xbdb4a4), mach = C(0x5f9a35);
-  let g = hladka(new THREE.IcosahedronGeometry(1, 11));
+  let g = hladka(new THREE.IcosahedronGeometry(1, detail));
   tvar(g, (v, c) => {
     const n1 = fbm(v.x * 1.4 + 3, v.y * 1.4, v.z * 1.4, 2), n2 = fbm(v.x * 6, v.y * 6, v.z * 6, 2);
     const s = 1 + (n1 - 0.5) * 0.45 + (n2 - 0.5) * 0.06;
@@ -52,7 +52,7 @@ export function modelKamen() {
 }
 
 // ---------- MUSLA: spiralova ulita (logaritmicka spirala), pruhy, ruzove usti ----------
-export function modelMusla() {
+export function modelMusla(su = 160, sw = 24) {   // su x sw = 2 x pocet trojuholnikov; menej pre mušle na zemi
   const zavitov = 4.6, k = 0.6;
   const krem = C(0xfbead6), pruh = C(0xe0855a), tmavyPruh = C(0xa8502e), ruzova = C(0xf7a6a8);
   const geo = new ParametricGeometry((u, w, ciel) => {
@@ -64,7 +64,7 @@ export function modelMusla() {
     const rx = Math.cos(th), rz = Math.sin(th);
     const r = rc + rt * Math.cos(f);
     ciel.set(rx * r, y + rt * Math.sin(f) * 1.1, rz * r);
-  }, 160, 24);
+  }, su, sw);
   let g = hladka(geo);
   // farbu pocitame z polohy: pruhy idu po zavitoch (uhol + vyska), spodok (usti) ruzovkasty
   tvar(g, (v, c) => {

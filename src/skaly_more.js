@@ -172,7 +172,7 @@ export function initSkalyMore(scena, utesy) {
       im.setMatrixAt(i, o.matrix);
     });
     im.receiveShadow = im.castShadow = true;
-    im.computeBoundingSphere(); im.visible = false; sektory.push({ im, druh }); scena.add(im);
+    im.computeBoundingSphere(); im.visible = false; im.userData.cast = 'skaly'; sektory.push({ im, druh }); scena.add(im);
   }
   // pena
   const penaMat = new THREE.MeshBasicMaterial({ map: texturaPeny(), transparent: true, depthWrite: false, opacity: 1.0, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });

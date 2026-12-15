@@ -15,6 +15,7 @@ import { vytvorKameru } from './kamera.js';
 import { initDelo, aktualizuj as aktualizujDela, stavDiel } from './delo.js';
 import { initDeloLod, aktualizujDeloLod, nastavTlak, pridajSkusobnyTerc, zrusSkusobneTerce, pocetTercov, vypalSalvu, mierenie } from './delo_lod.js';
 import { vytvorCastice } from './castice.js';
+import { orezVegetaciu, nastavDohladVegetacie } from './vegetacia.js';
 import { najdiCiel, poskod, aktualizujUzly, najdiZber, stavRastlin, nacitajStavRastlin } from './vegetacia.js';
 import { poskodenie, opotrebuj } from './nastroje.js';
 import { menoOstrova, jePomenovany, pomenujOstrov, dialogOtvoreny, ulozZnacky, nacitajZnacky } from './znacky.js';
@@ -37,6 +38,7 @@ import { initNastavenia } from './nastavenia.js';
 import { initPauza, jePauza, otacajKameru, vratKameru, pocitaj, ulozStaty, nacitajStaty } from './pauza.js';
 import { initBledi, aktualizujBledych, stavBledych, stavRezie, hluk, bledi as zoznamBledych, nastavenia as bledyNast, bledySem, vykukniSem } from './bledi.js';
 import { dev, initDev, aktualizujDev, teleport as teleportDev } from './dev.js';
+import { M as vykonM, zacniBody, bod, konzolaVykonu } from './vykon.js';
 import { jeBujny } from './vegetacia.js';
 import { initZvuk, aktualizujZvuk, zvuky } from './zvuk.js';
 import { initOhen, polozOhen, najblizsiOhen, aktualizujOhne, ulozOhne, nacitajOhne } from './ohen.js';
@@ -393,6 +395,7 @@ udalostiPreziti.priZobudeni = () => {
 initHororovaZona(scena, oznam);
 initDev({ platno, hrac, get kanoe() { return kanoe; }, pirati: co => devPirati(co), spawnLod, spawnTerce, zrusTerce: zrusSkusobneTerce, skusPiratsku, kam, jeVKanoe: () => vKanoe, jeNaPalube: () => naPalube, vystup, oznam, posunCas: s => { cas += s; }, skokNaHodinu: h => { cas += sekundDoHodiny(cas, h); },
   mesiac: i => { nastavFazu(i, cas); return menoFazy(); }, pocasie: nastavPocasie, front: () => spustiFront({ x: kanoe.poz?.x ?? hrac.poz.x, z: kanoe.poz?.y ?? hrac.poz.z }), start: start.hrac, uloz, kluc: KLUC });
+g.K.priZmene = q => nastavDohladVegetacie(q.vegetacia);   // kvalita grafiky (vykon.js KVALITY) -> dohlad drobnych rastlin
 const menu = initNastavenia(g, $('start'), { kluc: KLUC, uloz, menu: () => { uloz(); removeEventListener('beforeunload', uloz); location.reload(); } });
 $('start').addEventListener('click', initZvuk);      // zvuk smie zacat az po kliknuti
 initPauza({ platno, uloz, info: () => ({ den: Math.floor((9 + cas / 60) / 24) + 1, ostrovy: objavene.size, spolu: majaky.length,
@@ -528,6 +531,7 @@ function zoberVsetko(vynos) {
 // ---------- hlavna slucka ----------
 let prudKrakenT = 0, prudKrakenVyhra = false;
 function aktualizuj(dt) {
+  zacniBody();
   aktualizujBoj(dt);
   if (bojStav.hitstop > 0) { bojStav.hitstop -= dt; dt *= 0.08; }     // hitstop: kratke spomalenie pri zasahu
   cas += dt;
@@ -540,6 +544,7 @@ function aktualizuj(dt) {
   for (const l of lode) l.posadka = (vKanoe || naPalube) && l === kanoe;          // len posadka moze vylievat vodu (V)
   for (const l of lode) if (!(vKanoe && l === kanoe) && Math.hypot(l.poz.x - lx, l.poz.y - lz) < 250) l.aktualizuj(dt, cas, false);
   kolizieLodi(lode);
+  bod('prudy+lode');
   if (stlacene('KeyE') && zavriSpravu()) spotrebuj('KeyE');   // otvoreny list: E ho len zavrie, nic ine neurobi
   if (jeHrniec() && ['Tab', 'KeyB', 'KeyJ', 'Escape', 'KeyE'].some(stlacene)) {   // okno hrnca
     zavriHrniec();
@@ -600,6 +605,7 @@ function aktualizuj(dt) {
   if (kanoe.prevrat) { kanoe.prevrat = false; if (vKanoe || naPalube) vystupDoVody(); }
   let napoveda = '';
   // pirati idu pred pohybom hraca, aby si E pri klietke / dele / namornikovi zobrali prvi
+  bod('vstup+ui');
   const pir = aktualizujPirati(dt, { kanoe, vKanoe, naPalube, hodina: hodinaHry(), zivy, otvorene: jeOtvoreny() || jeDennik() || jeHrniec() });
   vstupStrely(dt, zivy && (!vKanoe || !kanoe.dela) && !stavim() && !kujeSa() && !jeOtvoreny() && !jeDennik() && !jeHrniec(), vKanoe);   // pred pohybom hraca (z kanoe sa strieľa tiež, nie však z pirátskej lode s delami)
   kanoe.mieri = vKanoe && mieriSa();                         // pocas mierenia padlo stoji
@@ -684,6 +690,7 @@ function aktualizuj(dt) {
       else oznam('Batoh je plný');
     }
   }
+  bod('pirati+hrac+kanoe');
   const tStavba = aktualizujStavby({ kamera, hlava: new THREE.Vector3(hrac.poz.x, hrac.poz.y + 1.55, hrac.poz.z), yaw: kam.yaw, t: cas, hrac: hrac.poz, aktivne: !vKanoe && !naPalube && zivy && !jeOtvoreny() });
   { const mj = aktualizujMajak(dt, cas, { hrac, tma: 1 - Math.min(1, poc?.svetlo ?? 1), pesi: !vKanoe && !naPalube && zivy && !jeOtvoreny() }); if (mj && !tStavba) napoveda = mj;
     const pk = aktualizujPoklad(dt, { hrac, pesi: !mj && !vKanoe && !naPalube && zivy && !jeOtvoreny() }); if (pk && !tStavba) napoveda = pk; }
@@ -694,6 +701,7 @@ function aktualizuj(dt) {
   { const zb = aktualizujZbrojnicu(dt, cas, { hrac: hrac.poz, pesi: !vKanoe && !naPalube && zivy && !jeOtvoreny() }); if (zb && !tStavba) napoveda = zb; }
   if (pir && !tStavba) napoveda = pir;
   // dela: mierenie a salvy pri kormidle, potom let gul (aj cudzich)
+  bod('stavby+majak+osada+dielna');
   const strelba = aktualizujDeloLod(dt, cas, { lod: vKanoe && zivy && !jeOtvoreny() ? kanoe : null, vsetky: lode, yaw: kam.yaw, pitch: kam.pitch });
   if (strelba.aktivne && !napoveda.includes('breh')) napoveda = strelba.napoveda;
   aktualizujDela(dt, cas);
@@ -709,6 +717,7 @@ function aktualizuj(dt) {
   kam.aktualizuj(dt, cas, cielKamery, { vKanoe, smerKanoe: kanoe.smer, extra: (kanoe.stat.kam ?? 0) * (1 - 0.7 * (strelba.kamera?.blizko ?? 0)), rychlost: vKanoe ? kanoe.rychlost() : 0, podVodu: hrac.potapa, mierenie: mieriSa(), volna: !!strelba.volnaKamera || mieriSa(), priblizenie: strelba.kamera?.blizko ?? 0 });
   kameraKovania(kamera);                                // detail na kovadlinu pri rucnom kovani
 
+  bod('delo+kamera');
   poc = aktualizujPocasie(dt, cas, stred);
   // pod vodou: modra hmla nablizko
   const podVodou = kamera.position.y < vyskaVody(kamera.position.x, kamera.position.z, cas) - 0.05;
@@ -719,19 +728,28 @@ function aktualizuj(dt) {
   atmosferaPevnosti({ scena, kamera, g, stred, podVodou });
   if (naznakTicha(stred)) oznam('Aké ticho… ani jeden vták.');
 
+  bod('pocasie+horor');
   ocean.aktualizuj(stred.x, stred.z, cas);
   const hotovo = aktualizujSvet(stred.x, stred.z);
+  bod('ocean+svet');
   $('nacitanie').textContent = hotovo ? '' : 'Načítavam ostrovy…';
   aktualizujUzly(dt, cas);
+  orezVegetaciu(kamera.position.x, kamera.position.z);   // drobne rastliny len do dohladu (vykon)
+  bod('vegetacia');
   aktualizujStrely(dt, cas);
   aktualizujPolozene(dt, cas, hrac.poz);
+  bod('strely+polozene');
   aktualizujZivocichy(dt, cas, hrac.poz, kanoe.poz, vKanoe);
+  bod('zivocichy');
   { const h = hodinaHry(); aktualizujNepriatelov(dt, cas, hrac, { pesi: !vKanoe && !naPalube, noc: h >= 19.5 || h < 5.5 }); }
   { const h = hodinaHry(); aktualizujBledych(dt, { hrac, kamera, cas, pesi: !vKanoe && !naPalube, noc: h >= 20 || h < 5 || stavStrachu.vynutNoc }); }
+  bod('nepriatelia+bledi');
   aktualizujKraken(dt, cas, { lod: kanoe, vKanoe, naPalube, hrac });
   aktualizujMore(dt, cas, hrac.poz, podVodou, kanoe.poz, vKanoe);
   aktualizujHarpunu(dt, cas, { vKanoe, kanoe });
+  bod('kraken+more+harpuna');
   aktualizujUtesy(dt, hrac.poz.x, hrac.poz.z);
+  bod('utesy');
   const ohne = aktualizujOhne(dt, cas, hrac.poz, vietor);
   hrac.model.updateWorldMatrix(true, false);
   aktualizujFaklu(dt, { hrac, vLodi: vKanoe || naPalube, dazd: poc.dazd, vietor, zivy });
@@ -746,6 +764,7 @@ function aktualizuj(dt) {
   aktualizujTermal(dt, hrac.poz, tmaNoci());
   if (zivy) aktualizujPreziti(dt, { vPrameni: kupel, dazd: poc.dazd, burka: poc.burka, slnko: poc.svetlo, podStrechou: podStrechouHrac, noc: hh >= 19.5 || hh < 5.5, priOhni: ohne.priOhni && !vKanoe, beh: !vKanoe && klavesy.has('ShiftLeft') && hrac.rych.length() > 5, plava: hrac.plava && !vKanoe,
     vKanoe, padluje: vKanoe && (klavesy.has('KeyW') || klavesy.has('KeyS')), teplo: 0.6 + 0.8 * poc.svetlo });
+  bod('ohne+fakle+ulohy+preziti');
   vykresliPreziti();
   vykresliUkryt({ dazd: poc.dazd, pod: podStrechouHrac, pramen: kupel });
   pena.aktualizuj(dt);
@@ -758,8 +777,10 @@ function aktualizuj(dt) {
   const svetlo = (horiVRuke() ? 0.4 : 0) + (najblizsiOhen(stred.x, stred.z) ? 0.3 : 0);
   const ob = aktualizujStrach(dt, { hracPoz: stred, kamera, hrac, noc: uNoc.value, zona: hororovaZona(stred.x, stred.z), jaskyna: stavZony.jaskyna, svetlo });
   g.nastavStrachObrazu(ob.strach, ob.pulz);
+  bod('pena+zvuk+strach');
   aktualizujHmlu(stred.x, stred.z, { naLodi: vKanoe || naPalube, suchy: zivy && !vKanoe && !naPalube && !hrac.plava });
   hud(dt, stred);
+  bod('hmla+hud');
 }
 
 const hodiny = new THREE.Clock();
@@ -853,5 +874,7 @@ window.hra = {
     hrac.poz.set(x, vyskaTerenu(x, z) + 1, z);
     return o.meno;
   },
+  // vykon: hra.vykon() prehlad, ('meraj', n), ('porovnaj'), ('vyp'|'zap', cast), ('kvalita', meno) – pozri src/vykon.js
+  vykon: konzolaVykonu({ g, kvalita: menu.kvalita, aktualizuj: () => { aktualizuj(1 / 60); koniecSnimku(); } }),
   otoc(yaw, pitch) { kam.yaw = yaw; if (pitch !== undefined) kam.pitch = pitch; mys.posledny = performance.now(); },
 };

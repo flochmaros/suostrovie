@@ -381,7 +381,7 @@ function postav(z) {
     pohyb.mreza = pridaj(dielec('mreza'), dx, dz - 0.07, stav.mreza ? 4.2 : 0.9);
     pohyb.pakaMreze = pridaj(dielec('paka'), PAKA[0], PAKA[1], 1.35);
   }
-  z.skupina = g;
+  z.skupina = g; g.userData.cast = 'osada';
   scena.add(g);
 }
 

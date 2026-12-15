@@ -12,6 +12,7 @@ import { DRUHY, M } from './svet/modely.js';
 import { BUNKA, klucOstrova } from './svet.js';
 import * as POMOC from './ostrovy/pomoc.js';
 import { VIETOR_UTESOV } from './ostrovceky_utesy.js';
+import { BEZ_OPTIM } from './vykon.js';
 
 const perlin = new ImprovedNoise();
 const V3 = THREE.Vector3;
@@ -76,6 +77,26 @@ const zber = new Map();                // id uzla / policka travy -> cas, kedy d
 const cakajuce = new Map();            // id -> { koniec, isl, obnov } len pre nahrate ostrovy
 const ostrovy = new Map();             // "bx,bz" -> { uzly, travaBunky, trava, kl }
 const aktivne = new Set();             // uzly s animaciou (trasenie, padanie)
+
+// ---------- vykon: vegetacia po dlazdiciach + dohlad ----------
+// Kazdy druh rastliny je rozdeleny na dlazdice (InstancedMesh na dlazdicu), takze kamera kresli len dlazdice v zabere
+// a drobnosti (trava, kvety) len do urcitej vzdialenosti. Velke stromy vidno az po hmlu.
+const VELKE = new Set(['palma', 'strom', 'mango', 'akacia', 'gumovnik', 'bambus', 'mangrova', 'pahyl', 'balvan']);
+const MALE = new Set(['trava', 'kvet', 'huba', 'kamienky', 'ananas', 'taro']);
+const dlazdica = d => BEZ_OPTIM ? 1e9 : VELKE.has(d) ? 128 : MALE.has(d) ? 48 : 64;
+const dohladDruhu = d => BEZ_OPTIM || VELKE.has(d) ? Infinity : MALE.has(d) ? 90 : 220;
+const orezat = [];                     // { im, dohlad, kl }
+let nasobokDohladu = 1, orezT = 0;
+export function nastavDohladVegetacie(n) { nasobokDohladu = n; orezT = 0; }
+// volat kazdy snimok (stacia kazdych 8): skryje dlazdice drobnych rastlin za dohladom
+export function orezVegetaciu(x, z) {
+  if (--orezT > 0) return;
+  orezT = 8;
+  for (const o of orezat) {
+    const s = o.im.boundingSphere;
+    o.im.visible = Math.hypot(s.center.x - x, s.center.z - z) - s.radius < o.dohlad * nasobokDohladu;
+  }
+}
 
 export function stavRastlin() {
   const o = {};
@@ -147,7 +168,7 @@ export function postavVegetaciu(o, skupina, r, h, zobrate) {
 
   const davky = new Map();             // "druh:varianta" -> [{x,y,z,rot,nx,nz,mierka,odtien,uzol}]
   const pridaj = (druh, v, x, y, z, mierka, odtien, uzol, naklon = 0.1) => {
-    const k = druh + ':' + v;
+    const D = dlazdica(druh), k = druh + ':' + v + ':' + Math.floor(x / D) + ':' + Math.floor(z / D);   // dlazdica (vykon)
     if (!davky.has(k)) davky.set(k, []);
     davky.get(k).push({ x, y, z, rot: r() * 6.28, nx: (r() - 0.5) * naklon, nz: (r() - 0.5) * naklon, mierka, odtien, uzol });
   };
@@ -251,13 +272,25 @@ export function postavVegetaciu(o, skupina, r, h, zobrate) {
     const D = DRUHY[druh], va = D.varianty[v], mat = M[D.mat];
     const vyrob = geo => {
       const im = new THREE.InstancedMesh(geo, mat, polozky.length);
-      im.receiveShadow = true;
+      im.receiveShadow = true; im.userData.cast = 'vegetacia'; im.userData.druh = druh;   // cast = prepinac merania (vykon.js)
       skupina.add(im);
       return im;
     };
     const zak = vyrob(va.zaklad);
     zak.castShadow = D.stin;
     const plod = va.plody ? vyrob(va.plody) : null;
+    {                                                   // gula dlazdice (z poloh, nie z matic: zniceny uzol ma nulovu maticu v 0,0,0)
+      const st = new V3();
+      for (const it of polozky) st.x += it.x, st.y += it.y, st.z += it.z;
+      st.divideScalar(polozky.length);
+      let rr = 0;
+      for (const it of polozky) rr = Math.max(rr, Math.hypot(it.x - st.x, it.y - st.y, it.z - st.z) + (va.vyska || 6) * it.mierka + 2);
+      const dohlad = dohladDruhu(druh);
+      for (const im of [zak, plod]) if (im) {
+        im.boundingSphere = new THREE.Sphere(st.clone(), rr);
+        if (dohlad < Infinity) orezat.push({ im, dohlad, kl });
+      }
+    }
     if (druh === 'trava') trava.push({ im: zak, polozky });
     polozky.forEach((it, i) => {
       e.set(it.nx, it.rot, it.nz); q.setFromEuler(e);
@@ -303,6 +336,7 @@ export function postavVegetaciu(o, skupina, r, h, zobrate) {
 
 // ostrov sa uvolnil z pamate (volat zo svet.js)
 export function uvolniVegetaciu(kl) {
+  for (let i = orezat.length - 1; i >= 0; i--) if (orezat[i].kl === kl) orezat.splice(i, 1);
   ostrovy.delete(kl);
   for (const [k, v] of cakajuce) if (v.isl === kl) cakajuce.delete(k);
   for (const u of aktivne) if (u.kl === kl) aktivne.delete(u);
