@@ -50,7 +50,7 @@ export function vytvorHraca(scena) {
     get ruka() { return vRuke; },
     // klik: zacne nabijanie (utok sa odpali pri pusteni tlacidla); pocas seku sa klik ulozi do fronty (kombo)
     uder() {
-      if (h.plava || h.mierenie) return false;
+      if (h.plava || h.mierenie || h.nabijaSa) return false;
       if (utokT >= 0) { buf = true; return true; }
       if (nab < 0) { nab = 0; smerU = null; return true; }
       return false;
@@ -188,7 +188,7 @@ export function vytvorHraca(scena) {
         }
       }
       // ---- mierenie a hod (strely.js) ----
-      const zbranPoza = !!h.drzany?.ziva && strelba.poza(t, h.mierenie, stav === 'stoj');
+      const zbranPoza = !!h.drzany?.ziva && strelba.poza(t, h.mierenie, stav === 'stoj', h.prach);
       if (zbranPoza) { nab = -1; rychlo = true; }
       if (stav === 'plavanie' || stav === 'potapanie') hodT = -1;
       if (h.mierenie && !h.mierenie.zbran) {             // napriahnuta prava ruka, lava ukazuje na ciel
@@ -242,7 +242,7 @@ export function vytvorHraca(scena) {
       // kraul: ruky sa tocia dokola (bez tlmenia, inak by preskakovali)
       if (stav === 'plavanie' && v > 0.6) { J.rL.rotation.x = faza % 6.283; J.rP.rotation.x = (faza + Math.PI) % 6.283; J.rL.rotation.z = -0.25; J.rP.rotation.z = 0.25; }
       // ostep pri miereni: hrot ukazuje presne tam, kam hodis (nezavisle od uhlov ruky); inak bezne drzanie
-      strelba.uprav(dt, h.drzany?.ziva ? vRuke : null, h.drzany, h.mierenie, stav !== 'plavanie' && stav !== 'potapanie');
+      strelba.uprav(dt, h.drzany?.ziva ? vRuke : null, h.drzany, h.mierenie, stav !== 'plavanie' && stav !== 'potapanie', h.prach);
       const dr = h.drzany?.drzanie;
       if (vRuke && h.mierenie?.tyc && hodT < 0) {
         J.drziak.updateWorldMatrix(true, false);
@@ -280,7 +280,7 @@ export function vytvorHraca(scena) {
       if (pal.y < P.y) { pal.y = P.y; pal.vy = 0; }
       if (h.naZemi && stlacene('Space')) pal.vy = 7;
       lastYaw = yaw;
-      if (h.mierenie || hodT >= 0) h.smer = tlmUhol(h.smer, yaw, 20, dt);       // pri miereni sa pozeras tam, kam kamera
+      if (h.mierenie || hodT >= 0 || h.nabijaSa) h.smer = tlmUhol(h.smer, yaw, 20, dt);       // pri miereni sa pozeras tam, kam kamera
       else if (utokT >= 0 || nab >= 0) h.smer = tlmUhol(h.smer, smerU ?? yaw, 22, dt);
       else if (dlzka > 0) h.smer = tlmUhol(h.smer, Math.atan2(-mx, -mz), 14, dt);
       model.position.set(pal.x, pal.y, pal.z);
@@ -306,7 +306,7 @@ export function vytvorHraca(scena) {
       if (h.plava && !bolVoVode && h.vy < -2) h.priSplachu?.(Math.min(-h.vy / 8, 1));
       bolVoVode = h.plava;
       h.plizi = !h.plava && h.naZemi && klavesy.has('KeyC');          // zakradanie: pomaly a potichu (pirati.js)
-      const sprint = klavesy.has('ShiftLeft') && !h.mierenie && !h.plizi;
+      const sprint = klavesy.has('ShiftLeft') && !h.mierenie && !h.nabijaSa && !h.plizi;
       const rychlost = (h.plava ? (sprint ? 4.5 : 3) : (sprint ? 8.5 : h.plizi ? 2.2 : 4.6)) * (h.nasobok ?? 1) * (h.mierenie ? 0.55 : 1) * (h.nabijaSa ? 0.6 : 1);
       const zrychl = h.naZemi || h.plava ? 12 : 3;                    // vo vzduchu sa smer meni pomaly
       h.rych.x = tlm(h.rych.x, mx * rychlost, zrychl, dt);
@@ -345,7 +345,7 @@ export function vytvorHraca(scena) {
 
       // smer postavy: pri udere sa otoci tam, kam pozera kamera
       lastYaw = yaw;
-      if (h.mierenie || hodT >= 0) h.smer = tlmUhol(h.smer, yaw, 20, dt);       // pri miereni sa pozeras tam, kam kamera
+      if (h.mierenie || hodT >= 0 || h.nabijaSa) h.smer = tlmUhol(h.smer, yaw, 20, dt);       // pri miereni sa pozeras tam, kam kamera
       else if (utokT >= 0 || nab >= 0) h.smer = tlmUhol(h.smer, smerU ?? yaw, 22, dt);
       else if (dlzka > 0) h.smer = tlmUhol(h.smer, Math.atan2(-mx, -mz), 14, dt);
       model.position.copy(h.poz);

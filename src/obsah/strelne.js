@@ -84,7 +84,7 @@ predmet('pistol', { meno: 'Pirátska pištoľ', kopa: 1, ikona: ik('pistol', '#7
   model: modelPistol(), ziva: () => zivaZbran('pistol'), pokoj: [-0.55, 0, 0],
   strelna: { druh: 'pistol', prask: true, municia: ['gulka'], prach: 'pusny_prach', projektil: { gulka: 'gulka_pistol' }, nabijanie: 3, minNab: 1, rozptyl: [0.012, 0.03], unava: 99, trasenie: 0, oddych: 0.35, ras: 0.05 } });
 predmet('musketa', { meno: 'Mušketa', kopa: 1, ikona: ik('musketa', '#7a6a58'), popis: 'Dlhá hlaveň: presná a dosahuje ďaleko, ale nabíja sa ~5,5 s (1 guľka + 1 pušný prach). Výstrel je počuť široko-ďaleko. V daždi a vo vode prach zvlhne a zbraň zlyhá.',
-  model: modelMusketa(), ziva: () => zivaZbran('musketa'), pokoj: [-0.3, 0, 0.1],
+  model: modelMusketa(), ziva: () => zivaZbran('musketa'), pokoj: [0.7, 0, 0.1],
   strelna: { druh: 'musketa', prask: true, municia: ['gulka'], prach: 'pusny_prach', projektil: { gulka: 'gulka_musketa' }, nabijanie: 5.5, minNab: 1, rozptyl: [0.004, 0.016], unava: 99, trasenie: 0, oddych: 0.5, ras: 0.085 } });
 
 // co sa da hodit z ruky

@@ -229,7 +229,7 @@ const pistolDiely = () => [
   kocka(0.01, 0.022, 0.06, 0, -0.005, 0.07, KOV), valZ(0.006, -0.27, 0.0, DR_S, 0.012, 0.007),                    // spusta + vyciera pod hlavnou
 ];
 export function modelPistol() {                              // staticky: lezi na boku, dlzka pozdlz x
-  const g = dokonci(...pistolDiely(), kohutik(KOV).rotateX(0.5).translate(0, 0.06, 0.03)).translate(0, 0, 0.12).rotateY(Math.PI / 2).rotateX(Math.PI / 2);
+  const g = dokonci(...pistolDiely(), valZ(0.004, -0.29, -0.02, 0xb0966a, 0.012), kohutik(KOV).rotateX(0.5).translate(0, 0.06, 0.03)).translate(0, 0, 0.12).rotateY(Math.PI / 2).rotateX(Math.PI / 2);
   return [ao(naZem(g), 0.03, 0.3), MAT];
 }
 const musketaDiely = () => [
@@ -241,33 +241,77 @@ const musketaDiely = () => [
   kocka(0.012, 0.045, 0.12, 0.023, 0.028, 0.14, KOV_S), kocka(0.02, 0.016, 0.05, 0.018, 0.062, 0.1, MOS),        // zamok + panvicka
   kocka(0.008, 0.026, 0.11, 0, -0.065, 0.25, MOS), kocka(0.01, 0.034, 0.008, 0, -0.045, 0.2, KOV),               // chranic spusta, spust
 ];
+// nabijak (prutik): valec z pociatku (zadny koniec) smerom na -z, dlzka `len`
+const prutikMesh = (len, r = 0.0065, hex = 0xb0966a) => jednofarebna(new THREE.CylinderGeometry(r, r, len, 7).rotateX(Math.PI / 2).translate(0, 0, -len / 2), hex);
 const prutik = () => valZ(0.0065, -0.8, -0.01, 0xb0966a, -0.043);
 export function modelMusketa() {
   const g = dokonci(...musketaDiely(), prutik(), kohutik(KOV).rotateX(0.5).translate(0.028, 0.06, 0.12)).translate(0, 0, -0.1).rotateY(Math.PI / 2).rotateX(Math.PI / 2);
   return [ao(naZem(g), 0.03, 0.3), MAT];
 }
 
+// ---------- nabijanie: casovy plan (k = 0..1 celeho nabijania, rovnaky pre obe zbrane) ----------
+// ruka k rozku -> sypanie prachu -> vrecko -> gulka do ustia -> nabijak von -> otocit k ustiu -> 3x pritlacit -> vratit -> natiahnut kohutik
+export const NAB = { rozok: [0, 0.1], prach: [0.1, 0.27], vrecko: [0.27, 0.35], gulka: [0.35, 0.44], vytiahni: [0.44, 0.54], otoc: [0.54, 0.62], tlac: [0.62, 0.84], vrat: [0.84, 0.92], kohutik: [0.92, 0.985] };
+// kedy zaznie ktory zvuk `zvuky.nabijaj(krok)`: 0 prach, 1 gulka, 2 pritlacenie nabijakom, 3 kohutik
+export const NAB_ZVUKY = [[0.12, 0], [0.42, 1], [0.66, 2], [0.732, 2], [0.805, 2], [0.935, 3]];
+const fz = (k, [a, b]) => THREE.MathUtils.clamp((k - a) / (b - a), 0, 1);
+const hl = x => x * x * (3 - 2 * x);
+const lerp = THREE.MathUtils.lerp;
+// rozmery nabijaka: len = dlzka, zB = zadny koniec v kluci, y = vyska v ulozeni, ustie = z ustia hlavne, yHl = os hlavne, vysun = ako daleko sa vytiahne, vnor = max. hlbka v hlavni
+const PRUT = {
+  musketa: { len: 0.79, zB: -0.01, y: -0.043, ustie: -0.84, yHl: 0.05, vysun: 0.85, vnor: 0.3, r: 0.0065 },
+  pistol: { len: 0.27, zB: -0.02, y: 0.012, ustie: -0.31, yHl: 0.05, vysun: 0.3, vnor: 0.1, r: 0.0042 },
+};
+// poloha nabijaka v case k: { z, y, tilt, g } (z = zadny koniec, g = kde ho drzi ruka, merane od zadneho konca)
+function prutPoza(k, P, o) {
+  const v = fz(k, NAB.vytiahni), ot = fz(k, NAB.otoc), t = fz(k, NAB.tlac), vr = fz(k, NAB.vrat);
+  const sub = (x, a, b) => THREE.MathUtils.clamp((x - a) / (b - a), 0, 1);
+  let s = 0, bore = 0, ins = 0, tilt = 0, g = P.len * 0.97;
+  if (k >= NAB.vrat[0] && k < NAB.kohutik[0]) {                // vratit: von z hlavne, spat pod hlaven
+    const a = sub(vr, 0, 0.3), b = sub(vr, 0.3, 1);
+    ins = P.vnor * 0.12 * (1 - hl(a)); bore = 1 - hl(a); s = P.vysun * (1 - hl(b)); g = P.len * (0.36 + 0.24 * hl(a));
+  } else if (k >= NAB.tlac[0] && k < NAB.vrat[0]) {            // tri pritlacenia: zrazu dole, potom povolit
+    s = P.vysun; bore = 1; g = P.len * 0.36;
+    const c = t * 3, i = Math.min(2, Math.floor(c)), ph = c - i;
+    const dole = ph < 0.55 ? hl(ph / 0.55) : 1 - hl((ph - 0.55) / 0.45) * 0.88;
+    ins = P.vnor * (0.12 + 0.88 * dole * (0.72 + 0.14 * i));
+  } else if (k >= NAB.otoc[0] && k < NAB.tlac[0]) {            // otocit a priložit k ustiu
+    s = P.vysun; bore = hl(ot); g = P.len * (0.55 - 0.19 * hl(ot)); tilt = Math.sin(ot * Math.PI) * 0.55;
+  } else if (k >= NAB.vytiahni[0] && k < NAB.otoc[0]) {        // vytiahnut dvoma tahmi s prehmatom
+    s = P.vysun * (0.5 * hl(sub(v, 0, 0.42)) + 0.5 * hl(sub(v, 0.58, 1)));
+    g = P.len * (0.97 - 0.42 * hl(sub(v, 0.42, 0.58)));
+  }
+  o.z = lerp(P.zB - s, P.ustie + ins, bore);
+  o.y = lerp(P.y, P.yHl, bore); o.tilt = tilt; o.g = g;
+  return o;
+}
+
 function zivaPrachova(druh) {
-  const mus = druh === 'musketa', g = new THREE.Group();
+  const mus = druh === 'musketa', g = new THREE.Group(), P = PRUT[druh];
   const telo = new THREE.Mesh(dokonci(...(mus ? musketaDiely() : pistolDiely())), MAT);
   telo.castShadow = true; g.add(telo);
   // dokonci() dopocita normaly (tvar() ich maze) - bez nich shader vyrata NaN a bloom spravi cierne stvorce
   const koh = new THREE.Mesh(dokonci(kohutik(KOV)), MAT), kx = mus ? 0.028 : 0, kz = mus ? 0.12 : 0.03;
   koh.position.set(kx, 0.06, kz); g.add(koh);
-  const prut = mus ? new THREE.Mesh(dokonci(prutik()), MAT) : null;
-  if (prut) g.add(prut);
+  const prut = new THREE.Group();                            // nabijak: pivot v zadnom konci, valec smeruje na -z
+  prut.add(new THREE.Mesh(dokonci(prutikMesh(P.len, P.r)), MAT));
+  g.add(prut);
   const stred = new THREE.Vector3(0, mus ? -0.07 : -0.03, mus ? 0.3 : 0.1);   // kde drzi prava ruka (zapastie / rukovat)
-  // k = postup nabijania 0..1, druh = 'nabite' ked je zbran pripravena na vystrel
-  g.userData.natiahni = (k, stav) => {
+  const op = { mier: new THREE.Vector3(0, mus ? -0.065 : -0.04, mus ? -0.3 : -0.02), nab: new THREE.Vector3(0, -0.06, mus ? -0.5 : 0.14) };
+  const pp = { z: 0, y: 0, tilt: 0, g: 0 };
+  // k = postup nabijania 0..1, stav = 'nabite' ked je zbran pripravena na vystrel, pad = 0..1 pocas padu kohutika (spustenie), inak null
+  g.userData.natiahni = (k, stav, pad = null) => {
     const n = stav === 'nabite';
-    koh.rotation.x = n ? 0.75 : (k > 0.8 ? 0.75 * smooth(0.8, 0.92, k) : 0.05);
-    if (prut) {                                              // prutik sa vytiahne, zasunie do hlavne a vrati
-      const u = smooth(0.18, 0.4, k) - smooth(0.72, 0.9, k), tlac = k > 0.42 && k < 0.7 ? Math.sin((k - 0.42) * 70) * 0.04 : 0;
-      prut.position.set(0, 0.11 * u, 0.3 * u + tlac * u);
-      prut.rotation.x = -0.35 * u;
-    }
+    if (pad != null) koh.rotation.x = lerp(0.75, 0.05, hl(THREE.MathUtils.clamp(pad / 0.4, 0, 1)));
+    else koh.rotation.x = n ? 0.75 : lerp(0.05, 0.75, hl(fz(k, NAB.kohutik)));
+    prutPoza(n ? 0 : k, P, pp);
+    prut.position.set(0, pp.y, pp.z); prut.rotation.x = pp.tilt;
   };
   g.userData.tah = () => stred;
+  g.userData.opora = op;                                     // kam siaha lava ruka: pri mierení / pri nabijani
+  g.userData.nabijak = out => prut.localToWorld(out.set(0, 0, -pp.g));   // kde nabijak drzi prava ruka (svet)
+  g.userData.kohutik = out => g.localToWorld(out.set(kx, 0.085, kz));
+  g.userData.panvicka = out => g.localToWorld(out.set(mus ? 0.018 : 0.02, 0.075, mus ? 0.1 : 0.03));
   g.userData.hrotSipu = out => g.localToWorld(out.set(0, 0.05, mus ? -0.88 : -0.34));   // ustie hlavne (odtial vyleti gulka a dym)
   g.userData.natiahni(0, null);
   return g;
