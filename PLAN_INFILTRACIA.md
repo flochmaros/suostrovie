@@ -1,0 +1,83 @@
+# Plán: Infiltrácia Čierneho zuba (15. 12. 2026)
+
+Príbehový oblúk pásma 4 od Slaného Brodu po maják 4. Hub (hlavná session) koordinuje, každá vlna = samostatné sessions vo worktree, hub po každej vlne zlúči do `main`, otestuje a pushne. **Toto je zmluva** – mená, udalosti a čísla tu platia pre všetky sessions. Ak ich session potrebuje zmeniť, zapíše zmenu sem (sekcia *Zmeny zmluvy*) a povie to v odovzdaní.
+
+Súvisí s: `NAVRH.md` (Pásmo 4 – piráti a kraken), `SUOSTROVIE.md` (Slaný Brod, Lastovička), `CLAUDE.md` (piráti, osada).
+
+## Príbeh v skratke
+1. **Slaný Brod (háčik):** v rokline na čiernej pláži sa skrýva **preživší z Lastovičky** (lodník, NPC). Povie, že jeho kamaráti sú zajatí v Čiernom zube a že piráti ich **kŕmia krakenovi**, aby ich nechal na pokoji. Dá hráčovi **šaty mŕtveho piráta** a jeho **verbovací list**.
+2. **Príchod – voľba:** spredu cez bránu ako nováčik (prevlek + list), z mora kanálom na JZ (v noci, bez krytu), zozadu cez útesy (prevlek zo sušiaka, „objaví sa“ v osade).
+3. **Život v osade (1–2 herné dni):** ukazovateľ **Kryt**, práce pre pirátov (sudy, hliadka, kocky, jedlo väzňom), krčma večer. V krčme sa hráč dozvie o **obete na splň**.
+4. **Sabotáže (voliteľné):** uspávací prášok do rumu, mokrý prach v zbrojnici, zaklinené delo, falošné svetlo na útesoch (zapáliť alebo sabotovať = morálna voľba), väzni varovaní.
+5. **Noc útoku = noc pred obetou:** čím lepšia príprava, tým ľahšie. Oslobodenie námorníkov, krádež lode, kapitánova truhlica.
+6. **Útek + Hľadanosť:** hliadkové člny, pirátske lode na mori; jediná cesta von je Krakenov kotol.
+7. **Kraken → maják 4:** kapitán sleduje hráča k kotlu, po krakenovi ujde cez prieliv do Hmly. Hľadanosť zmizne, osada sa neskôr zmení na priateľský prístav (`NAVRH.md`).
+
+**Pravidlá dizajnu:** infiltrácia je voliteľná (útok z mora bez prevleku musí stále dokončiť príbeh, len ťažšie) · termín obete je mäkký (zmeškaný splň = prídeš o jedného námorníka, obeta sa posunie na ďalší splň, nikdy game over) · Kryt nesmie byť prísny (žiadne odhalenie za jeden krok).
+
+## Zmluva – spoločné mená
+
+### Stav infiltrácie – `src/infiltracia.js` (vlastní C)
+```js
+export const INF = {
+  rezim: 'cudzinec',   // 'cudzinec' (osada ťa nepozná) | 'naborar' (prijatý nováčik) | 'odhaleny' (kryt padol / zaútočil) | 'nepriatel' (po noci útoku)
+  kryt: 100,           // 0..100, len v režime 'naborar'
+  list: false,         // ukázal verbovací list pri bráne
+  heslo: false,        // pozná heslo (rozhovor, kocky, výsluch)
+  prijatyCas: null,    // herný čas prijatia
+  sabotaze: new Set(), // id sabotáží (vlastní E)
+  prace: {},           // id práce -> počet (vlastní D)
+};
+```
+Do vlny 2 súbor neexistuje; A a B naň **nesiahajú**.
+
+### Udalosti (`dispatchEvent(new CustomEvent(meno, { detail }))`)
+| meno | detail | kto posiela | kto počúva |
+|---|---|---|---|
+| `hluk` | `{x, z, dosah, druh}` | už existuje | piráti |
+| `podozrenie` | `{p, kolko, dovod, x, z}` | A (zmeny, telá, stopy), C (kryt) | C (kryt), HUD |
+| `telo` | `{id, stav: 'nesie'|'polozene'|'skryte'|'najdene'}` | A | C, E |
+| `kryt` | `{hodnota, zmena, dovod}` | C | HUD, D, E |
+| `infRezim` | `{rezim, predtym}` | C | D, E, F |
+| `praca` | `{id, hotovo}` | D | C (kryt +), Denník |
+| `sabotaz` | `{id}` | E | C, noc útoku |
+| `obeta` | `{noc, stav: 'ohlasena'|'dnes'|'zmeskana'|'zrusena'}` | E | Denník, D |
+| `hladanost` | `{uroven}` 0..3 | F | HUD, piráti na mori |
+| `lov` | `{typ: 'infiltracia', id}` | všetci | úlohy v Denníku (`hlasUlohy`) |
+
+### Funkcie medzi časťami
+- **A** pridá do `pirati.js`: `export function pridajPodozrenie(p, kolko, dovod, kam)` – jediné miesto, kde sa zvyšuje `p.meter` z „podozrivých vecí“ (C cez ňu bude riadiť aj reakcie na nováčika). A tiež `export function videlHraca(p)` netreba – C si zrak vezme z `pirati_zmysly.js` `zrak()`.
+- **B** pridá do `src/vystroj.js`: `export function prevlek()` → 0..1 (podiel nasadených kusov pirátskej sady, 3 kusy). Do `src/pocasie.js`: `export function nociDoSplnu(cas)` (0 = dnes v noci je spln) a `export function nastavSplnO(noci, cas)` (posunie `fazaPosun`, ukladá sa ako doteraz).
+- **C** pridá `src/infiltracia.js`: `INF`, `zmenKryt(o, dovod)`, `nastavRezim(r)`, `jeNaborar()`, ukladanie `ulozInf/nacitajInf`, konzola `hra.infiltracia()` so skokmi do situácií.
+- Každá ďalšia časť pridá do `hra.infiltracia()` svoj skok (`'brana'`, `'den'`, `'krcma'`, `'noc'`, `'utek'`), aby sa dalo testovať bez hrania od začiatku.
+
+### Predmety (vlastní B, v `src/obsah/predmety.js` + `obsah/vystroj.js`)
+`pirat_satka` (hlava), `pirat_vesta` (telo), `pirat_nohavice` (nohy) – sada **„Pirátsky prevlek“**, obrana ~0 (nie je to brnenie) · `verbovaci_list` (dá sa prečítať) · `uspavaci_prasok` (recept: kvet + jed? – B navrhne, E použije) · `rum` (fľaša; E použije ako návnadu, B len predmet + model).
+
+### Čísla (štart, ladí G)
+- Kryt: prijatie s listom 100, bez listu (cez útesy/sušiak) 60. Strata: beh pred pirátom −2/s, zbraň v ruke −6/s, zakázané miesto −4/s (kapitánova veža, zbrojnica, väzenie bez práce), páčenie videné −35, telo nájdené −25 všetkým nováčikom. Zisk: práca +10, kocky +5, noc v kasárňach +10. Pri 0 → `odhaleny` + poplach.
+- Obeta: ohlási sa pri prijatí, **2. noc po prijatí** (C/E posunie mesiac cez `nastavSplnO(2)`), potom každý ďalší splň (cyklus 8 nocí) – zmeškaná = 1 námorník menej.
+- Hľadanosť: 1–3, klesá o 1 za herný deň mimo pásma 4 alebo zmenou vlajky; po majáku 4 → 0 natrvalo.
+
+## Vlny a vlastníci súborov
+| vlna | session | úloha | vlastní súbory (nikto iný v tej vlne) |
+|---|---|---|---|
+| 1 | **A · Základ stealthu** | piráti si všímajú zmeny (otvorené dvere, chýbajúci kolega, telo), nosenie a skrývanie tiel (uspatý/mŕtvy pirát: E zdvihne, pomalá chôdza, skrýša = krovie, debna, voda), stopy v mokrom piesku (príliv ich zmyje), `pridajPodozrenie` | `pirati.js`, `pirati_zmysly.js`, `pirati_dvere.js`, nové `pirati_tela.js`, `stopy.js`, `obsah/pirati.js` |
+| 1 | **B · Príbehový obsah** | preživší na Slanom Brode (NPC s menu na E, rozhovor v 2–3 krokoch), pirátsky prevlek (3 kusy + modely, `prevlek()`), verbovací list, rum, uspávací prášok, kapitánove listy (2–3, príbeh obete a krakena), kapitola v Denníku (pokračovanie k5 alebo nová `k6 Infiltrácia`), `nociDoSplnu`/`nastavSplnO` | `ostrovy/p4z_osada.js` (+ `p4z_*`), `obsah/predmety.js`, `obsah/vystroj.js`, `modely_vystroja.js`, `vystroj.js`, `obsah/ulohy.js`, `pocasie.js` (len 2 funkcie), nový `brod_prezivsi.js` |
+| 2 | **C · Prevlek a Kryt** (silnejší model) | `infiltracia.js`, HUD Krytu, pravidlá, brána (stráž preverí, list/heslo), piráti k nováčikovi (pozdrav, „čo tu robíš?“, pošlú preč z kapitánovej veže), prijatie → režim `naborar`, posteľ v kasárňach | `infiltracia.js`, `pirati.js`, `pirati_zmysly.js`, nový `ui/infiltracia.css` |
+| 3 | **D · Život v osade** | 4 práce (sudy do skladu → pivnica/tunel, nočná hliadka na hradbe, kocky v krčme → kľúč/heslo, jedlo väzňom → varovanie), krčma večer (spev, hluk prekryje kroky) | nový `osada_prace.js`, `obsah/osada_prace.js` |
+| 3 | **E · Sabotáže a noc obety** | uspávací rum (piráti spia tvrdšie), mokrý prach (muškety zlyhajú), delo, falošné svetlo na útesoch (voľba), obeta na splň (scéna; zmeškaná = námorník menej), noc útoku podľa prípravy | nový `osada_sabotaz.js`, `obsah/osada_sabotaz.js` |
+| 4 | **F · Útek a Hľadanosť** | hviezdy v HUD, pirátske lode na mori (hliadkujú pásmo 4, spoznajú loď), vlajka, kapitán sleduje do kotla, po krakenovi ujde do Hmly, hľadanosť → 0 po majáku 4 | nový `hladanost.js`, `pirati_more.js`, `kraken_suboj.js` (len háčik) |
+| 5 | **G · Prehratie oblúka** (silnejší model) | celé od Slaného Brodu po maják 4 oboma cestami, ladenie čísel, tempa, chýb medzi časťami | všetko |
+| neskôr | H · Priateľský prístav | osada po víťazstve (obchod, oprava lodí) | – |
+
+V vlne 3 D a E bežia naraz: do `pirati.js` / `infiltracia.js` pridávajú len **háčiky** (malé, na konci súboru, označené komentárom `// D:` / `// E:`), hub ich pri zlúčení skombinuje.
+
+## Každá session – „hotové, keď…“
+- Funguje v hre, otestované podľa `CLAUDE.md` (JS konzola, screenshoty pri vizuálnych veciach), konzola bez chýb, `hra.sim` scenár.
+- Skok v `hra.infiltracia()` (od vlny 2) alebo vlastný konzolový príkaz (vlna 1).
+- Riadok v `CLAUDE.md` (tabuľka Štruktúra), záznam v `dennik/`, commit na vlastnej vetve.
+- Krátke odovzdanie: čo je hotové, čo nie, zmeny zmluvy.
+
+## Zmeny zmluvy
+_(sessions sem píšu zmeny mien/udalostí/čísel)_
