@@ -33,7 +33,8 @@ import { initMore, aktualizujMore, najdiMorskyZber, udalosti as moreUdalosti, vy
 import { initUtesy, aktualizujUtesy } from './utesy.js';
 import { initPrudy, aktualizujPrudy, konzolaPrudov } from './prudy.js';
 import { aktualizujVietorHud } from './vietor_hud.js';
-import { initPocasie, aktualizujPocasie, casText, ulozPocasie, nacitajPocasie, MLHA, POD_VODOU, nastavPocasie, spustiFront, zrusFront, stavBurky, silaBurky, zonaBurky, nastavVietor, nastavFazu, menoFazy, fazaMesiaca, tmaNoci, sekundDoHodiny } from './pocasie.js';
+import { initPocasie, aktualizujPocasie, casText, ulozPocasie, nacitajPocasie, MLHA, POD_VODOU, nastavPocasie, spustiFront, zrusFront, stavBurky, silaBurky, zonaBurky, nastavVietor, nastavFazu, menoFazy, fazaMesiaca, tmaNoci, sekundDoHodiny, stavDna, snapExpozicia } from './pocasie.js';
+import { hodinaHry as hodinaZCasuHry, hodinaZCasu } from './obsah/den_noc.js';
 import { initNastavenia } from './nastavenia.js';
 import { initPauza, jePauza, otacajKameru, vratKameru, pocitaj, ulozStaty, nacitajStaty } from './pauza.js';
 import { initBledi, aktualizujBledych, stavBledych, stavRezie, hluk, bledi as zoznamBledych, nastavenia as bledyNast, bledySem, vykukniSem } from './bledi.js';
@@ -130,7 +131,7 @@ if (PEVNOST.budovy?.length) postavVeci(scena, PEVNOST.budovy);   // budovy dodav
 hrac.poz.set(start.hrac.x, vyskaTerenu(start.hrac.x, start.hrac.z), start.hrac.z);
 
 // ---------- stav + ukladanie ----------
-let vKanoe = false, naPalube = false, cas = 0;   // vKanoe = sedi pri kormidle/padle, naPalube = chodi po palube (barza, katamaran)
+let vKanoe = false, naPalube = false, cas = 0, casKoef = 1;   // casKoef = dev "casozber" (hra.cas('pretoc', n))   // vKanoe = sedi pri kormidle/padle, naPalube = chodi po palube (barza, katamaran)
 const objavene = new Set();
 let postel = null;                                  // [x, z] hamaky, kde si naposledy spal (miesto prebudenia)
 const KLUC = klucSlotu(aktivnySlot());
@@ -417,7 +418,7 @@ hrac.drz(vybranyPredmet());
 nastavStanice(typ => (typ === 'zbrojnica' && priStoleZbrojara(hrac.poz)) || stavStanice(typ, hrac.poz));
 
 // ---------- funkcne stavby: sluzby pre funkcne.js + spanok v hamake ----------
-const hodinaHry = () => ((9 + cas / (24 * 60) * 24) % 24 + 24) % 24;   // 9 = START_HODINA v pocasie.js, den = 24 min
+const hodinaHry = () => hodinaZCasuHry(cas);   // mapovanie cas -> hodina je v obsah/den_noc.js (pomalsi vychod/zapad)
 function sluzbyStavieb() {
   return { vybrany: vybranyPredmet(), pocet, odober, pridaj, zjedz, smad: stavPreziti.smad, hodina: hodinaHry(), oznam,
     otvorSklad: (pole, nazov) => otvorOkno('sklad', pole, nazov), spi, otvorVyrobu: () => { otvorVyrobu(); document.exitPointerLock(); } };
@@ -431,7 +432,8 @@ function spi(d, noc) {
   const z = $('zatmenie'); z.style.opacity = 1;
   setTimeout(() => {
     const h = hodinaHry(), dalej = noc ? ((6 - h + 24) % 24) : 1;   // noc -> do 6:00, cez den 1 hodina
-    cas += dalej * 60;                                                // 1 herna hodina = 60 s
+    cas += sekundDoHodiny(cas, (h + dalej) % 24);                     // cas -> hodina nie je rovnomerny, preto cez den_noc.js
+    snapExpozicia();
     stavPreziti.hlad = Math.max(5, stavPreziti.hlad - dalej * 2.5);
     stavPreziti.smad = Math.max(5, stavPreziti.smad - dalej * 3);
     const podStrechouSpanok = podStrechou(d.x, d.z, d.y + 1.2);   // hamaka pod strechou = plne zdravie + uschnes
@@ -535,7 +537,7 @@ function aktualizuj(dt) {
   zacniBody();
   aktualizujBoj(dt);
   if (bojStav.hitstop > 0) { bojStav.hitstop -= dt; dt *= 0.08; }     // hitstop: kratke spomalenie pri zasahu
-  cas += dt;
+  cas += dt * casKoef;
   { const s = vKanoe ? kanoe.model.position : hrac.poz; aktualizujOdliv(s.x, s.z, hodinaHry()); }   // Ticha zatoka: nocny odliv
   const letim = aktualizujDev(dt, g);
   if (!vKanoe && !naPalube) kanoe = lodBlizko(1e9) || kanoe;                    // na brehu je aktivna najblizsia lod
@@ -829,6 +831,12 @@ window.hra = {
   nepriatelia: zoznamNepriatelov, spawn: druh => spawnPriHracovi(druh, hrac.poz),
   ludia: klip => skuskaLudi(scena, hrac.poz, vyskaTerenu, kam.yaw, klip),
   get vKanoe() { return vKanoe; },
+  // cas dna: hra.cas() = stav kriviek; ('pretoc', n) = cas bezi n-krat rychlejsie (1 = normalne); ('hodina', h) = skok na hodinu
+  cas(co, h) {
+    if (co === 'pretoc') { casKoef = h ?? 1; return 'casozber ×' + casKoef; }
+    if (co === 'hodina') { cas += sekundDoHodiny(cas, h); snapExpozicia(); return hodinaZCasu(cas).hodina.toFixed(2); }
+    return stavDna(cas);
+  },
   // pocasie: hra.pocasie() stav; ('front', {smer, vzdialenost, sila, rychlost}) burkovy front; ('burka') burka vsade; ('jasno'|'oblacno'|'dazd'); ('zrus'); (cislo 0-3)
   pocasie(co, o) {
     const l = vKanoe || naPalube ? kanoe.poz : { x: hrac.poz.x, y: hrac.poz.z };

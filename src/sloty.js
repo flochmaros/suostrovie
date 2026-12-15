@@ -1,3 +1,4 @@
+import { hodinaZCasu } from './obsah/den_noc.js';
 // 3 sloty ulozenia. Slot 1 pouziva povodny kluc (stare ulozenie ostane zachovane), sloty 2 a 3 maju vlastne kluce.
 const ZAKLAD = 'suostrovie-ulozenie-v3';
 const POSLEDNY = 'suostrovie-posledny-slot';
@@ -17,7 +18,7 @@ export function prehlad(n) {
     const u = JSON.parse(localStorage.getItem(klucSlotu(n)));
     if (!u || !Array.isArray(u.hrac)) return null;
     return {
-      den: Math.floor((9 + (u.cas || 0) / 60) / 24) + 1,       // 9:00 = start, den = 24 min (ako hodinaHry v main.js)
+      den: hodinaZCasu(u.cas || 0).den,                            // cislo dna podla obsah/den_noc.js (rovnako ako v pocasie.js)
       ts: u.ts || 0,
       lode: Array.isArray(u.lode) ? u.lode.length : 1,
       stavby: Array.isArray(u.stavby) ? u.stavby.length : 0,

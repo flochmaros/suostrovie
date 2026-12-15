@@ -22,8 +22,8 @@ import { pasmoPlynule } from './svet.js';
 import { dazd as zvukDazd, noc as zvukNoc, hrom } from './zvuk.js';
 import { nastavenia } from './nastavenia.js';
 
-export const DEN_MINUT = 24;          // jeden herny den = 24 realnych minut
-const START_HODINA = 9;               // hra zacina o 9:00
+import { DEN_MINUT, hodinaZCasu, sekundDoHodiny, cisloNoci, krivky } from './obsah/den_noc.js';
+export { DEN_MINUT, sekundDoHodiny };   // cas -> hodina (nerovnomerne: pomalsi vychod/zapad) je v obsah/den_noc.js
 
 // Hmla pre main.js (nad vodou): scena.fog.near/far = MLHA.near/far; POD_VODOU = farba hmly pod hladinou
 const PAS_T2 = new THREE.Color(), PAS_T3 = new THREE.Color(), PAS_T4 = new THREE.Color(), PAS_T5 = new THREE.Color();
@@ -36,8 +36,6 @@ export const NOCI_V_CYKLE = 8;
 export const MENA_FAZ = ['Nov', 'Dorastajúci kosák', 'Prvá štvrť', 'Dorastajúci mesiac', 'Spln', 'Ubúdajúci mesiac', 'Posledná štvrť', 'Ubúdajúci kosák'];
 let fazaPosun = 0;                  // posun cyklu (meni ho len dev rezim), uklada sa s pocasim
 let fazaIdx = 4, tma = 0;           // 0 = nov, 4 = spln (prva noc hry je spln)
-// herna noc cislo n: meni sa napoludnie, takze cela noc (aj po polnoci) ma jednu fazu
-const cisloNoci = cas => Math.floor((START_HODINA + cas / (DEN_MINUT * 60) * 24 - 12) / 24);
 const fazaPre = cas => (((cisloNoci(cas) + 4 + fazaPosun) % NOCI_V_CYKLE) + NOCI_V_CYKLE) % NOCI_V_CYKLE;
 
 export const fazaMesiaca = () => fazaIdx / NOCI_V_CYKLE;          // poloha v cykle 0..1: 0 = nov, 0.5 = spln
@@ -45,12 +43,6 @@ export const svitMesiaca = () => 0.5 - 0.5 * Math.cos(fazaIdx / NOCI_V_CYKLE * M
 export const tmaNoci = () => tma;                                 // 0 = svetlo (den) .. 1 = uplna tma (noc za novu)
 export const menoFazy = () => MENA_FAZ[fazaIdx];
 export function nastavFazu(idx, cas) { fazaPosun += idx - fazaPre(cas); fazaIdx = fazaPre(cas); }   // dev
-// o kolko sekund hry treba posunut cas, aby bola dana hodina (dev: skok na polnoc)
-export const sekundDoHodiny = (cas, h) => {
-  const teraz = ((START_HODINA + cas / (DEN_MINUT * 60) * 24) % 24 + 24) % 24;
-  return ((h - teraz + 24) % 24) / 24 * DEN_MINUT * 60;
-};
-
 // ---------- pomocne ----------
 const clamp01 = x => Math.min(1, Math.max(0, x));
 const sm = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };   // smoothstep (aj opacne a>b)
@@ -415,7 +407,8 @@ const NOC_H = new THREE.Color(), NOC_HS = new THREE.Color(), NOC_HZ = new THREE.
 const AMB_DEN = new THREE.Color(0.5, 0.56, 0.66), AMB_NOC = new THREE.Color(0.012, 0.02, 0.045), AMB_SUM = new THREE.Color(0.55, 0.3, 0.28);
 const ZEN_DEN = new THREE.Color(0.16, 0.38, 0.72), ZEN_NOC = new THREE.Color(0.004, 0.008, 0.025), ZEN_SUM = new THREE.Color(0.25, 0.22, 0.42), ZEN_SEDA = new THREE.Color(0.28, 0.31, 0.35);
 const OB_DEN = new THREE.Color(0.62, 0.78, 0.9), OB_NOC = new THREE.Color(0.01, 0.015, 0.035), OB_SUM = new THREE.Color(0.9, 0.5, 0.35), OB_SEDA = new THREE.Color(0.4, 0.43, 0.47);
-const SLF = new THREE.Color(), AMB = new THREE.Color();
+const SLF = new THREE.Color(), AMB = new THREE.Color(), HS_SEDA_K = new THREE.Color(), OB_SEDA_K = new THREE.Color(), ZEN_SEDA_K = new THREE.Color();
+let expo = -1, expoSnap = false;      // expozicia (oko) dobieha cieľ pomaly
 
 // ---------- hlavna aktualizacia ----------
 export function aktualizujPocasie(dt, cas, stred) {
@@ -423,8 +416,9 @@ export function aktualizujPocasie(dt, cas, stred) {
   const g = G;
 
   // --- cas ---
-  const hh = START_HODINA + cas / (DEN_MINUT * 60) * 24;
-  const den = Math.floor(hh / 24) + 1, hodina = ((hh % 24) + 24) % 24;
+  const { den, hodina } = hodinaZCasu(cas);
+  const K = krivky(hodina);                                    // kluce svetla podla hodiny (obsah/den_noc.js)
+  const den2 = K.d, noc = K.nk;                                // den2: denna jasnost, noc: vaha nocnych hodnot (0..1, plynule)
 
   // --- pocasie: striedanie useku + plynule dobiehanie cielov ---
   W.casovac -= dt;
@@ -467,10 +461,7 @@ export function aktualizujPocasie(dt, cas, stred) {
   SUN.set(Math.cos(a), Math.sin(a), 0.3).normalize();          // vychod = +X, zapad = -X
   MESIAC.copy(SUN).negate();
   const e = SUN.y;
-  const den2 = sm(-0.12, 0.35, e);                              // 0 noc .. 1 den (plynulo)
-  const slnkoK = sm(-0.04, 0.22, e);
-  const noc = sm(0.02, -0.22, e);                               // 1 hlboka noc
-  const twi = Math.exp(-Math.pow(e / 0.17, 2)) * (1 - cover * 0.6);
+  const twi = Math.exp(-Math.pow(e / 0.17, 2)) * (1 - cover * 0.6);   // len pre fyzikalnu oblohu (Sky)
   const svetlo = sm(0.0, 0.3, e) * (1 - 0.7 * cover);
 
   // --- mesiac: faza a kolko jeho svetla prejde cez oblaky ---
@@ -493,13 +484,14 @@ export function aktualizujPocasie(dt, cas, stred) {
   const envJas = lerp(1, (lerp(0.07, 0.62, mm ** 0.75) * (1 - 0.4 * zatah) + 0.75 * jas), noc);   // svetlo z oblohy na zem
 
   // --- hlavne svetlo: slnko, v noci mesiac ---
+  // slnko aj mesiac sa prelinaju cez intenzitu (K.sk / K.mk su ~0 uz pred prepnutim), smer sa prepne az pri ~0 svetle => ziadny skok tienov
   let farbaSvetla, intenzita, smer;
-  if (e > -0.04) {
-    smer = SUN; intenzita = 3.2 * slnkoK * (1 - 0.78 * cover);
-    SLF.copy(SL_NIZKE).lerp(SL_DEN, sm(0.02, 0.32, e)).lerp(SL_SEDE, cover * 0.6);
+  if (e > -0.1) {
+    smer = SUN; intenzita = 3.2 * K.sk * (1 - 0.78 * cover);
+    SLF.setRGB(...K.sun).lerp(SL_SEDE, cover * 0.6);
     farbaSvetla = SLF;
   } else {
-    smer = MESIAC; intenzita = (lerp(0.015, 0.55, mm) + 0.25 * jas) * sm(-0.04, -0.25, e);
+    smer = MESIAC; intenzita = (lerp(0.015, 0.55, mm) + 0.25 * jas) * K.mk;
     farbaSvetla = SL_MESIAC;
   }
   SLNKO.copy(smer); if (SLNKO.y < 0.1) { SLNKO.y = 0.1; SLNKO.normalize(); }
@@ -507,19 +499,22 @@ export function aktualizujPocasie(dt, cas, stred) {
   g.slnko.intensity = intenzita;
 
   const hs = g.hemi;
-  hs.color.copy(HS_NOC).lerp(HS_DEN, den2).lerp(HS_SUM, twi * 0.5).lerp(HS_SEDA, cover * 0.7);
-  hs.groundColor.copy(HZ_NOC).lerp(HZ_DEN, den2);
+  hs.color.setRGB(...K.hemi).lerp(HS_SEDA_K.copy(HS_SEDA).multiplyScalar(0.25 + 0.75 * den2), cover * 0.7);
+  hs.groundColor.setRGB(...K.gnd);
   // v noci (noc -> 1) prejdu farby aj sila na nocne hodnoty podla mesiaca; cez den sa nic nemeni
   NOC_HS.copy(HS_NOV).lerp(HS_SPLN, mm).lerp(HS_JAS, jas);
   NOC_HZ.copy(HZ_NOV).lerp(HZ_SPLN, mm).lerp(HS_JAS, jas * 0.5);
   hs.color.lerp(NOC_HS, noc); hs.groundColor.lerp(NOC_HZ, noc);
   const hemiNoc = lerp(0.05, 0.3, mm) * (1 - 0.5 * zatah) + 0.55 * jas;
-  hs.intensity = lerp(lerp(0.42, 0.7, den2) * (1 - 0.2 * cover), hemiNoc, noc) + flash * 2.5;
-  g.renderer.toneMappingExposure = lerp(0.7, 0.72 * (1 + 0.5 * jas), noc) * (1 + flash * 0.35);
+  hs.intensity = lerp(K.hi * (1 - 0.2 * cover), hemiNoc, noc) + flash * 2.5;
+  // oko sa prispôsobuje pomaly (tau ~3 s), blesk je okamzity
+  const expoCiel = lerp(K.ex, 0.72 * (1 + 0.5 * jas), noc);
+  expo = expoSnap || expo < 0 ? expoCiel : expo + (expoCiel - expo) * (1 - Math.exp(-dt / 3)); expoSnap = false;
+  g.renderer.toneMappingExposure = expo * (1 + flash * 0.35);
 
   // --- hmla (farba sa meni na mieste; main.js ju kopiruje do scena.fog) ---
   const mokro = clamp01(Math.max(dazd * 0.7, burkaF, cover * 0.3));
-  t1.copy(H_NOC).lerp(H_DEN, den2).lerp(H_SUM, twi * 0.75);
+  t1.setRGB(...K.fog);
   t2.copy(SED_BURKA).lerp(SED_DEN, 1 - burkaF * 0.6).multiplyScalar(0.15 + 0.85 * den2);
   t2.lerp(SED_NOC, noc * 0.6);
   FARBA_HMLY.copy(t1).lerp(t2, clamp01(cover * 0.85));
@@ -548,9 +543,9 @@ export function aktualizujPocasie(dt, cas, stred) {
   // --- voda: farby oblohy pre odraz, farba slnka, celkove svetlo ---
   const vu = VODA.u;
   if (vu) {
-    vu.uObzor.value.copy(OB_NOC).lerp(OB_DEN, den2).lerp(OB_SUM, twi * 0.7).lerp(OB_SEDA, cover * 0.75).multiplyScalar(1 + flash);
-    vu.uZenit.value.copy(ZEN_NOC).lerp(ZEN_DEN, den2).lerp(ZEN_SUM, twi * 0.5).lerp(ZEN_SEDA, cover * 0.8).multiplyScalar(1 + flash);
-    const k = e > -0.04 ? intenzita / 3.2 : intenzita / 3.2 * 0.5 * (0.25 + 0.75 * mm);   // mesacna cesticka na vode len ked mesiac svieti
+    vu.uObzor.value.setRGB(...K.obz).lerp(OB_SEDA_K.copy(OB_SEDA).multiplyScalar(0.3 + 0.7 * den2), cover * 0.75).multiplyScalar(1 + flash);
+    vu.uZenit.value.setRGB(...K.zen).lerp(ZEN_SEDA_K.copy(ZEN_SEDA).multiplyScalar(0.2 + 0.8 * den2), cover * 0.8).multiplyScalar(1 + flash);
+    const k = e > -0.1 ? intenzita / 3.2 : intenzita / 3.2 * 0.5 * (0.25 + 0.75 * mm);   // mesacna cesticka na vode len ked mesiac svieti
     // odraz oblohy na vode: za novu skoro cierny
     const obl = lerp(1, 0.18 + 1.0 * mm + 2.5 * jas, noc);
     vu.uObzor.value.multiplyScalar(obl); vu.uZenit.value.multiplyScalar(obl);
@@ -576,10 +571,10 @@ export function aktualizujPocasie(dt, cas, stred) {
       uObl.uFrFlash.value = (vzdBlesk < 1.2 ? Math.max(Math.exp(-vzdBlesk * 8), vzdBlesk > 0.18 ? 0.7 * Math.exp(-(vzdBlesk - 0.18) * 7) : 0) : 0) * 0.55;
     }
   }
-  AMB.copy(AMB_NOC).lerp(AMB_DEN, den2).lerp(AMB_SUM, twi * 0.7).multiplyScalar(1 - 0.5 * Math.max(dazd, burkaF));
+  AMB.setRGB(...K.amb).multiplyScalar(1 - 0.5 * Math.max(dazd, burkaF));
   AMB.multiplyScalar(lerp(1, 0.1 + 0.9 * mm + 1.5 * jas, noc));   // oblaky v noci: bez mesiaca takmer neviditelne
   uObl.uAmb.value.copy(AMB);
-  uObl.uSlnkoF.value.copy(SL_NIZKE).lerp(SL_DEN, sm(0.02, 0.32, e)).multiplyScalar(0.9 * slnkoK * (1 - cover * 0.6));
+  uObl.uSlnkoF.value.setRGB(...K.sun).multiplyScalar(0.9 * K.sk * (1 - cover * 0.6));
 
   // --- hviezdy a mesiac (nasleduju kameru) ---
   const kp = g.kamera.position;
@@ -627,9 +622,10 @@ export function aktualizujPocasie(dt, cas, stred) {
   const vietorSila = clamp01(zaklad + cover * 0.2 + dazd * 0.15 + burkaF * 0.35);
   aktualizujVietor(dt, cas, pf, vietorSila);
 
-  // --- prostredie (odrazy PBR) prepocitaj zriedka: pri posune casu o ~20 herných minut ---
+  // --- prostredie (odrazy PBR): cez den/noc zriedka (vykon), v sumraku a usvite cca kazdych 7 hernych minut (~14 s) ---
+  const rychle = (hodina > 4.5 && hodina < 8) || (hodina > 16.5 && hodina < 20.5);
   let dh = Math.abs(hodina - hodinaEnv); if (dh > 12) dh = 24 - dh;
-  if (dh > 0.35 || Math.abs(envJas - envJasPosledny) > 0.012 + 0.12 * envJasPosledny) {
+  if (dh > (rychle ? 0.12 : 0.35) || Math.abs(envJas - envJasPosledny) > 0.012 + 0.12 * envJasPosledny) {
     hodinaEnv = hodina; envJasPosledny = envJas;
     const vidJas = u.uJas.value;
     u.uJas.value = envJas; g.obnovProstredie(); u.uJas.value = vidJas;
@@ -643,3 +639,11 @@ export function casText(p) {
   const h = Math.floor(p.hodina), m = Math.floor((p.hodina - h) * 60);
   return `Deň ${p.den} · ${h}:${String(m).padStart(2, '0')}`;
 }
+
+// ladenie (konzola hra.cas()): aktualne hodnoty kriviek a pomocnik na expoziciu
+export function stavDna(cas) {
+  const { hodina, den } = hodinaZCasu(cas), K = krivky(hodina), r = a => a.map(x => +x.toFixed(3));
+  return { den, hodina: +hodina.toFixed(2), nk: +K.nk.toFixed(3), d: +K.d.toFixed(3), sk: +K.sk.toFixed(3), mk: +K.mk.toFixed(3), hi: +K.hi.toFixed(3), ex: +K.ex.toFixed(3),
+    expozicia: +G.renderer.toneMappingExposure.toFixed(3), slnko: +G.slnko.intensity.toFixed(3), hemi: +G.hemi.intensity.toFixed(3), sun: r(K.sun), hemiF: r(K.hemi), fog: r(K.fog), obz: r(K.obz), zen: r(K.zen) };
+}
+export const snapExpozicia = () => { expoSnap = true; hodinaEnv = -99; };
