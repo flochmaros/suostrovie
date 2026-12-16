@@ -1,0 +1,32 @@
+# 🧭 STAV projektu Súostrovie
+*Nástenka. Vedie ju Veliteľ, robotníci ju upravujú na konci svojej práce. Pravidlá: `CLAUDE.md` → „Organizácia sessions“.*
+*Naposledy upravené: 16. 12. 2026*
+
+## 🧭 Kam písať
+Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ**. Do robotníkov (🔨) píš, len keď sa ťa niečo pýtajú.
+
+## ⚙️ Beží teraz (max 3)
+| Robotník | Čo robí | Vetva |
+|---|---|---|
+| 🔨 Piráti · Prevlek a kryt | Infiltrácia C (vlna 2): `infiltracia.js`, HUD Krytu, brána, piráti k nováčikovi, režim `naborar` | `claude/interesting-mcclintock-60d096` |
+| 🔨 Osada · Podlahy domov | Čierny zub E: z-fighting podláh domov s terénom | `claude/o8-podlahy-3c65a4` |
+
+## 👉 Čaká na teba
+- **🔍 Kríženie a problémy**: session má neprečítanú odpoveď, pozri ju.
+- **Vyskúšaj v hre:** novú oblohu (hviezdy, večernica, tieň Zeme, mesiac podľa fázy, červánky). Zlúčené 16. 12.
+
+## 📋 Ďalej v pláne (Veliteľ spúšťa po jednom, max 3 naraz)
+1. **Infiltrácia vlna 3** (po C): D · Život v osade (4 práce, krčma) + E · Sabotáže a noc obety, bežia naraz. Plán: `PLAN_INFILTRACIA.md`
+2. **Infiltrácia vlna 4:** F · Útek a hľadanosť (hviezdy, pirátske lode, kapitán sleduje do kotla)
+3. **Infiltrácia vlna 5:** G · Prehratie celého oblúka (Opus)
+4. Neskôr: H · Priateľský prístav (osada po víťazstve)
+
+## 💤 Odložené (nezlúčené staré vetvy, nič sa nestratilo)
+- `claude/panel-uloh-93e43b` (11. 12.): panel úloh s tipom, smerom a vzdialenosťou
+- `claude/relaxed-hawking-f11873` (2. 12.): vodopád zo Záhrady strážcov z Blenderu
+- `claude/zbrojnica-sklad-aac28c` (1. 12.): starší pokus o Zbrojnicu (zrejme nahradený tým, čo je v main)
+
+## ✅ Hotové posledné dni
+- 16. 12.: Deň a noc krok 1 (plynulý) + krok 2 (obloha) · Infiltrácia A (telá, stopy) a B (príbeh, prevlek) · M7 bariéra a Prieliv do Hmly
+- 15. 12.: Čierny zub O1–O7 (osada, budovy, rekvizity, pevnosť s delami) · mušketa a pištoľ · optimalizácia FPS
+- Staršie: `dennik/`

@@ -47,6 +47,20 @@ export function sekundDoHodiny(cas, h) {
 /** cislo noci: meni sa napoludnie, takze cela noc (aj po polnoci) ma jednu fazu mesiaca */
 export const cisloNoci = cas => Math.floor((hodinaZCasu(cas).hh - 12) / 24);
 
+// ---------- obloha (cisla pre pocasie.js) ----------
+// e = vyska slnka (y smeroveho vektora): 0 = obzor, -0.13 ~ 18:30, -0.25 ~ 19:00, -0.37 ~ 19:30
+export const OBLOHA = {
+  hviezdy: { od: -0.05, po: -0.38 },        // od kedy sa objavia najjasnejsie / kedy vidno aj najslabsie
+  vecernica: { odstup: 27, velkost: 11 },    // uhol od slnka (stupne): vecer za slnkom (zapad), rano pred nim (zornicka)
+  pas: { tien: [0.11, 0.16, 0.30], ruz: [0.62, 0.30, 0.38], sila: 0.85 },   // tien Zeme + Venusin pas
+  zore: { oranz: [1.0, 0.40, 0.10], ruz: [0.55, 0.17, 0.20], sila: 0.55 },  // nasvietene spodky oblakov
+  mliecnaDraha: 0.045,
+  // sumrak: Sky shader po zapade rychlo scernie, preto pridavame vlastny prechod (farby zen/obz z KLUCE + ziara nad slnkom)
+  sumrak: { sila: 0.55, ziara: [0.95, 0.36, 0.10] },
+};
+// uhol mesiaca od slnka (stupne) podla fazy 0..7: nov pri slnku, spln oproti; kosaky o nieco blizsie k slnku
+export const ODSTUP_MESIACA = [0, 40, 90, 135, 180, 225, 270, 320];
+
 // ---------- kluce svetla ----------
 const hex = c => [(c >> 16 & 255) / 255, (c >> 8 & 255) / 255, (c & 255) / 255];
 // skalarne: nk vaha noci (0 den .. 1 noc) | d "denna jasnost" (0..1) | tw sirka teplého sumraku | sk sila slnka (x3.2) | mk sila mesiaca | hi hemi | ex expozicia

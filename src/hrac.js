@@ -50,7 +50,7 @@ export function vytvorHraca(scena) {
     get ruka() { return vRuke; },
     // klik: zacne nabijanie (utok sa odpali pri pusteni tlacidla); pocas seku sa klik ulozi do fronty (kombo)
     uder() {
-      if (h.plava || h.mierenie || h.nabijaSa) return false;
+      if (h.plava || h.mierenie || h.nabijaSa || h.nesieTelo) return false;   // telo na pleci: nebojuje
       if (utokT >= 0) { buf = true; return true; }
       if (nab < 0) { nab = 0; smerU = null; return true; }
       return false;
@@ -306,8 +306,8 @@ export function vytvorHraca(scena) {
       if (h.plava && !bolVoVode && h.vy < -2) h.priSplachu?.(Math.min(-h.vy / 8, 1));
       bolVoVode = h.plava;
       h.plizi = !h.plava && h.naZemi && klavesy.has('KeyC');          // zakradanie: pomaly a potichu (pirati.js)
-      const sprint = klavesy.has('ShiftLeft') && !h.mierenie && !h.nabijaSa && !h.plizi;
-      const rychlost = (h.plava ? (sprint ? 4.5 : 3) : (sprint ? 8.5 : h.plizi ? 2.2 : 4.6)) * (h.nasobok ?? 1) * (h.mierenie ? 0.55 : 1) * (h.nabijaSa ? 0.6 : 1);
+      const sprint = klavesy.has('ShiftLeft') && !h.mierenie && !h.nabijaSa && !h.plizi && !h.nesieTelo;
+      const rychlost = (h.plava ? (sprint ? 4.5 : 3) : (sprint ? 8.5 : h.plizi ? 2.2 : 4.6)) * (h.nasobok ?? 1) * (h.mierenie ? 0.55 : 1) * (h.nabijaSa ? 0.6 : 1) * (h.nesieTelo ? 0.55 : 1);
       const zrychl = h.naZemi || h.plava ? 12 : 3;                    // vo vzduchu sa smer meni pomaly
       h.rych.x = tlm(h.rych.x, mx * rychlost, zrychl, dt);
       h.rych.z = tlm(h.rych.z, mz * rychlost, zrychl, dt);
@@ -340,7 +340,7 @@ export function vytvorHraca(scena) {
         if (bolNaZemi && h.vy <= 0 && h.poz.y - zem < 0.4) h.poz.y = zem;   // drz sa zeme aj z kopca
         h.naZemi = h.poz.y <= zem + 0.02;
         if (h.poz.y < zem) { h.poz.y = zem; h.vy = 0; }
-        if (h.naZemi && stlacene('Space')) h.vy = 8;
+        if (h.naZemi && stlacene('Space') && !h.nesieTelo) h.vy = 8;
       }
 
       // smer postavy: pri udere sa otoci tam, kam pozera kamera
