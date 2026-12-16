@@ -8,7 +8,7 @@ Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ*
 ## ⚙️ Beží teraz (max 3)
 | Robotník | Čo robí | Vetva |
 |---|---|---|
-| 🔨 Výkon · hra.foto() | zábery z hry na disk cez `server.py` + sady miest; pravidlo „vizuálna úloha = zábery pred/po“ | vlastná |
+| — | | |
 
 ## 👉 Čaká na teba
 - **Vyskúšaj v hre:** Infiltrácia C – na Slanom Brode si od Matúša vezmi prevlek a list, obleč všetky 3 kusy, dopláva do Čierneho zuba a pri bráne citadely stlač E pri stráži → ukáž list. Sleduj Kryt hore (nebehaj, schovaj zbraň, nechoď do kapitánovej veže), v noci si ľahni na palandu v kasárňach. Skratka: konzola `hra.infiltracia().skok('brana')`. Zlúčené 16. 12.
@@ -19,7 +19,8 @@ Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ*
 - **Vyskúšaj v hre:** novú oblohu (hviezdy, večernica, tieň Zeme, mesiac podľa fázy, červánky). Zlúčené 16. 12.
 
 ## 📋 Ďalej v pláne (Veliteľ spúšťa po jednom, max 3 naraz)
-0. **Dohrávací týždeň** (po hra.foto): jeden robotník prejde hru od štartu po maják 4 ako hráč a opraví, čo nájde. Žiadne nové funkcie.
+0. **Dohrávací týždeň** (nástroj `hra.foto` je hotový): jeden robotník prejde hru od štartu po maják 4 ako hráč a opraví, čo nájde. Žiadne nové funkcie.
+   Už vidno na záberoch: zvislý šev v búrkovej stene na západe (`pocasie.js`, `atan` v oblakoch) · pruhy peny na prúde sú veľmi široké s ostrými hranami · vnútra domov v Čiernom zube sú bledé a ploché · osada má najmenej FPS (34 v paneli).
 1. **Infiltrácia vlna 3** (po C): D · Život v osade (4 práce, krčma) + E · Sabotáže a noc obety, bežia naraz. Plán: `PLAN_INFILTRACIA.md`
 2. **Infiltrácia vlna 4:** F · Útek a hľadanosť (hviezdy, pirátske lode, kapitán sleduje do kotla)
 3. **Infiltrácia vlna 5:** G · Prehratie celého oblúka (Opus)
@@ -32,6 +33,7 @@ Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ*
 - `claude/zbrojnica-sklad-aac28c` (1. 12.): starší pokus o Zbrojnicu (zrejme nahradený tým, čo je v main)
 
 ## ✅ Hotové posledné dni
+- 16. 12.: `hra.foto()` – sessions si hru fotia na disk a pozerajú (sady osada, more, štart); vizuálna práca bez záberov pred/po nie je hotová
 - 16. 12.: Infiltrácia C – prevlek a Kryt (brána citadely s listom/heslom, režim nováčik, Kryt v HUD, vyháňanie zo zakázaných miest, noc v kasárňach)
 - 16. 12.: Čierny zub F – nábytok už nemizne (obojstranný materiál rekvizít), brána pevnosti bez steny za ňou
 - 16. 12.: Čierny zub E – podlahy domov bez presvitajúcej trávy (zostáva: kamenné cesty z diaľky čiastočne miznú v teréne)
