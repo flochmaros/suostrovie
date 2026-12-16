@@ -22,7 +22,7 @@ import { pasmoPlynule } from './svet.js';
 import { dazd as zvukDazd, noc as zvukNoc, hrom } from './zvuk.js';
 import { nastavenia } from './nastavenia.js';
 
-import { DEN_MINUT, hodinaZCasu, sekundDoHodiny, cisloNoci, krivky } from './obsah/den_noc.js';
+import { DEN_MINUT, hodinaZCasu, sekundDoHodiny, cisloNoci, krivky, OBLOHA, ODSTUP_MESIACA } from './obsah/den_noc.js';
 export { DEN_MINUT, sekundDoHodiny };   // cas -> hodina (nerovnomerne: pomalsi vychod/zapad) je v obsah/den_noc.js
 
 // Hmla pre main.js (nad vodou): scena.fog.near/far = MLHA.near/far; POD_VODOU = farba hmly pod hladinou
@@ -194,7 +194,7 @@ void main() { vSmer = position; gl_Position = projectionMatrix * modelViewMatrix
 const OBLAKY_FS = `
 uniform vec2 uOff; uniform vec2 uSlnkoXZ;
 uniform float uCover, uDark, uFlash;
-uniform vec3 uAmb, uSlnkoF;
+uniform vec3 uAmb, uSlnkoF, uZore;                                   // uZore: cervanky na spodkoch oblakov
 uniform vec2 uFrSmer; uniform float uFrD, uFrStr, uFrH, uFrFlash;   // burkovy front: smer k fronte, vzdialenost, sila, vyska, blesk
 varying vec3 vSmer;
 float hs(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -221,9 +221,11 @@ void main() {
   float lt = clamp((n - n2) * 4.0 + 0.55, 0.0, 1.0);
   vec3 col = uAmb * (1.0 - 0.45 * uDark * hust) + uSlnkoF * (0.35 + 0.9 * lt) * (1.0 - uDark * 0.8);
   col += vec3(0.8, 0.85, 1.0) * uFlash * (0.4 + 0.9 * hust);
+  vec2 sm = d.xz / max(length(d.xz), 1e-4);
+  float kSlnku = 0.5 + 0.5 * dot(sm, uSlnkoXZ);
+  col += uZore * (0.2 + 0.9 * kSlnku * kSlnku) * (0.3 + 1.1 * (1.0 - lt) * hust + 0.4 * lt) * (1.0 - uDark * 0.8);
   float a = hust * smoothstep(0.0, 0.14, h) * 0.95;
   // velke kopovite oblaky (kumulusy) pri obzore: obrys vrchu = sum podla smeru (bez svu okolo dokola)
-  vec2 sm = d.xz / max(length(d.xz), 1e-4);
   float t = fbm(sm * 2.2 + uOff * 0.15 + 5.0);
   float bubl = fbm(sm * 11.0 + vec2(h * 18.0, 3.0));                 // mensie "bubliny" na okraji
   float bubl2 = fbm(sm * 34.0 + vec2(h * 40.0, 7.0));
@@ -231,10 +233,10 @@ void main() {
   float a2 = smoothstep(vrch, vrch - 0.012, h) * smoothstep(0.42, 0.5, t) * smoothstep(-0.005, 0.03, h);
   a2 *= 1.0 - 0.6 * uCover;
   float hr = clamp(h / max(vrch, 0.02), 0.0, 1.0);                 // 0 spodok .. 1 vrch oblaku
-  float kSlnku = 0.5 + 0.5 * dot(sm, uSlnkoXZ);
   vec3 colK = mix(uAmb * vec3(1.05, 1.12, 1.25), uAmb * 0.8 + uSlnkoF * (1.0 + 0.5 * kSlnku), smoothstep(0.0, 0.7, hr));
   colK *= 0.85 + 0.3 * bubl2;                                                  // tienovanie bublin
   colK += uSlnkoF * 0.4 * smoothstep(0.7, 1.0, hr) * kSlnku * (0.5 + bubl);   // presvetleny okraj
+  colK += uZore * (0.2 + 1.1 * kSlnku * kSlnku) * (1.0 - 0.65 * hr) * (0.7 + 0.6 * bubl2);
   colK *= 1.0 - 0.5 * uDark;
   // spojenie: kumulusy su za hornou vrstvou oblakov
   float alfa = a + a2 * (1.0 - a);
@@ -260,23 +262,85 @@ void main() {
 }`;
 
 // ---------- hviezdy ----------
+// uTma = ako tmava je obloha (0..1); jasne hviezdy (velke aVel) sa objavia prve, slabe az v noci
 const HVIEZDY_VS = `
 attribute float aVel; attribute float aFaza;
-uniform float uCas;
-varying float vJas; varying vec3 vFarba;
+uniform float uCas, uTma;
+varying float vJas, vA; varying vec3 vFarba;
 void main() {
   vJas = 0.65 + 0.35 * sin(uCas * (1.2 + aFaza * 2.0) + aFaza * 40.0);
   vFarba = mix(vec3(0.75, 0.85, 1.0), vec3(1.0, 0.88, 0.7), step(0.8, fract(aFaza * 7.0)));
+  float r = pow(clamp((aVel - 1.4) / 3.2, 0.0, 1.0), 0.25);          // poradie jasnosti 0..1 (rovnomerne)
+  float prah = 0.9 - 0.88 * r;
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  float h = normalize(w.xyz - cameraPosition).y;
+  vA = smoothstep(prah, prah + 0.12, uTma) * smoothstep(0.0, 0.16, h) * (0.55 + 0.45 * r);   // pri obzore zhasinaju
   gl_PointSize = aVel * (0.8 + 0.4 * vJas);
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 const HVIEZDY_FS = `
 uniform float uAlfa;
-varying float vJas; varying vec3 vFarba;
+varying float vJas, vA; varying vec3 vFarba;
 void main() {
   float d = length(gl_PointCoord - 0.5);
   float a = smoothstep(0.5, 0.05, d);
-  gl_FragColor = vec4(vFarba * 1.6 * vJas, a * uAlfa);
+  gl_FragColor = vec4(vFarba * 1.6 * vJas, a * uAlfa * vA);
+}`;
+// vecernica / zornicka: jeden jasny nemihotavy bod s jemnou ziarou
+const VENUSA_VS = `
+uniform float uVel;
+void main() { gl_PointSize = uVel; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const VENUSA_FS = `
+uniform float uAlfa;
+void main() {
+  float d = length(gl_PointCoord - 0.5) * 2.0;
+  float a = smoothstep(0.45, 0.1, d) + 0.18 * max(0.0, 1.0 - d);
+  gl_FragColor = vec4(vec3(1.0, 0.95, 0.84) * 2.6, a * uAlfa);
+}`;
+
+// ---------- nebo: tien Zeme + Venusin pas (opacna strana od slnka) a Mliecna draha ----------
+// miesanie ONE, 1-a: rgb sa pripocita, alfa zakryje pozadie (tak zvladne tmavy tien aj svietiaci pas)
+const NEBO_VS = `
+varying vec3 vSmer;
+void main() { vSmer = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position * 7200.0, 1.0); }`;
+const NEBO_FS = `
+uniform vec2 uProti; uniform float uPas, uTienH, uMl;
+uniform vec3 uTienF, uRuzF, uZen, uObz, uZiara; uniform mat3 uRot;
+varying vec3 vSmer;
+float hs(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float sum(vec3 p) {
+  vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(hs(i), hs(i + vec3(1,0,0)), f.x), mix(hs(i + vec3(0,1,0)), hs(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(hs(i + vec3(0,0,1)), hs(i + vec3(1,0,1)), f.x), mix(hs(i + vec3(0,1,1)), hs(i + vec3(1,1,1)), f.x), f.y), f.z);
+}
+void main() {
+  vec3 d = normalize(vSmer);
+  float h = d.y;
+  if (h < -0.02) discard;
+  float a = 0.0;
+  float kProti = dot(d.xz / max(length(d.xz), 1e-4), uProti), hk = max(h, 0.0);
+  // sumrakovy prechod: obzor -> zenit + teple svetlo nad miestom, kde zapadlo slnko
+  vec3 rgb = mix(uObz, uZen, smoothstep(0.0, 0.45, hk)) + uZiara * exp(-hk / 0.085) * pow(0.5 - 0.5 * kProti, 2.5);
+  if (uPas > 0.001) {
+    float w = smoothstep(-0.5, 0.95, kProti);
+    float top = uTienH * (0.55 + 0.45 * w);
+    float tien = 1.0 - smoothstep(top - 0.035, top + 0.035, h);
+    float pas = exp(-pow((h - top - 0.055) / 0.06, 2.0));
+    float at = tien * 0.9, ap = pas * 0.8 * (1.0 - tien);
+    a = (at + ap) * w * uPas;
+    rgb = rgb * (1.0 - a) + (uTienF * at + uRuzF * ap) * w * uPas;
+  }
+  if (uMl > 0.0001) {
+    vec3 p = uRot * d;
+    float sirka = dot(p, normalize(vec3(0.45, 0.35, 0.82)));
+    float pas = exp(-sirka * sirka / 0.028);
+    if (pas > 0.02) {
+      float n = sum(p * 7.0) * 0.6 + sum(p * 19.0) * 0.4;
+      float prach = smoothstep(0.35, 0.75, sum(p * 11.0 + 4.0)) * exp(-sirka * sirka / 0.004);   // tmave prachove pruhy
+      rgb += vec3(0.6, 0.68, 0.95) * pas * (0.25 + 1.3 * n * n) * (1.0 - 0.7 * prach) * uMl * smoothstep(0.02, 0.3, h);
+    }
+  }
+  gl_FragColor = vec4(rgb, a);
 }`;
 
 // ---------- mesiac ----------
@@ -284,7 +348,8 @@ const MESIAC_VS = `
 varying vec2 vUv;
 void main() { vUv = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 const MESIAC_FS = `
-uniform float uAlfa, uFaza, uSvit;
+uniform float uAlfa, uFaza, uSvit, uZar;
+uniform vec3 uTon;
 varying vec2 vUv;
 void main() {
   const float R = 0.125;                                   // polomer kotuca
@@ -297,8 +362,8 @@ void main() {
   float lit = smoothstep(-0.06, 0.16, dot(n, vec3(sin(u), 0.0, -cos(u))));
   float mora = 0.74 + 0.26 * sin(q.x * 9.0 + sin(q.y * 6.0) * 2.0) * sin(q.y * 8.0 + 1.3);
   float tvar = disk * mora * (lit * 2.3 + 0.035);          // 0.035 = popolavy svit tmavej casti
-  float zar = (exp(-d * d * 30.0) * 0.32 + exp(-d * d * 9.0) * 0.045) * uSvit;   // ziara podla velkosti osvetlenej casti
-  vec3 col = vec3(1.0, 0.97, 0.88) * (tvar + zar) * smoothstep(0.95, 0.45, d);
+  float zar = (exp(-d * d * 30.0) * 0.32 + exp(-d * d * 9.0) * 0.045) * uSvit * uZar;   // ziara podla velkosti osvetlenej casti (cez den nie)
+  vec3 col = uTon * (tvar + zar) * smoothstep(0.95, 0.45, d);
   gl_FragColor = vec4(col * uAlfa, 1.0);
 }`;
 
@@ -326,7 +391,8 @@ uniform vec3 uFarba;
 varying float vA;
 void main() { gl_FragColor = vec4(uFarba, vA); }`;
 
-let oblaky, hviezdy, mesiac, dazdLinie, uObl, uHv, uMes, uDz, hviezdyHolder;
+let oblaky, hviezdy, venusa, nebo, mesiac, dazdLinie, uObl, uHv, uVen, uNebo, uMes, uDz;
+const ROT = new THREE.Matrix4(), BX = new THREE.Vector3(), BY = new THREE.Vector3(), BZ = new THREE.Vector3(), VEN = new THREE.Vector3(), HORE = new THREE.Vector3(0, 1, 0);
 
 export function initPocasie(g) {
   G = g;
@@ -343,7 +409,7 @@ export function initPocasie(g) {
   uObl = {
     uOff: { value: new THREE.Vector2() }, uSlnkoXZ: { value: new THREE.Vector2(1, 0) },
     uCover: { value: 0.15 }, uDark: { value: 0 }, uFlash: { value: 0 },
-    uAmb: { value: new THREE.Color(0.5, 0.56, 0.66) }, uSlnkoF: { value: new THREE.Color(1, 0.95, 0.85) },
+    uAmb: { value: new THREE.Color(0.5, 0.56, 0.66) }, uSlnkoF: { value: new THREE.Color(1, 0.95, 0.85) }, uZore: { value: new THREE.Color(0, 0, 0) },
     uFrSmer: { value: new THREE.Vector2(-1, 0) }, uFrD: { value: 2000 }, uFrStr: { value: 0 }, uFrH: { value: 800 }, uFrFlash: { value: 0 },
   };
   oblaky = new THREE.Mesh(
@@ -354,27 +420,50 @@ export function initPocasie(g) {
     }));
   oblaky.frustumCulled = false; oblaky.renderOrder = 3;
 
-  // hviezdy
-  const N = 1800, poz = new Float32Array(N * 3), vel = new Float32Array(N), faza = new Float32Array(N);
-  for (let i = 0; i < N; i++) {
-    const v = new THREE.Vector3(Math.random() * 2 - 1, Math.random() * 1.1 - 0.1, Math.random() * 2 - 1).normalize();
+  // hviezdy: cela gula (otaca sa) + zhustenie slabych v pase Mliecnej drahy
+  const N = 3400, NM = 2200, poz = new Float32Array((N + NM) * 3), vel = new Float32Array(N + NM), faza = new Float32Array(N + NM);
+  const os = new THREE.Vector3(0.45, 0.35, 0.82).normalize(), v = new THREE.Vector3();
+  for (let i = 0; i < N + NM; i++) {
+    v.randomDirection();
+    if (i >= N) v.addScaledVector(os, -v.dot(os) + (Math.random() - Math.random()) * 0.16).normalize();
     poz.set([v.x * 6500, v.y * 6500, v.z * 6500], i * 3);
-    vel[i] = 1.4 + Math.pow(Math.random(), 4) * 3.2;
+    vel[i] = i < N ? 1.4 + Math.pow(Math.random(), 4) * 3.2 : 1.1 + Math.random() * 0.6;
     faza[i] = Math.random();
   }
   const hg = new THREE.BufferGeometry();
   hg.setAttribute('position', new THREE.BufferAttribute(poz, 3));
   hg.setAttribute('aVel', new THREE.BufferAttribute(vel, 1));
   hg.setAttribute('aFaza', new THREE.BufferAttribute(faza, 1));
-  uHv = { uCas: { value: 0 }, uAlfa: { value: 0 } };
+  uHv = { uCas: { value: 0 }, uAlfa: { value: 0 }, uTma: { value: 0 } };
   hviezdy = new THREE.Points(hg, new THREE.ShaderMaterial({
     vertexShader: HVIEZDY_VS, fragmentShader: HVIEZDY_FS, uniforms: uHv,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
   }));
   hviezdy.frustumCulled = false; hviezdy.renderOrder = 1;
 
+  // vecernica / zornicka
+  uVen = { uAlfa: { value: 0 }, uVel: { value: OBLOHA.vecernica.velkost } };
+  venusa = new THREE.Points(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3()]), new THREE.ShaderMaterial({
+    vertexShader: VENUSA_VS, fragmentShader: VENUSA_FS, uniforms: uVen,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
+  }));
+  venusa.frustumCulled = false; venusa.renderOrder = 1;
+
+  // tien Zeme, Venusin pas, ziara Mliecnej drahy
+  uNebo = {
+    uProti: { value: new THREE.Vector2(1, 0) }, uPas: { value: 0 }, uTienH: { value: 0.05 }, uMl: { value: 0 },
+    uTienF: { value: new THREE.Color() }, uRuzF: { value: new THREE.Color() }, uRot: { value: new THREE.Matrix3() },
+    uZen: { value: new THREE.Color() }, uObz: { value: new THREE.Color() }, uZiara: { value: new THREE.Color() },
+  };
+  nebo = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.53), new THREE.ShaderMaterial({
+    vertexShader: NEBO_VS, fragmentShader: NEBO_FS, uniforms: uNebo,
+    transparent: true, depthWrite: false, side: THREE.BackSide, fog: false,
+    blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+  }));
+  nebo.frustumCulled = false; nebo.renderOrder = 0;
+
   // mesiac (plocha otocena ku kamere)
-  uMes = { uAlfa: { value: 0 }, uFaza: { value: 0.5 }, uSvit: { value: 1 } };
+  uMes = { uAlfa: { value: 0 }, uFaza: { value: 0.5 }, uSvit: { value: 1 }, uZar: { value: 1 }, uTon: { value: new THREE.Color() } };
   mesiac = new THREE.Mesh(new THREE.PlaneGeometry(1700, 1700), new THREE.ShaderMaterial({
     vertexShader: MESIAC_VS, fragmentShader: MESIAC_FS, uniforms: uMes,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
@@ -402,7 +491,7 @@ export function initPocasie(g) {
   }));
   dazdLinie.frustumCulled = false; dazdLinie.renderOrder = 4; dazdLinie.visible = false;
 
-  scena.add(oblaky, hviezdy, mesiac, dazdLinie);
+  scena.add(oblaky, nebo, hviezdy, venusa, mesiac, dazdLinie);
 }
 
 // ---------- farby (kluce pre denny cyklus) ----------
@@ -428,7 +517,7 @@ export function aktualizujPocasie(dt, cas, stred) {
   const g = G;
 
   // --- cas ---
-  const { den, hodina } = hodinaZCasu(cas);
+  const { den, hodina, hh } = hodinaZCasu(cas);
   const K = krivky(hodina);                                    // kluce svetla podla hodiny (obsah/den_noc.js)
   const den2 = K.d, noc = K.nk;                                // den2: denna jasnost, noc: vaha nocnych hodnot (0..1, plynule)
 
@@ -471,7 +560,11 @@ export function aktualizujPocasie(dt, cas, stred) {
   // --- slnko / mesiac ---
   const a = (hodina - 6) / 24 * Math.PI * 2;
   SUN.set(Math.cos(a), Math.sin(a), 0.3).normalize();          // vychod = +X, zapad = -X
-  MESIAC.copy(SUN).negate();
+  // mesiac: uhol od slnka podla fazy (medzi noc a dalsou plynule, aby cez den neposkocil)
+  const cn = (hh - 24) / 24, n0 = Math.floor(cn), o0 = ODSTUP_MESIACA[fazaNoci(n0)], o1 = ODSTUP_MESIACA[fazaNoci(n0 + 1)];
+  const am = a - (o0 + ((o1 - o0 + 360) % 360) * (cn - n0)) * Math.PI / 180;
+  MESIAC.set(Math.cos(am), Math.sin(am), 0.3).normalize();
+  const mesHore = sm(-0.02, 0.18, MESIAC.y);                   // pod obzorom nesvieti
   const e = SUN.y;
   const twi = Math.exp(-Math.pow(e / 0.17, 2)) * (1 - cover * 0.6);   // len pre fyzikalnu oblohu (Sky)
   const svetlo = sm(0.0, 0.3, e) * (1 - 0.7 * cover);
@@ -480,7 +573,7 @@ export function aktualizujPocasie(dt, cas, stred) {
   fazaIdx = fazaPre(cas);
   const svit = svitMesiaca();
   const oblacnost = sm(0.2, 0.95, cover);                       // jasno 0 .. zatiahnute 1
-  const mm = svit * (1 - 0.85 * oblacnost) * (1 - 0.6 * burkaF);   // "mesacne svetlo na zemi" 0..1
+  const mm = svit * mesHore * (1 - 0.85 * oblacnost) * (1 - 0.6 * burkaF);   // "mesacne svetlo na zemi" 0..1
   const zatah = Math.max(oblacnost * 0.7, burkaF);              // oblaky pohltia aj zvysok svetla hviezd
   const jas = clamp01(nastavenia.jasNoci ?? 0);                 // posuvnik "Jas noci"
   tma = noc * clamp01(1 - 0.55 * mm + 0.1 * zatah);
@@ -503,7 +596,7 @@ export function aktualizujPocasie(dt, cas, stred) {
     SLF.setRGB(...K.sun).lerp(SL_SEDE, cover * 0.6);
     farbaSvetla = SLF;
   } else {
-    smer = MESIAC; intenzita = (lerp(0.015, 0.55, mm) + 0.25 * jas) * K.mk;
+    smer = SMER.set(0.2, 1, 0.3).normalize().lerp(MESIAC, mesHore).normalize(); intenzita = (lerp(0.015, 0.55, mm) + 0.25 * jas) * K.mk;
     farbaSvetla = SL_MESIAC;
   }
   SLNKO.copy(smer); if (SLNKO.y < 0.1) { SLNKO.y = 0.1; SLNKO.normalize(); }
@@ -588,22 +681,59 @@ export function aktualizujPocasie(dt, cas, stred) {
   uObl.uAmb.value.copy(AMB);
   uObl.uSlnkoF.value.setRGB(...K.sun).multiplyScalar(0.9 * K.sk * (1 - cover * 0.6));
 
-  // --- hviezdy a mesiac (nasleduju kameru) ---
+  const Z = OBLOHA.zore, zSila = Z.sila * sm(0.22, 0.03, e) * sm(-0.25, -0.09, e) * (1 - 0.7 * sm(0.6, 1, cover)), zk = sm(0.02, -0.13, e);
+  uObl.uZore.value.setRGB(lerp(Z.oranz[0], Z.ruz[0], zk), lerp(Z.oranz[1], Z.ruz[1], zk), lerp(Z.oranz[2], Z.ruz[2], zk)).multiplyScalar(zSila);
+
+  // --- hviezdy, nebo a mesiac (nasleduju kameru) ---
   const kp = g.kamera.position;
-  const hviezdAlfa = sm(0.05, -0.15, e) * (1 - cover * 0.92);
-  hviezdy.visible = hviezdAlfa > 0.01;
-  if (hviezdy.visible) {
-    hviezdy.position.copy(kp);
-    hviezdy.rotation.set(0.6, hodina / 24 * Math.PI * 2, 0);   // pomaly otoc oblohy
-    uHv.uAlfa.value = hviezdAlfa; uHv.uCas.value = cas;
+  const OH = OBLOHA.hviezdy, tmaOblohy = clamp01((e - OH.od) / (OH.po - OH.od)) * (1 - 0.3 * mm);   // mesiac prezari slabe hviezdy
+  const hviezdAlfa = 1 - cover * 0.92;
+  hviezdy.visible = tmaOblohy > 0.01;
+  hviezdy.position.copy(kp);
+  hviezdy.rotation.set(0.6, hodina / 24 * Math.PI * 2, 0);   // pomaly otoc oblohy
+  uHv.uAlfa.value = hviezdAlfa; uHv.uCas.value = cas; uHv.uTma.value = tmaOblohy;
+
+  // vecernica (po zapade na zapade) / zornicka (pred vychodom na vychode)
+  const av = a + (hodina > 12 ? -1 : 1) * OBLOHA.vecernica.odstup * Math.PI / 180;
+  VEN.set(Math.cos(av), Math.sin(av), 0.3).normalize();
+  uVen.uAlfa.value = sm(0.02, -0.08, e) * (1 - cover * 0.9) * sm(0.0, 0.07, VEN.y);
+  venusa.visible = uVen.uAlfa.value > 0.01;
+  venusa.position.copy(kp).addScaledVector(VEN, 6500);
+
+  // tien Zeme + Venusin pas (tesne po zapade / pred vychodom) a Mliecna draha (tmava noc)
+  const P = OBLOHA.pas;
+  uNebo.uPas.value = P.sila * sm(0.05, -0.04, e) * sm(-0.29, -0.14, e) * (1 - cover * 0.85);
+  uNebo.uMl.value = OBLOHA.mliecnaDraha * sm(0.7, 1, tmaOblohy) * (1 - cover) * (1 - 0.8 * mm);
+  const Su = OBLOHA.sumrak, sumrak = Su.sila * sm(0.03, -0.1, e) * sm(-0.42, -0.14, e) * (1 - cover * 0.8);
+  uNebo.uZen.value.setRGB(...K.zen).multiplyScalar(sumrak);
+  uNebo.uObz.value.setRGB(...K.obz).multiplyScalar(sumrak * 0.7);
+  uNebo.uZiara.value.setRGB(...Su.ziara).multiplyScalar(sm(0.02, -0.07, e) * sm(-0.32, -0.1, e) * (1 - cover * 0.8) * 0.5);
+  nebo.visible = sm(0.03, -0.1, e) > 0.001 || uNebo.uPas.value > 0.001 || uNebo.uMl.value > 0.0001;
+  if (nebo.visible) {
+    nebo.position.copy(kp);
+    uNebo.uProti.value.set(-SUN.x, -SUN.z).normalize();
+    uNebo.uTienH.value = 0.025 + 0.5 * Math.max(0, Math.min(0.26, -e));
+    uNebo.uTienF.value.setRGB(...P.tien).multiplyScalar(lerp(0.45, 1, sm(-0.26, -0.05, e)));
+    uNebo.uRuzF.value.setRGB(...P.ruz).multiplyScalar(lerp(0.35, 1, sm(-0.24, -0.05, e)));
+    uNebo.uRot.value.setFromMatrix4(ROT.makeRotationFromEuler(hviezdy.rotation)).transpose();
   }
-  const mesAlfa = sm(0.1, -0.12, e) * (1 - cover * 0.92);
+
+  // mesiac: cez den bledy bez ziary, osvetlena strana otocena k slnku, pri obzore teplejsi
+  const tmave = sm(0.12, -0.12, e);
+  const mesAlfa = lerp(0.6, 1, tmave) * (1 - cover * 0.92) * sm(0.03, 0.14, svit);
   uMes.uFaza.value = fazaMesiaca(); uMes.uSvit.value = svit;
   mesiac.visible = mesAlfa > 0.01 && MESIAC.y > -0.05;
   if (mesiac.visible) {
     mesiac.position.copy(kp).addScaledVector(MESIAC, 6000);
-    mesiac.lookAt(kp);
-    uMes.uAlfa.value = mesAlfa;
+    BZ.copy(MESIAC).negate();
+    BX.copy(SUN).addScaledVector(MESIAC, -SUN.dot(MESIAC));
+    if (BX.length() < 0.25) BX.crossVectors(MESIAC, HORE);
+    else if (fazaIdx > 4) BX.negate();                        // ubudajuci: shader svieti zlava
+    BX.normalize(); BY.crossVectors(BZ, BX);
+    mesiac.quaternion.setFromRotationMatrix(ROT.makeBasis(BX, BY, BZ));
+    uMes.uAlfa.value = mesAlfa; uMes.uZar.value = tmave;
+    const vys = sm(0.0, 0.3, MESIAC.y);
+    uMes.uTon.value.setRGB(1.0, lerp(0.7, 0.97, vys), lerp(0.42, 0.88, vys));
   }
 
   // --- dazd ---
