@@ -45,6 +45,17 @@ export const svitMesiaca = () => 0.5 - 0.5 * Math.cos(fazaIdx / NOCI_V_CYKLE * M
 export const tmaNoci = () => tma;                                 // 0 = svetlo (den) .. 1 = uplna tma (noc za novu)
 export const menoFazy = () => MENA_FAZ[fazaIdx];
 export function nastavFazu(idx, cas) { fazaPosun += idx - fazaPre(cas); fazaIdx = fazaPre(cas); }   // dev
+// "dnesna noc" = noc, ktora prave bezi (do 6:00) alebo sa o chvilu zacne; cisloNoci sa meni napoludnie, takze rano (6-12 h) treba pripocitat 1
+const hodinaDna = cas => ((START_HODINA + cas / (DEN_MINUT * 60) * 24) % 24 + 24) % 24;
+const nocDnes = cas => cisloNoci(cas) + (hodinaDna(cas) >= 6 && hodinaDna(cas) < 12 ? 1 : 0);
+const fazaNoci = n => (((n + 4 + fazaPosun) % NOCI_V_CYKLE) + NOCI_V_CYKLE) % NOCI_V_CYKLE;
+// kolko noci do najblizsieho splnu (0 = dnes v noci je spln); pouziva infiltracia (obeta krakenovi na spln)
+export const nociDoSplnu = cas => ((4 - fazaNoci(nocDnes(cas))) % NOCI_V_CYKLE + NOCI_V_CYKLE) % NOCI_V_CYKLE;
+// posunie mesiac tak, aby bol spln o `noci` noci (0 = dnes v noci); posun sa uklada spolu s pocasim (fazaPosun)
+export function nastavSplnO(noci, cas) {
+  fazaPosun += (((4 - noci) % NOCI_V_CYKLE) + NOCI_V_CYKLE) % NOCI_V_CYKLE - fazaNoci(nocDnes(cas));
+  fazaIdx = fazaPre(cas);
+}
 // o kolko sekund hry treba posunut cas, aby bola dana hodina (dev: skok na polnoc)
 export const sekundDoHodiny = (cas, h) => {
   const teraz = ((START_HODINA + cas / (DEN_MINUT * 60) * 24) % 24 + 24) % 24;
