@@ -13,7 +13,7 @@ import { vyskaTerenu, uzlyPri, pasmoPlynule } from './svet.js';
 import { vyskaVody, stopaLode, porucha, lodeMasky } from './ocean.js';
 import { postavDruh } from './lode_modely.js';
 import { PIRAT } from './lod_piratska.js';
-import { narazUtesu } from './utesy.js';
+import { narazUtesu, odtlacOdBariery } from './utesy.js';
 import { vietor } from './pocasie.js';
 
 const tlm = THREE.MathUtils.damp;
@@ -568,6 +568,7 @@ export function vytvorKanoe(scena, x, z, { pena, zvuky }, druh = 'kanoe') {
         if (d < min && d > 1e-4) { k.poz.x += dx / d * (min - d); k.poz.y += dz / d * (min - d); k.rych.multiplyScalar(0.7); }
       }
 
+      odtlacOdBariery(k, kruhy(k, S));                   // vonkajsia bariera pasma 4 je pevna (M7)
       const utes = narazUtesu(k, kruhy(k, S), dt);       // skaly pod hladinou trhaju trup (utesy.js)
       if (utes) { zvuky.uder?.('drevo'); poskod(utes, 'Útes pod hladinou trhá trup!'); }
 

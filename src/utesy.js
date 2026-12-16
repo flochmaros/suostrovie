@@ -9,10 +9,11 @@
 //       initUtesy(scena)               modely skal;  aktualizujUtesy(dt, x, z)  pena a viditelnost skal pri hracovi
 import * as THREE from 'three';
 import { OSTROVY } from './ostrovy/index.js';
-import { vyskaTerenu, ostrovVBunke, pasmo, polomerRetaze, POCET_RETAZI, MENOVANE_OSTROVY, SEED, BUNKA } from './svet.js';
+import { vyskaTerenu, ostrovVBunke, pasmo, polomerRetaze, polomerPasma, POCET_RETAZI, MENOVANE_OSTROVY, SEED, BUNKA } from './svet.js';
 import { stopaLode } from './ocean.js';
 import { rng, distUsecka } from './ostrovy/pomoc.js';
 import { generujPolia, initSkalyMore, aktualizujSkalyMore, vJadre } from './skaly_more.js';
+import { zoznamPrudov } from './prudy.js';
 
 const stred = id => OSTROVY.find(o => o.id === id);
 const HRANA = 24;                      // velkost bunky mriezky na rychle hladanie (m)
@@ -73,6 +74,59 @@ function generovane(out) {
   }
 }
 
+// ---------- M7: uzavreta vonkajsia bariera pasma 4 ----------
+// Suvisla retaz skal po celom obvode (okraj pasma 4 - 60 m). Obchadza rucne ostrovy zvonku (ostanu vo vnutri) a pri Krakenovom
+// kotle prechadza stredom laguny: JEDINY priechod von je vjazd -> laguna -> prieliv do Hmly. Skaly su "tvrde": lod cez ne neprejde
+// (odtlacOdBariery), pri rychlosti navyse trhaju trup.
+const BAR = { odstup: 60, okraj: 60, krok: 7, vzorky: 3600, kotolSigma: 0.04, laguna: 250 };
+const KOTOL = () => MENOVANE_OSTROVY.find(m => m.id === 'krakenov_kotol');
+const SCx = BUNKA / 2;
+const zaokruhli = a => Math.atan2(Math.sin(a), Math.cos(a));
+// prekazky, ktore ma bariera obist zvonku: rucne ostrovy (disk = ext) a useky prudov blizko nej (disk = polsirka + 70 m)
+let diskyC = null;
+function disky() {
+  if (diskyC) return diskyC;
+  const K = KOTOL(), out = MENOVANE_OSTROVY.filter(m => m !== K).map(m => ({ x: m.x, z: m.z, rho: m.ext + BAR.okraj }));
+  for (const p of zoznamPrudov()) {
+    if (p.id === 'prieliv_do_hmly' || p.zavrety || !p.body.length) continue;
+    for (const [x, z] of p.body) {
+      const a = Math.atan2(z - SCx, x - SCx);
+      if (Math.abs(Math.hypot(x - SCx, z - SCx) - (polomerPasma(4, a) - BAR.odstup)) < 450) out.push({ x, z, rho: p.hw + 70 });
+    }
+  }
+  return diskyC = out;
+}
+export function polomerBariery(a) {
+  let R = polomerPasma(4, a) - BAR.odstup;
+  const K = KOTOL(), dK = Math.hypot(K.x - SCx, K.z - SCx), aK = Math.atan2(K.z - SCx, K.x - SCx);
+  R += (dK - (polomerPasma(4, aK) - BAR.odstup)) * Math.exp(-Math.pow(zaokruhli(a - aK) / BAR.kotolSigma, 2));   // zalie az do stredu Kotla
+  for (let pass = 0; pass < 3; pass++) for (const m of disky()) {                    // ostrovy a prudy ostanu vnutri
+    const dx = m.x - SCx, dz = m.z - SCx, d = Math.hypot(dx, dz), D = zaokruhli(a - Math.atan2(dz, dx)), q = d * Math.sin(D), rho = m.rho;
+    if (Math.abs(D) > 1.5 || Math.abs(q) >= rho) continue;
+    const c = d * Math.cos(D), w = Math.sqrt(rho * rho - q * q);
+    if (c - w <= R && c + w > R) R = c + w;
+  }
+  return R;
+}
+function barieraBody() {
+  const out = [], K = KOTOL(), r = rng(SEED * 13 + 5);
+  const P = Array.from({ length: BAR.vzorky }, (_, i) => { const a = -Math.PI + (i / BAR.vzorky) * 2 * Math.PI, R = polomerBariery(a); return [SCx + Math.cos(a) * R, SCx + Math.sin(a) * R]; });
+  let zost = 0;
+  for (let i = 0; i < P.length; i++) {
+    const [ax, az] = P[i], [bx, bz] = P[(i + 1) % P.length], dl = Math.hypot(bx - ax, bz - az);
+    for (let t = zost; t < dl; t += BAR.krok) {
+      const u = t / dl, nx = (bx - ax) / dl, nz = (bz - az) / dl, j = (r() - 0.5) * 5;
+      const x = ax + (bx - ax) * u - nz * j, z = az + (bz - az) * u + nx * j;
+      zost = t + BAR.krok - dl;
+      if (Math.hypot(x - K.x, z - K.z) < BAR.laguna || vyskaTerenu(x, z) > 1.5) continue;
+      const q = r(), zub = q < 0.22, vys = q < 0.5;
+      out.push({ x, z, r: 4.6 + r() * 2, vrch: zub ? 1 + r() * 2.4 : vys ? 0.3 + r() * 0.9 : -0.5 + r() * 0.6, pas: 'bariera', faza: r() });
+    }
+    if (zost > 0) zost = Math.max(0, zost); 
+  }
+  return out;
+}
+
 let skaly = null;
 const mriezka = new Map();
 const kluc = (i, j) => i + ',' + j;
@@ -92,6 +146,13 @@ export function zoznamUtesov() {
       if (!mriezka.has(k)) mriezka.set(k, []);
       mriezka.get(k).push(u);
     }
+  }
+  // uzavreta vonkajsia bariera (M7)
+  for (const u of barieraBody()) {
+    skaly.push(u);
+    const k = kluc(Math.floor(u.x / HRANA), Math.floor(u.z / HRANA));
+    if (!mriezka.has(k)) mriezka.set(k, []);
+    mriezka.get(k).push(u);
   }
   // viditelne skalne polia (skaly_more.js): maju vlastny model, ale rovnaku koliziu
   for (const u of generujPolia()) {
@@ -116,11 +177,33 @@ function utesPriBode(x, z, polomer) {                   // len okolite policka m
   return null;
 }
 
+// bariera je pevna: lod sa od nej odtlaci ako od brehu; vracia true, ak sa dotkla
+export function odtlacOdBariery(lod, kruhy) {
+  zoznamUtesov();
+  let dotyk = false;
+  for (const [cx, cz, r] of kruhy) {
+    const i = Math.floor(cx / HRANA), j = Math.floor(cz / HRANA);
+    for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) for (const u of mriezka.get(kluc(a, b)) ?? []) {
+      if (u.pas !== 'bariera') continue;
+      const dx = cx - u.x, dz = cz - u.z, d = Math.hypot(dx, dz), min = u.r + r * 0.6;
+      if (d >= min || d < 1e-4) continue;
+      const nx = dx / d, nz = dz / d, p = (min - d);
+      lod.poz.x += nx * p; lod.poz.y += nz * p;
+      const vn = lod.rych.x * nx + lod.rych.y * nz;
+      if (vn < 0) { lod.rych.x -= nx * vn * 1.2; lod.rych.y -= nz * vn * 1.2; }
+      dotyk = true;
+    }
+  }
+  return dotyk;
+}
+
 export function narazUtesu(lod, kruhy, dt) {
   lod.casUtes = Math.max(0, (lod.casUtes ?? 0) - dt);
   const v = lod.rych.length();
   if (lod.casUtes > 0 || v <= POSKODENIE.odRychlosti) return 0;
-  if (!kruhy.some(([x, z, r]) => utesPod(x, z, r * 0.6))) return 0;
+  let tvrda = true;                                         // bariera (M7): pomaly dotyk je zadarmo, trhaju ju az narazy nad ~4 m/s
+  if (!kruhy.some(([x, z, r]) => { const u = utesPod(x, z, r * 0.6); if (u && u.pas !== 'bariera') tvrda = false; return u; })) return 0;
+  if (tvrda && v < 4) return 0;
   lod.casUtes = POSKODENIE.cas;
   lod.rych.multiplyScalar(POSKODENIE.brzda);
   if (lod.posadka) lod.voda = Math.min(1, lod.voda + POSKODENIE.voda);

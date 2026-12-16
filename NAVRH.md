@@ -41,7 +41,7 @@ Pásmo 4 už nebude náhodné, bude **ručne navrhnuté** ako pásma 1–3 (`RUC
 
 ### Príbeh
 - Piráti sú **lupiči vrakov**. Žijú z toho, že majáky nesvietia: v tme a búrke lode narážajú na útesy a piráti ich vykrádajú (odtiaľ **železo z vrakov**). Zapálené majáky sú ich koniec, preto stoja proti hráčovi.
-- **Kraken** v Krakenovom kotle zatarasil prieliv do Hmly (pásmo 5). Piráti sú preto na útesoch uväznení a boja sa ho.
+- **Kraken** v Krakenovom kotle zatarasil prieliv do Hmly (pásmo 5). **Hmla je jediná cesta zo súostrovia do sveta** (okolo pásma 4 je neprejazdná bariéra skál), preto sú piráti na útesoch uväznení a boja sa ho. Hlbšie do súostrovia nejdú: nie sú tam lode na lúpenie, je to slepá ulička. Chcú von.
 - Posádku tvoria najmä **zajatí námorníci zo stroskotaných lodí**, ktorých kapitán drží nasilu.
 
 ### Priebeh pre hráča
@@ -233,7 +233,21 @@ Body sú približné. Sub-session ich posunie tak, aby prúd viedol vodou aspoň
 | 21 | **Západný návrat** | (-4100,200) → (-2800,450) → (-1900,600) | 2,5 | Opustené osady → Krokodílí močiar |
 | 22 | **Južný návrat** | (420,4300) → (1200,3300) → (2200,2700) | 2,5 | Zatopené ruiny (Nahára) → Tichá zátoka |
 
+| 23 | **Prieliv do Hmly** (M7) | (5655,786) → (5710,786) → (6150,790) → (6720,800) | 3,0 | jediná cesta zo súostrovia do sveta; kým kraken žije, tlačí späť do víru (na mape sivý, zatarasený), po ňom rýchla cesta von |
+
 Každý ostrov pásma 4 má byť do 300 m od niektorého prúdu.
+
+### Hmla a bariéra okolo pásma 4 (M7, 15. 12. 2026)
+- **Hmla je jediná cesta do sveta.** Okolo celého vonkajšieho okraja pásma 4 je súvislá reťaz útesov a skál (`polomerBariery` v `src/utesy.js`), loď cez ňu neprejde. Ručné ostrovy a Pašerácky kanál ostávajú vnútri.
+- **Jediný priechod:** Krakenov kotol (vjazd zo západu → lagúna → prieliv na východ). Kraken ho zatarasil, takže zo súostrovia sa nedá odísť.
+- **Piráti nejdú dnu do súostrovia:** nie sú tam lode na lúpenie, je to slepá ulička. Chcú von – do Hmly a za ňou do sveta.
+
+### Texty pre P2-D (návrh, do pirátskych súborov zatiaľ nepridané)
+**Fáma v krčme:**
+> „Vraj sa pýtaš, prečo neplávame na západ? A čo by sme tam robili? Kanoe a kokosy. Niet koho olúpiť a za tými ostrovmi nie je nič, len more, čo sa vracia samo do seba. Von vedie jediná cesta – cez Hmlu. A na nej sedí to z kotla.“
+
+**List z fľaše:**
+> „Obišiel som celé vonkajšie more. Skaly, skaly a zase skaly, ani škára, ktorou by prekĺzol čln. Jediná brána do Hmly je Krakenov kotol. Kým tá obluda žije, všetci sme tu zavretí – poctiví aj piráti. Ak to niekto číta: nehľadaj inú cestu. Priprav si loď s delami.“
 
 ### Rozdelenie práce (Sonnet, vlastné vetvy, žiadne spoločné súbory)
 | Session | Súbory | Čo |

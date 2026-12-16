@@ -9,6 +9,10 @@ Stroskotáš na pláži. Starý moreplavec (fľaše so správami) tu kedysi žil
 ostrov po ostrove: kde si postavil chatrč (bambus), kde strážcovia pestovali ovocie, kde pálili hlinu na pece a lampy,
 kde stojí prvý maják a kde stroskotala jeho loď. Každý ostrov teda **existuje z dôvodu** – v hre aj v príbehu.
 
+**Cesta von:** zo súostrovia do sveta vedie jediná cesta – cez **Hmlu** (pásmo 5). Okolo celého pásma 4 je neprejazdná
+bariéra útesov a skál; jediný priechod je **Prieliv do Hmly** v Krakenovom kotle a ten zatarasil kraken. Piráti preto
+uviazli na Búrkových útesoch: hlbšie do súostrovia nemajú po čo ísť (niet lodí na lúpenie, slepá ulička), chcú von.
+
 ## Mapa (stred štartu = 260, 260; sever = −z)
 ```
                        Džungľa predkov (P2, S)
