@@ -10,6 +10,16 @@ Vlastná 3D hra v prehliadači (PC): **open world tropické súostrovie** – ne
   2. hneď commitni (a pushni, ak má repo `git remote`).
   Nepýtaj sa „mám commitnúť?“ – len povedz, čo si urobil.
 
+## Organizácia sessions – Veliteľ + robotníci + `STAV.md` (16. 12. 2026)
+Cieľ: používateľ vždy vie, kam písať a čo čaká na neho. Pamäť projektu je **`STAV.md`**, nie hlava jednej session.
+- **🧭 Veliteľ** = jediná session, kam používateľ píše nápady a požiadavky. Pripnutá. Len plánuje, rozdeľuje prácu, odpovedá a vedie `STAV.md`. Sám neprogramuje nič, čo trvá viac ako pár príkazov. Keď má plný kontext, používateľ otvorí nového Veliteľa („si Veliteľ, prečítaj STAV.md“) a starého archivuje.
+- **🔨 Robotník** = jedna úloha = jedna session (`start_session`: fresh, `use_worktree: true`, Sonnet; Opus len na ťažký návrh/AI). **Najviac 3 naraz.** Zakladá ich len Veliteľ (alebo tematický hub). Meno: `🔨 Oblasť · úloha` (napr. `🔨 Piráti · Prevlek a kryt`). Oblasti: Svet, More, Piráti, Osada, Zbrane, Lov, Horor, UI, Výkon, Grafika.
+- **Robotník končí sám:** otestuje (pravidlá v „Šetrenie tokenov“), `git merge` main do svojej vetvy → vyrieši konflikty → zlúči do `main` (`--no-ff`) → otestuje načítanie → denník → **push** → upraví `STAV.md` (presun z „Beží“ do „Hotové“, prípadne „Čaká na teba“: čo má používateľ vyskúšať). Veliteľovi pošle len 1–2 riadky. Ak zlúčenie rozbije hru alebo koliduje s inou vetvou → nezlučuj, napíš to do `STAV.md` a Veliteľovi.
+- **Tematický hub** (`🧭 Hub · téma`) len pre veľkú tému s 5+ časťami, **naraz najviac jeden**, nikdy hub pod hubom. Po dokončení témy ide do archívu.
+- **Otázka / rýchla vec** (`❓ …`): krátka session bez vetvy, po odpovedi archív.
+- **Panel (sekcie):** 📌 pripnutý Veliteľ · `👉 Čaká na teba` (otázka, test v hre) · `⚙️ Beží` · `💤 Odložené` · `📁 Iné projekty`. Veliteľ presúva sessions podľa stavu a hotové (zlúčené) archivuje bez pýtania – archív sa dá vrátiť.
+- **`STAV.md`** udržuj krátky (do ~80 riadkov): Beží teraz · Čaká na teba · Ďalej v pláne · Odložené · Hotové posledné dni (staršie hotové patrí do `dennik/`).
+
 ## Šetrenie tokenov
 - Používaj open-source knižnice (Three.js z CDN, `three/addons`) namiesto písania vlastných.
 - Čítaj súbory cielene (Grep), nie celé, ak to nie je nutné.
@@ -118,4 +128,4 @@ Vlastná 3D hra v prehliadači (PC): **open world tropické súostrovie** – ne
 ## Pracovný štýl (spätná väzba 19. 11. 2026)
 - Nezastavuj po malých úlohách – rob väčšie celky poriadne a sám ich vyskúšaj v hre (podľa pravidiel testovania v „Šetrenie tokenov“), kým to nevyzerá dobre.
 - Cieľ: imerzívne, trochu realistické, „satisfying“ (voda, kanoe, pocit z ovládania).
-- **Zlučovanie automaticky (13. 12. 2026):** keď sub-session dokončí svoju vetvu, hub ju **sám a bez pýtania** zlúči do `main` (`git merge --no-ff`, v `.md` ponechaj obe strany konfliktu, v kóde ich skombinuj), otestuje (načítanie, konzola bez chýb), zapíše do denníka, commitne a **pushne**. Používateľovi len povie, čo sa zlúčilo. Nepýtať sa „zlúčiť?“.
+- **Zlučovanie automaticky (13. 12. 2026; od 16. 12. zlučuje sám robotník, viď „Organizácia sessions“):** keď sub-session dokončí svoju vetvu, **sama a bez pýtania** ju zlúči do `main` (`git merge --no-ff`, v `.md` ponechaj obe strany konfliktu, v kóde ich skombinuj), otestuje (načítanie, konzola bez chýb), zapíše do denníka, commitne a **pushne**. Používateľovi len povie, čo sa zlúčilo. Nepýtať sa „zlúčiť?“.
