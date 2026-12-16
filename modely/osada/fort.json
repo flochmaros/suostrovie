@@ -1,0 +1,19 @@
+{
+ "verzia": 1,
+ "jednotky": "m",
+ "rozmer": [
+  76.0,
+  61.0,
+  7.3
+ ],
+ "ochodza": 5.0,
+ "trojuholniky": 77916,
+ "trojuholniky_lod": 8852,
+ "delaX": [
+  -35.0,
+  -14.0,
+  14.0,
+  35.0
+ ],
+ "poznamka": "kolizie a dvere su v src/ostrovy/osada_stavby.js (sekcia 11, citadela); tento model je len vzhlad"
+}

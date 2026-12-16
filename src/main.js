@@ -61,6 +61,7 @@ import { initVystroj } from './vystroj.js';
 import { aktualizujRuiny } from './ruiny_zona.js';
 import { initPoklad, aktualizujPoklad, ulozPoklad, nacitajPoklad } from './jaskyna_poklad.js';
 import { initPevnost, aktualizujPevnost, atmosferaPevnosti, ulozPevnost, nacitajPevnost, PEVNOST } from './pevnost.js';
+import { hracObsluhuje } from './pevnost_dela.js';
 import { initPirati, aktualizujPirati, ulozPirati, nacitajPirati, konzolaPiratov, jeNpcMenu } from './pirati.js';
 import { initTermal, aktualizujTermal, vPrameni, ponukaKalenia } from './termal.js';
 import { aktualizujFunkcne, najdiFunkcnu, obsluha, nastavDym } from './funkcne.js';
@@ -612,8 +613,8 @@ function aktualizuj(dt) {
   let napoveda = '';
   // pirati idu pred pohybom hraca, aby si E pri klietke / dele / namornikovi zobrali prvi
   bod('vstup+ui');
-  const pir = aktualizujPirati(dt, { kanoe, vKanoe, naPalube, hodina: hodinaHry(), zivy, otvorene: jeOtvoreny() || jeDennik() || jeHrniec() });
-  vstupStrely(dt, zivy && (!vKanoe || !kanoe.dela) && !stavim() && !kujeSa() && !jeOtvoreny() && !jeDennik() && !jeHrniec(), vKanoe);   // pred pohybom hraca (z kanoe sa strieľa tiež, nie však z pirátskej lode s delami)
+  const pir = aktualizujPirati(dt, { kanoe, vKanoe, naPalube, hodina: hodinaHry(), zivy, otvorene: jeOtvoreny() || jeDennik() || jeHrniec(), yaw: kam.yaw, pitch: kam.pitch });
+  vstupStrely(dt, zivy && (!vKanoe || !kanoe.dela) && !stavim() && !kujeSa() && hracObsluhuje() < 0 && !jeOtvoreny() && !jeDennik() && !jeHrniec(), vKanoe);   // pred pohybom hraca (z kanoe sa strieľa tiež, nie však z pirátskej lode s delami)
   kanoe.mieri = vKanoe && mieriSa();                         // pocas mierenia padlo stoji
   hrac.vLodi = vKanoe; hrac.smerLode = kanoe.smer;           // trup postavy sa pri strelbe otaca voci lodi
   if (vKanoe) {
@@ -645,9 +646,10 @@ function aktualizuj(dt) {
     }
   } else {
     hrac.nasobok = rychlostNasobok();
-    if (!letim && zivy && !kujeSa()) hrac.aktualizuj(dt, kam.yaw, cas);       // pri kovadline mys ovlada kladivo
+    if (!letim && zivy && !kujeSa() && hracObsluhuje() < 0) hrac.aktualizuj(dt, kam.yaw, cas);       // pri kovadline mys ovlada kladivo
+    else if (hracObsluhuje() >= 0) hrac.animuj(dt, 'stoj', 0, 0);           // pri dele (pevnost_dela.js) stoji
     for (const l of lode) if (Math.hypot(l.poz.x - hrac.poz.x, l.poz.y - hrac.poz.z) < 25) odtlacOdLode(l, hrac.poz);   // trup lode je pevny
-    if (stlacene('Mys0') && zivy && !stavim() && !kujeSa() && !mieriSa() && !harpunaTaha()) hrac.uder();
+    if (stlacene('Mys0') && zivy && !stavim() && !kujeSa() && hracObsluhuje() < 0 && !mieriSa() && !harpunaTaha()) hrac.uder();
     const blizko = priLodi();
     const predmet = !blizko && (najblizsiPredmet(hrac.poz.x, hrac.poz.z) || najdiPolozene(hrac.poz.x, hrac.poz.z));   // predmet na zemi / vyhodeny z batohu
     const ohen = !blizko && !predmet && najblizsiOhen(hrac.poz.x, hrac.poz.z);   // taborak ma prednost pred zberom

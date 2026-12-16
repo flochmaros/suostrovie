@@ -12,6 +12,7 @@ import { zran } from './preziti.js';
 import { stlacene, spotrebuj } from './vstup.js';
 import { tmaNoci } from './pocasie.js';
 import { DELA, CLNY } from './obsah/pirati.js';
+import { initPevnostDela, aktualizujDelaModely, mierDela, ustieDela, napalDelo, spatnyRazDela, hracObsluhuje, interakciaDela, varovanieLode } from './pevnost_dela.js';
 
 const V3 = THREE.Vector3;
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -47,7 +48,7 @@ function pridajTercDela(k) {
     zasah(dmg) { k.hp -= dmg; if (k.hp <= 0) znicDelo(k); else S.oznam('✸ Zásah dela!'); },
   });
 }
-export const deloAktivne = i => !dela[i].znicene && !dela[i].zakline;
+export const deloAktivne = i => !dela[i].znicene && !dela[i].zakline && hracObsluhuje() !== i;
 // da sa z dela mierit na bod?
 export function deloDosiahne(i, ciel) {
   const d = dela[i].d, dx = ciel.x - d.x, dz = ciel.z - d.z, vzd = Math.hypot(dx, dz);
@@ -59,14 +60,23 @@ export function deloDosiahne(i, ciel) {
 function strielajDela(dt, cas, ciel, obsluhuje) {
   for (const k of dela) {
     if (k.t > 0) k.t -= dt;
-    if (!ciel || k.t > 0 || !deloAktivne(k.i) || !obsluhuje(k.i) || !deloDosiahne(k.i, ciel)) continue;
-    const u = k.d.ustie, od = new V3(u.x, u.y, u.z), vzd = Math.hypot(ciel.x - u.x, ciel.z - u.z), let_ = vzd / (DELA.rychlost * 0.92);
+    const pripraveny = !!ciel && deloAktivne(k.i) && obsluhuje(k.i) && deloDosiahne(k.i, ciel);
+    if (pripraveny) {
+      const vzd0 = Math.hypot(ciel.x - k.d.x, ciel.z - k.d.z);
+      if (k.t < 2.6) mierDela(k.i, new V3(ciel.x + ciel.vx * vzd0 / (DELA.rychlost * 0.92) * 0.8, ciel.y + 0.4, ciel.z + ciel.vz * vzd0 / (DELA.rychlost * 0.92) * 0.8));
+      if (k.t > 0 && k.t < 1.0 && !k.napal) { k.napal = true; napalDelo(k.i); }       // lunt: 1 s pred vystrelom iskry (varovanie)
+    }
+    if (!pripraveny || k.t > 0) continue;
+    k.napal = false;
+    const u0 = k.d.ustie, vzd = Math.hypot(ciel.x - u0.x, ciel.z - u0.z), let_ = vzd / (DELA.rychlost * 0.92);
     const chyba = vzd * DELA.rozptyl * (1 + tmaNoci());
     const bod = new V3(ciel.x + ciel.vx * let_ * 0.8 + rnd(-chyba, chyba), ciel.y + 0.4, ciel.z + ciel.vz * let_ * 0.8 + rnd(-chyba, chyba));
-    const smer = zamierSmer(od, bod, DELA.rychlost);
+    const smer0 = zamierSmer(new V3(u0.x, u0.y, u0.z), bod, DELA.rychlost);
     k.t = rnd(...DELA.pauza);
-    if (!smer) continue;
+    if (!smer0) continue;
+    const u = ustieDela(k.i, smer0) ?? u0, od = new V3(u.x, u.y, u.z), smer = zamierSmer(od, bod, DELA.rychlost) ?? smer0;
     vystrel(od, smer, DELA.rychlost, 'pevnost', { dmg: DELA.dmg });
+    spatnyRazDela(k.i);
     if (ciel.pesi) { const dr = draha(od, smer, DELA.rychlost, cas, { vlastnik: 'pevnost', body: 4 }); dopady.push({ t: dr.cas, x: dr.dopad.x, y: dr.dopad.y, z: dr.dopad.z }); }
   }
   for (let i = dopady.length - 1; i >= 0; i--) {
@@ -222,6 +232,7 @@ export function rozbehniClny() {
 
 export function initMore(sluzby) {
   S = sluzby;
+  initPevnostDela(S.scena, S);
   dela.forEach(pridajTercDela);
 }
 
@@ -234,16 +245,18 @@ export function aktualizujMorePiratov(dt, o) {
   ohrozenie = !!lod && (o.alarm || clny.some(c => c.hon));
   terceHraca(lod);
   const ciel = !o.alarm || !o.zivy ? null : cielLod ?? (o.vonku ? { x: h.x, y: h.y + 0.4, z: h.z, vx: 0, vz: 0, pesi: true } : null);
+  varovanieLode(dt, o.cas, o, dela, deloAktivne);
   strielajDela(dt, o.cas, ciel, o.obsluhuje);
+  aktualizujDelaModely(dt, o.cas, dela);
 
-  if (!o.pesi) return null;
+  if (!o.pesi) { if (hracObsluhuje() >= 0) interakciaDela(dela[hracObsluhuje()], { ...o, pesi: false }, dt); return null; }
+  const obs = hracObsluhuje();
+  if (obs >= 0) return interakciaDela(dela[obs], o, dt);
   for (const k of dela) {
     if (k.znicene || k.zakline) continue;
     const p = k.d.obsluha;
     if (Math.hypot(p.x - h.x, p.z - h.z) > 1.7 || Math.abs(p.y - h.y) > 1.2) continue;
-    if (o.strazene(k.i)) return 'Pri dele stojí pirát';
-    if (stlacene('KeyE')) { spotrebuj('KeyE'); k.zakline = true; S.oznam('🔩 Delo zaklinené – už nevystrelí'); return null; }
-    return '<kbd>E</kbd> zakliniť delo';
+    return interakciaDela(k, o, dt);
   }
   return null;
 }

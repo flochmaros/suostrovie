@@ -342,6 +342,10 @@ export function doZony(Z, x, z) { const c = Math.cos(Z.a), s = Math.sin(Z.a), dx
 const JSON_OSADY = (typeof location !== 'undefined' && /[?&]bezglb/.test(location.search)) ? null
   : await fetch(new URL('../../modely/osada/budovy.json', import.meta.url)).then(r => (r.ok ? r.json() : null)).catch(() => null);
 const ZARIADENIE_OSADY = JSON_OSADY ? await import('../obsah/osada_veci.js').catch(() => ({})) : {};
+// Drevený fort (citadela) z Blenderu: modely/osada/fort.glb + fort.json (nastroje/blender/osada_fort.py). Kolízie ostávajú v osada_stavby.js, model je len vzhľad.
+const JSON_FORT = JSON_OSADY ? await fetch(new URL('../../modely/osada/fort.json', import.meta.url)).then(r => (r.ok ? r.json() : null)).catch(() => null) : null;
+if (JSON_OSADY && JSON_FORT) JSON_OSADY.fort = JSON_FORT;
+export const FORT_Z_MODELU = !!JSON_FORT;
 export const OSADA_Z_MODELU = !!JSON_OSADY;
 export const ZONY = { pevnost: postavOsadu(zona, JSON_OSADY, ZARIADENIE_OSADY.ZARIADENIE, ZARIADENIE_OSADY.PODLAZIA), veza: postavVezu(), jaskyna: postavJaskynu() };
 
