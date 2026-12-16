@@ -64,6 +64,7 @@ import { aktualizujRuiny } from './ruiny_zona.js';
 import { initPoklad, aktualizujPoklad, ulozPoklad, nacitajPoklad } from './jaskyna_poklad.js';
 import { initPevnost, aktualizujPevnost, atmosferaPevnosti, ulozPevnost, nacitajPevnost, PEVNOST } from './pevnost.js';
 import { hracObsluhuje } from './pevnost_dela.js';
+import { konzolaInf, jeDialogInf } from './infiltracia.js';   // infiltrácia (C): Kryt, brána
 import { initPirati, aktualizujPirati, ulozPirati, nacitajPirati, konzolaPiratov, jeNpcMenu } from './pirati.js';
 import { initTermal, aktualizujTermal, vPrameni, ponukaKalenia } from './termal.js';
 import { aktualizujFunkcne, najdiFunkcnu, obsluha, nastavDym } from './funkcne.js';
@@ -390,7 +391,7 @@ function otvorOkno(rezim, pole, nazov) { prepniBatoh(true, rezim, pole, nazov); 
 
 const platno = g.renderer.domElement;
 const zamkni = () => platno.requestPointerLock()?.catch?.(() => {});
-initVstup(platno, zamknuta => { $('start').style.display = zamknuta || jeOtvoreny() || jeDennik() || jeHrniec() || dialogOtvoreny() || jeNpcMenu() || jeDialogPrezivsi() || dev.zapnuty || stavPreziti.mrtvy ? 'none' : 'flex'; });
+initVstup(platno, zamknuta => { $('start').style.display = zamknuta || jeOtvoreny() || jeDennik() || jeHrniec() || dialogOtvoreny() || jeNpcMenu() || jeDialogPrezivsi() || jeDialogInf() || dev.zapnuty || stavPreziti.mrtvy ? 'none' : 'flex'; });
 udalostiPreziti.priVarovani = t => oznam(t);
 udalostiPreziti.priSmrti = () => document.exitPointerLock();
 udalostiPreziti.priZobudeni = () => {
@@ -835,6 +836,7 @@ function devPirati(co) {
 }
 window.hra = {
   pirati: () => konzolaPiratov(), osadaVeci: stavOsadaVeci,
+  infiltracia: () => konzolaInf({ teleport: (x, z) => teleportDev(x, z), hodina: h => { cas += sekundDoHodiny(cas, h); }, cas: () => cas }),
   pribeh: () => konzolaPribehu({ teleport: (x, z) => teleportDev(x, z), nociDoSplnu, nastavSplnO, cas: () => cas }),
   prudy: () => konzolaPrudov((x, z) => teleportDev(x, z), () => ({ aktivna: kanoe, naLodi: vKanoe || naPalube })),
   g, hrac, kamera, objavene, oznam, get kanoe() { return kanoe; }, lode, kam, scena, zobrate, sloty, stavPreziti,

@@ -240,7 +240,7 @@ export function zahrejSiet(zona = 'pevnost', rozpoctMs = 3) {
   while (s.zahrej < s.uzly.length && performance.now() - t0 < rozpoctMs) susedia(s, s.zahrej++);
   if (s.zahrej < s.uzly.length) return false;
   const N = s.uzly.length, rev = Array.from({ length: N }, () => []);
-  for (let i = 0; i < N; i++) for (const [j] of s.hrany.get(i)) rev[j].push(i);
+  for (let i = 0; i < N; i++) { if (!s.hrany.has(i)) susedia(s, i); for (const [j] of s.hrany.get(i)) rev[j].push(i); }   // brana sa pocas zahrievania mohla zmenit (hrany sa vymazali)
   const bfs = nasl => { const v = new Set([start]), f = [start]; while (f.length) { const i = f.pop(); for (const j of nasl(i)) if (!v.has(j)) { v.add(j); f.push(j); } } return v; };
   const start = PEVNOST.uzlyMena?.m_st ?? 0;
   const F = bfs(i => s.hrany.get(i).map(h => h[0])), R = bfs(i => rev[i]);
