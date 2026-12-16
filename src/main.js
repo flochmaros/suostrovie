@@ -40,6 +40,7 @@ import { initPauza, jePauza, otacajKameru, vratKameru, pocitaj, ulozStaty, nacit
 import { initBledi, aktualizujBledych, stavBledych, stavRezie, hluk, bledi as zoznamBledych, nastavenia as bledyNast, bledySem, vykukniSem } from './bledi.js';
 import { dev, initDev, aktualizujDev, teleport as teleportDev } from './dev.js';
 import { M as vykonM, zacniBody, bod, konzolaVykonu } from './vykon.js';
+import { foto, vytvorFoto } from './foto.js';
 import { jeBujny } from './vegetacia.js';
 import { initZvuk, aktualizujZvuk, zvuky } from './zvuk.js';
 import { initOhen, polozOhen, najblizsiOhen, aktualizujOhne, ulozOhne, nacitajOhne } from './ohen.js';
@@ -195,6 +196,7 @@ function vystrojUlozena() { try { return Object.values(JSON.parse(localStorage.g
 if (!lode.length) novaLod('kanoe', start.kanoe.x, start.kanoe.z);
 if (!kanoe) kanoe = lode[0];
 function uloz() {
+  if (foto.bezi) return false;                        // hra.foto docasne presuva hraca a cas
   try {
     localStorage.setItem(KLUC, JSON.stringify({ hrac: hrac.poz.toArray(),
       lode: lode.map(l => ({ d: l.druh, x: +l.poz.x.toFixed(1), z: +l.poz.y.toFixed(1), s: +l.smer.toFixed(3), u: l.uroven, v: l.vyl, sk: l.sklad, tr: Math.round(l.trup), vo: +l.voda.toFixed(2) })), aktivna: lode.indexOf(kanoe), lodenice: ulozLodenice(),
@@ -800,6 +802,7 @@ const stredPauzy = new THREE.Vector3();
 function snimok() {
   requestAnimationFrame(snimok);
   const dt = Math.min(hodiny.getDelta(), 0.05);
+  if (foto.bezi) return koniecSnimku();               // hra.foto: hra stoji, kresli si sam
   if (jePauza()) {                                    // pauza: hra stoji, len sa pomaly otaca kamera
     const s = vKanoe ? kanoe.model.position : hrac.poz;
     stredPauzy.set(s.x, s.y + 1.3, s.z);
@@ -896,5 +899,7 @@ window.hra = {
   },
   // vykon: hra.vykon() prehlad, ('meraj', n), ('porovnaj'), ('vyp'|'zap', cast), ('kvalita', meno) – pozri src/vykon.js
   vykon: konzolaVykonu({ g, kvalita: menu.kvalita, aktualizuj: () => { aktualizuj(1 / 60); koniecSnimku(); } }),
+  // zabery na disk (foto/<sada>/): hra.foto() zoznam, await hra.foto('osada') – pozri src/foto.js
+  foto: vytvorFoto({ g, ocean, hrac, lod: () => kanoe, cas: () => cas, nastavCas: v => { cas = v; } }),
   otoc(yaw, pitch) { kam.yaw = yaw; if (pitch !== undefined) kam.pitch = pitch; mys.posledny = performance.now(); },
 };

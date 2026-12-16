@@ -158,15 +158,16 @@ export function vytvorGrafiku() {
 
   const uObrazovka = { value: velkost.clone() };
 
-  function zmenVelkost() {
-    kamera.aspect = innerWidth / innerHeight;
+  // styl = false: zmeni len rozlisenie platna, nie jeho velkost na stranke (zaber pre hra.foto)
+  function zmenVelkost(w = innerWidth, h = innerHeight, styl = true) {
+    kamera.aspect = w / h;
     kamera.updateProjectionMatrix();
-    renderer.setSize(innerWidth, innerHeight);
+    renderer.setSize(w, h, styl);
     renderer.getDrawingBufferSize(velkost);
     // composer si pamata vlastny pixelRatio z vytvorenia (1.25) -> po zmene kvality by kreslil v inom rozliseni
     // nez textura pre vodu a voda by citala "svet pod sebou" posunuty (biele duchy postavy/listov na vode)
     composer.setPixelRatio(renderer.getPixelRatio());
-    composer.setSize(innerWidth, innerHeight);
+    composer.setSize(w, h);
     podvod.setSize(Math.round(velkost.x / K.podvod), Math.round(velkost.y / K.podvod));
     uObrazovka.value.copy(velkost);
   }
@@ -196,7 +197,7 @@ export function vytvorGrafiku() {
     composer.setSize(innerWidth, innerHeight);
     K.priZmene?.(q);                               // main.js: dohlad vegetacie
   }
-  addEventListener('resize', zmenVelkost);
+  addEventListener('resize', () => zmenVelkost());
 
   let krokTiena = (2 * S) / 4096;
   return {
@@ -241,6 +242,20 @@ export function vytvorGrafiku() {
       composer.render();
       bodG('svetSVodou+post');
       scena.matrixWorldAutoUpdate = auto;
+    },
+    // snimka na poziadanie (hra.foto): pevne rozlisenie, nezavisle od panelu a requestAnimationFrame; vrati JPEG (data URL).
+    // Platno sa musi precitat hned po kresleni (v tej istej ulohe), inak je uz prazdne.
+    zaber(w, h, kvalita = 0.86) {
+      const pomer = renderer.getPixelRatio(), tienKazdy = K.tienKazdy;
+      renderer.setPixelRatio(1); K.tienKazdy = 1;
+      try {
+        zmenVelkost(w, h, false);
+        this.vykresli();
+        return renderer.domElement.toDataURL('image/jpeg', kvalita);
+      } finally {
+        K.tienKazdy = tienKazdy; renderer.setPixelRatio(pomer);
+        zmenVelkost();
+      }
     },
   };
 }
