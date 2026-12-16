@@ -30,7 +30,8 @@ const rozmer = id => velkostBudovy[id] || velkostBudovy[id.replace(/_\d+$/, '')]
 
 // ---------- model: rekvizity.glb ----------
 const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/');
-const MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 });
+// DoubleSide je nutny: tocene tvary v rekvizity.glb (sudy, vedra, flase...) maju plochy otocene dovnutra - pri FrontSide miznu pol steny
+const MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0, side: THREE.DoubleSide });
 const VZORY = {};      // meno -> geometria (pocatok na zemi)
 let nacitany = false;
 if (!new URLSearchParams(location.search).has('bezglb')) {
