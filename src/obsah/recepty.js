@@ -6,6 +6,7 @@
 // Odomykanie a stanice (kluc, nacrt, stanica, napoveda): vid src/recepty_odomknute.js
 import { ik } from '../ikony.js';
 import { pocet } from '../inventar.js';
+import './osada_predmety.js';       // dublona, sperky... (recepty Obchod nizsie)
 export const RECEPTY = [];
 export function recept(def) { RECEPTY.push(def); }
 
@@ -81,3 +82,12 @@ recept({ id: 'kompas_hmly', stanica: 'ponk', skupina: 'Výstroj', vysledok: ['ko
 // zelezo nema recepty na podlozke: tavi, odlieva a kuje sa len v Dielni predkov na Ohnivej hore (src/dielna.js, obsah/dielna.js)
 // lanova harpuna (src/harpuna.js, obsah/harpuna_obsah.js): zelezo sa spracuje na stole zbrojara
 recept({ id: 'lanova_harpuna', stanica: 'zbrojnica', skupina: N, vysledok: ['lanova_harpuna', 1], suroviny: [['zelezna_hruda', 2], ['palica', 1], ['lano', 2], ['vlakno', 2]] });
+
+// ---- Obchod: zlato z pirátskej osady sa dá meniť (mince idú aj k NPC obchodníkom v npc.js) ----
+const O = 'Obchod';
+recept({ id: 'dublona_rozmen', skupina: O, vysledok: ['zlata_minca', 5], suroviny: [['dublona', 1]] });
+recept({ id: 'dublona_zloz', skupina: O, vysledok: ['dublona', 1], suroviny: [['zlata_minca', 5]] });
+recept({ id: 'prsten_rozmen', skupina: O, vysledok: ['zlata_minca', 3], suroviny: [['zlaty_prsten', 1]] });
+recept({ id: 'retaz_rozmen', skupina: O, vysledok: ['zlata_minca', 6], suroviny: [['zlaty_retaz', 1]] });
+recept({ id: 'pohar_rozmen', skupina: O, vysledok: ['zlata_minca', 4], suroviny: [['strieborny_pohar', 1]] });
+recept({ id: 'rubin_rozmen', skupina: O, vysledok: ['zlata_minca', 10], suroviny: [['drahokam', 1]] });

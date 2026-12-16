@@ -391,5 +391,7 @@ export function fakla(sila) {
     dalsiPrask = n + Math.random() * Math.random() * 0.4;
   }
 }
+// poklad: trojhlasne zacinkanie (cenna vec v truhle, mapa, kluc)
+zvuky.poklad = () => { [1319, 1760, 2349].forEach((f, i) => setTimeout(() => { ton(f, 0.5, 0.09, f * 1.01); burst(0.12, 'highpass', 6000, 0.05); }, i * 110)); };
 zvuky.faklaZapal = () => { burst(0.55, 'lowpass', 900, 0.22); burst(0.3, 'bandpass', 1900, 0.07, 0.6); };
 zvuky.faklaZhasne = () => { burst(0.7, 'highpass', 3000, 0.12); burst(0.35, 'bandpass', 800, 0.1, 0.8); };
