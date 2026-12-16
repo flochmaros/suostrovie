@@ -460,3 +460,10 @@ export function stavOsadaVeci() {
     zrus: zrusVeci,
   };
 }
+
+// A (stealth): debny a sudy okolo bodu (x, z) v okruhu r m – kam sa dá skryť telo
+export function debnyPri(x, z, r) {
+  const out = [];
+  for (const b of budovy) for (const p of b.polozky) if ((p.def.t === 'debna' || p.def.t === 'sud') && Math.hypot(p.wx - x, p.wz - z) < r) out.push(p);
+  return out;
+}
