@@ -9,6 +9,7 @@ Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ*
 | Robotník | Čo robí | Vetva |
 |---|---|---|
 | 🔨 Piráti · Prevlek a kryt | Infiltrácia C (vlna 2): `infiltracia.js`, HUD Krytu, brána, piráti k nováčikovi, režim `naborar` | `claude/interesting-mcclintock-60d096` |
+| 🔨 Osada · Nábytok mizne a stena za bránou | Čierny zub: miznúci nábytok, stena za bránou (spustil Hub Pevnosť na tvoju žiadosť) | vlastná |
 
 ## 👉 Čaká na teba
 - **Vyskúšaj v hre:** Čierny zub – vojdi do domov (kasáreň, krčma, sídlo): tráva už nemá presvitať cez podlahu, sudy a truhlice majú stáť normálne. Zlúčené 16. 12.
@@ -20,6 +21,7 @@ Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ*
 2. **Infiltrácia vlna 4:** F · Útek a hľadanosť (hviezdy, pirátske lode, kapitán sleduje do kotla)
 3. **Infiltrácia vlna 5:** G · Prehratie celého oblúka (Opus)
 4. Neskôr: H · Priateľský prístav (osada po víťazstve)
+5. **Osada – drobnosti** (jeden robotník, po nábytku): sieť pirátov hlási 67 zlých hrán (`hra.pirati().siet()`) · nikto nevyskúšal paľbu z fortu na loď · kamenné cesty z diaľky miznú. Odovzdania O/A–E sú v shared notes session Piráti 2.0.
 
 ## 💤 Odložené (nezlúčené staré vetvy, nič sa nestratilo)
 - `claude/panel-uloh-93e43b` (11. 12.): panel úloh s tipom, smerom a vzdialenosťou
