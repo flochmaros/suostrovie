@@ -1,0 +1,36 @@
+/* Infiltrácia (C): ukazovateľ Kryt a rozhovor pri bráne – infiltracia.js */
+#infKryt { position: fixed; top: 74px; left: 50%; transform: translateX(-50%); width: 230px; padding: 7px 12px 8px; z-index: 25; pointer-events: none;
+  background: var(--sklo); border: 1px solid var(--okraj-skla); border-radius: 14px; backdrop-filter: var(--rozmaz); box-shadow: var(--tien);
+  color: var(--text-svetly); font-family: var(--font-text); }
+#infKryt[hidden] { display: none; }
+#infKryt .ik-hlava { display: flex; align-items: center; gap: 7px; font-size: 14px; }
+#infKryt .ik-ikona { font-size: 16px; }
+#infKryt .ik-rezim { font-family: var(--font-nadpis, inherit); letter-spacing: .6px; text-transform: uppercase; font-size: 13px; }
+#infKryt .ik-cislo { margin-left: auto; font-weight: 800; font-size: 16px; font-variant-numeric: tabular-nums; }
+#infKryt .ik-pas { height: 7px; margin-top: 5px; border-radius: 6px; background: var(--sklo-jemne); overflow: hidden; }
+#infKryt .ik-pas i { display: block; height: 100%; width: 100%; border-radius: 6px; background: var(--tyrkys); transition: width .35s, background .35s; }
+#infKryt[data-uroven="pozor"] .ik-pas i { background: var(--zlata, #ffc84a); }
+#infKryt[data-uroven="zle"] .ik-pas i { background: var(--cervena); }
+#infKryt[data-rezim="cudzinec"] .ik-pas { display: none; }
+#infKryt[data-rezim="odhaleny"] { border-color: var(--cervena); }
+#infKryt[data-rezim="odhaleny"] .ik-rezim { color: var(--cervena); }
+#infKryt .ik-info { margin-top: 4px; font-size: 12px; opacity: .85; min-height: 0; }
+#infKryt .ik-info:empty { display: none; }
+#infKryt .ik-dovod { position: absolute; left: 0; right: 0; top: 100%; margin-top: 5px; text-align: center; font-weight: 800; font-size: 13px;
+  text-shadow: 0 1px 3px rgba(0,0,0,.7); opacity: 0; transition: opacity .3s; }
+#infKryt .ik-dovod.ukaz { opacity: 1; }
+#infKryt .ik-dovod.minus { color: #ffb5a6; }
+#infKryt .ik-dovod.plus { color: var(--tyrkys); }
+#infKryt.blik { animation: infBlik .5s ease-out; }
+@keyframes infBlik { 0% { box-shadow: 0 0 0 2px var(--cervena), 0 0 22px rgba(255,111,92,.7); } 100% { box-shadow: var(--tien); } }
+
+#infDialog { position: fixed; z-index: 30; left: 50%; bottom: 120px; transform: translateX(-50%); width: min(440px, 92vw); padding: 14px 16px;
+  border-radius: 18px; background: var(--sklo); border: 1px solid var(--okraj-skla); backdrop-filter: var(--rozmaz); color: var(--text-svetly);
+  display: flex; flex-direction: column; gap: 8px; font-family: var(--font-text); }
+#infDialog[hidden] { display: none; }
+#infDialog h4 { margin: 0; font-size: 18px; }
+#infDialog p { margin: 0; line-height: 1.4; font-size: 15px; }
+#infDialog button { font: inherit; font-weight: 700; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--okraj-skla);
+  background: var(--sklo-svetle); color: inherit; cursor: pointer; text-align: left; }
+#infDialog button:hover { background: rgba(255,255,255,.28); }
+#infDialog kbd { display: inline-block; min-width: 18px; text-align: center; margin-right: 4px; padding: 0 4px; border-radius: 5px; background: rgba(0,0,0,.25); font-size: 12px; }

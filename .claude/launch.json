@@ -107,6 +107,17 @@
         "PORT": "8171"
       },
       "port": 8171
+    },
+    {
+      "name": "hra-inf",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "server.py"
+      ],
+      "env": {
+        "PORT": "8177"
+      },
+      "port": 8177
     }
   ]
 }

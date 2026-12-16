@@ -93,3 +93,13 @@ _(sessions sem píšu zmeny mien/udalostí/čísel)_
 - Úlohy `k6_*` sa plnia udalosťou `lov` `{typ:'infiltracia', id}` s id: `prezivsi`, `prevlek` (B, hotové), `brana` (C), `praca`, `obeta` (D/E: ohlásená v krčme), `sabotaz` (E), `noc` (E), `utek` (F).
 - `uspavaci_prasok`: recept 1 jed + 2 kvet + 1 huba → 3 kusy (kľúč `jed`). E ho môže primiešať do `rum` (obe predmety existujú, bez mechaniky).
 - Šaty sa dajú dostať aj inde: `pirat_*` nemajú recept; C/D môžu dať sušiak v osade (zloží 3 kusy) – `PIRAT_PREVLEK` v `obsah/vystroj.js`.
+**C (prevlek a Kryt, 16. 12.):**
+- `INF` má navyše `noci` (prespané noci v kasárňach) a `povolene` (Set zakázaných miest, ktoré práca dočasne povolí: `'sidlo' | 'zbrojnica' | 'vazenie'`) – D si ich pri práci pridá a potom zmaže.
+- Ďalšie exporty: `KRYT` (čísla), `odhal(dovod)`, `prijmi('list'|'heslo'|'bez')`, `infVidi(p, v)`, `tichoKroky()`, `zona(p)`, `SKOKY` (D/E/F sem pridajú svoje skoky pre `hra.infiltracia().skok(...)`).
+- Heslo pri bráne = Kryt **80** (list 100, bez listu 60 cez `prijmi('bez')`). Pri bráne treba **plný** prevlek (3/3).
+- „Brána“ = brána citadely (stráže `straze[0]`, `[1]`); kasárne aj kapitánovo sídlo sú za ňou. Kapitánova veža = budova `sidlo`, zbrojnica = pravá časť kasární (lokálne x > 3,2).
+- `praca` detail môže mať `kryt` (vlastný zisk namiesto +10); `hotovo: false` sa ignoruje. Kocky: D volá `zmenKryt(KRYT.kocky, 'kocky')`.
+- Pomalá obnova Krytu: po 30 s bez priestupku +0,1/s, najviac do 70 (aby Kryt nebol prísny).
+- Obetu pri prijatí C len posunie (`nastavSplnO(2, cas)`), udalosť `obeta` neposiela (to je E).
+- Uloženie: `ulozInf()` je v `ulozPirati().inf` (main.js sa nemení).
+- Cudzinec v plnom prevleku: piráti ho neútočia (oslovia ho a pošlú k bráne), kým nemá zbraň v ruke, nie je za bránou citadely / v zakázanom mieste, nenesie telo a nie je poplach; v noci zblízka ho plnia pomalšie. Odhalenie je zatiaľ trvalé (`reset()` v konzole) – G môže pridať návrat.
