@@ -607,8 +607,8 @@ function aktualizuj(dt) {
   let napoveda = '';
   // pirati idu pred pohybom hraca, aby si E pri klietke / dele / namornikovi zobrali prvi
   bod('vstup+ui');
-  const pir = aktualizujPirati(dt, { kanoe, vKanoe, naPalube, hodina: hodinaHry(), zivy, otvorene: jeOtvoreny() || jeDennik() || jeHrniec() });
-  vstupStrely(dt, zivy && (!vKanoe || !kanoe.dela) && !stavim() && !kujeSa() && !jeOtvoreny() && !jeDennik() && !jeHrniec(), vKanoe);   // pred pohybom hraca (z kanoe sa strieľa tiež, nie však z pirátskej lode s delami)
+  const pir = aktualizujPirati(dt, { kanoe, vKanoe, naPalube, hodina: hodinaHry(), zivy, cas, otvorene: jeOtvoreny() || jeDennik() || jeHrniec() });
+  vstupStrely(dt, zivy && !hrac.nesieTelo && (!vKanoe || !kanoe.dela) && !stavim() && !kujeSa() && !jeOtvoreny() && !jeDennik() && !jeHrniec(), vKanoe);   // pred pohybom hraca (z kanoe sa strieľa tiež, nie však z pirátskej lode s delami)
   kanoe.mieri = vKanoe && mieriSa();                         // pocas mierenia padlo stoji
   hrac.vLodi = vKanoe; hrac.smerLode = kanoe.smer;           // trup postavy sa pri strelbe otaca voci lodi
   if (vKanoe) {

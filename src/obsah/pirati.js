@@ -190,3 +190,33 @@ export const VETY = {
     'Z fúkačky ich uspíš potichu. Úder zozadu funguje tiež.',
   ],
 };
+
+// ---------- A: stealth – telá a stopy (logika: pirati_tela.js, stopy.js) ----------
+export const TELA = {
+  dosah: 1.9,             // m: odkiaľ sa dá telo zdvihnúť (E)
+  rychlost: 0.55,         // nasobok rychlosti hraca pri nesení (nebeží, nebojuje, neskáče)
+  vidiNesenie: 3,         // pirát, ktorý hráča s telom na pleci vidí, sa plní 3x rýchlejšie
+  predHraca: 1.0,         // m: kam sa telo položí pred hráča
+  krovieR: 1.5,           // m: krovina (ker, papradie, trstina...) do tejto vzdialenosti telo skryje
+  debnaR: 2.2, debnyMin: 2,   // m a počet debien/sudov okolo, ktoré telo zakryjú
+  voda: 0.25,             // terén nižšie ako toto = voda: telo odpláva
+  vodaCas: 5,             // s kým telo úplne zmizne pod hladinou
+  chybaT: 25,             // s: stráž/hliadka chýba na stanovišti -> sused sa ide pozrieť
+  chybaDosah: 45,         // m: kto z kolegov si všimne, že chýba
+  chybaPodozr: 0.45,
+  hluk: 5, hlukVoda: 9,   // m: tlmený hluk položenia / šplechnutie
+  krovie: ['ker', 'papradie', 'hibiskus', 'ibistek', 'mangrova', 'monstera', 'trstina', 'taro', 'bambus', 'aloe', 'svetlonos'],
+};
+
+export const STOPY = {
+  max: 140,               // najviac stôp naraz (najstaršie sa prepíšu)
+  krok: 0.85,             // m medzi stopami
+  zivotSuchy: 420, zivotMokry: 150,   // s: ako dlho vydrží stopa v suchom / mokrom piesku
+  vyskaMin: 0.3, vyskaMax: 1.7,       // m: pás terénu, kde je piesok (plaž)
+  mokryDo: 0.9,           // m: terén nižšie = mokrý piesok (tmavšia, kratšie žije)
+  prilivPresah: 0.12,     // m: voda prekryje stopu, keď hladina presiahne terén o toľko
+  dosah: 10,              // m: pirát vidí stopu (v kuželi zraku)
+  starsia: 360,           // s: staršie stopy si pirát nevšimne
+  podozr: 0.4,            // o koľko sa plní meradlo pri stope
+  vsimaj: true,           // C môže vypnúť (prevlečený nováčik v osade nechá stopy bez následkov)
+};

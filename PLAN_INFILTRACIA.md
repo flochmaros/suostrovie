@@ -81,3 +81,8 @@ V vlne 3 D a E bežia naraz: do `pirati.js` / `infiltracia.js` pridávajú len *
 
 ## Zmeny zmluvy
 _(sessions sem píšu zmeny mien/udalostí/čísel)_
+
+- **A (16. 12.):** udalosť `podozrenie` má `p` = **id** piráta (číslo) a navyše `pirat` = objekt. `pridajPodozrenie(p, …)` berie objekt piráta, `kolko` 0..1 (od 0.35 ide pozrieť), boj nespustí (meradlo max 0.95).
+- **A:** `telo` posiela `nesie | polozene | skryte | najdene`; prebudenie stav vynuluje bez udalosti.
+- **A → C:** prevlečený nováčik má v osade stopy ignorovať: `STOPY.vsimaj = false` (`obsah/pirati.js`). Nesenie tela pred pirátom plní meradlo 3× (`TELA.vidiNesenie`) – C by mal pri tom zhodiť Kryt (`hrac.nesieTelo`).
+- **A:** malé zásahy mimo vlastných súborov: `hrac.js` (`nesieTelo`: pomalšie, bez behu, skoku, úderu), `main.js` (bez streľby pri nesení, `cas` do `aktualizujPirati`), `osada_veci.js` (`debnyPri`).
