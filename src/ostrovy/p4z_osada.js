@@ -10,6 +10,8 @@ const POLE = [-98, -72];                                 // opustene zahony
 const ZATOKA = [-262, 85];                               // skryta ciernu plaz na zapade
 const VATRA = [138, -296];                               // strazny kopec na severnom ramene
 const UKRYT = [-258, 66];
+// Preživší z Lastovičky (NPC, src/brod_prezivsi.js): sedí pri ohnisku v úkryte; lokálne súradnice ostrova, pozerá na oheň
+export const PREZIVSI = { x: UKRYT[0] + 2.4, z: UKRYT[1] + 5.6, ohen: [UKRYT[0] - 0.5, UKRYT[1] + 5] };
 
 const DY = 1.15;                                         // vyska mol a chatrci nad lagunou
 const CHATY = [

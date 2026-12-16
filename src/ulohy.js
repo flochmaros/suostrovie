@@ -33,7 +33,7 @@ function postup(u) {
     case 'majak_blizko': { const m = polohaMajaka(u.ciel), p = ctx.poz(); return [m && Math.hypot(m.x - p.x, m.z - p.z) < 30 ? 1 : 0, 1]; }
     case 'majak': return [jeZapaleny(u.ciel) ? 1 : 0, 1];
     case 'blizko': { const [x, z, r] = u.ciel, p = ctx.poz(); return [Math.hypot(x - p.x, z - p.z) < r ? 1 : 0, 1]; }
-    case 'uloven': case 'uspi': case 'pevnost': return [udal[u.typ + ':' + u.ciel] || 0, n];
+    case 'uloven': case 'uspi': case 'pevnost': case 'infiltracia': return [udal[u.typ + ':' + u.ciel] || 0, n];
     case 'zabi': return [udal['zabi:' + u.ciel] || 0, n];
     case 'vyrob': return [udal['vyrob:' + u.ciel] || 0, n];
     default: return [udal[u.typ] || 0, n];   // ohen, upec, zjedz

@@ -84,4 +84,21 @@ export const KAPITOLY = [
     { id: 'k5_kotol', text: 'Vyplávaj do Krakenovho kotla', tip: 'Laguna asi 1,6 km južne od pevnosti. Kraken spí v jej strede.', typ: 'blizko', ciel: [5450, 800, 350], pocet: 1, odmena: [['delova_gula', 6]] },
     { id: 'k5_kraken', text: 'Poraz krakena', tip: 'Posádka obsluhuje delá: najprv chápadlá, potom hlava. Pri víre drž loď mimo stredu.', typ: 'zabi', ciel: 'kraken', pocet: 1, odmena: [['zlata_minca', 15]] },
   ] },
+
+  // Infiltracia Cierneho zuba (PLAN_INFILTRACIA.md): objavi sa na Slanom Brode (`odhal`). Ulohy plnia casti hry cez udalost
+  // `lov` { typ: 'infiltracia', id } (viz hlas v ulohy.js): prezivsi, prevlek (B); brana (C); praca, krcma (D); sabotaz, noc (E); utek (F).
+  { id: 'k6', meno: 'Infiltrácia', volna: true, odhal: { x: -4490, z: 180, r: 900 },
+    popis: 'Na Slanom Brode sa skrýva preživší z Lastovičky – lode, ktorú piráti zviedli falošným svetlom na útesy. Jeho kamaráti sedia v klietkach v Čiernom zube a piráti ich chcú pri splne nakŕmiť krakenovi.<br><br>' +
+      'Hlavná zbraň tentoraz nie je šabľa: <b>prevlek mŕtveho piráta a jeho verbovací list</b> ťa dostanú cez bránu. V osade sa správaj ticho, robí si prácu a počúvaj v krčme – a keď príde noc pred obetou, vieš, čo robiť.',
+    ulohy: [
+    { id: 'k6_prezivsi', text: 'Nájdi preživšieho z Lastovičky', tip: 'Skrýva sa na Slanom Brode, v rokline cez západný hrebeň, na čiernej pláži pri ohníku (strážna vatra a hroby sú na severe).', typ: 'infiltracia', ciel: 'prezivsi', pocet: 1, odmena: [['rum', 1]] },
+    { id: 'k6_prevlek', text: 'Obleč pirátsky prevlek', tip: 'Šatku, vestu a nohavice nasadíš v batohu (Tab): ťahaj na postavu alebo pravý klik. Verbovací list prečítaš na F.', typ: 'infiltracia', ciel: 'prevlek', pocet: 1, odmena: [['uspavaci_prasok', 1]] },
+    // ---- placeholdery pre dalsie casti (C-F) ----
+    { id: 'k6_brana', text: 'Dostaň sa do osady ako nováčik', tip: 'Strážca pri bráne chce vidieť verbovací list. Bez prevleku ťa nepustí.', typ: 'infiltracia', ciel: 'brana', pocet: 1, odmena: [['zlata_minca', 2]] },
+    { id: 'k6_praca', text: 'Odpracuj prácu pre pirátov', tip: 'Sudy do skladu, hliadka na hradbe, jedlo pre väzňov… každá práca zvýši tvoj Kryt.', typ: 'infiltracia', ciel: 'praca', pocet: 1, odmena: [['zlata_minca', 2]] },
+    { id: 'k6_obeta', text: 'Zisti, kedy je obeta krakenovi', tip: 'Večer sa v krčme rozpráva všeličo.', typ: 'infiltracia', ciel: 'obeta', pocet: 1, odmena: [['zlata_minca', 2]] },
+    { id: 'k6_sabotaz', text: 'Priprav aspoň jednu sabotáž', tip: 'Uspávací prášok do rumu, mokrý prach v zbrojnici, zaklinené delo… viac príprav = ľahšia noc.', typ: 'infiltracia', ciel: 'sabotaz', pocet: 1, odmena: [['zlata_minca', 3]] },
+    { id: 'k6_noc', text: 'Prežiješ noc pred obetou', tip: 'Zaútoč skôr, než piráti odvedú zajatcov k Kotlu.', typ: 'infiltracia', ciel: 'noc', pocet: 1, odmena: [['zlata_minca', 5]] },
+    { id: 'k6_utek', text: 'Uteč z pásma Čierneho zuba živý', tip: 'Jediná cesta von vedie cez Krakenov kotol.', typ: 'infiltracia', ciel: 'utek', pocet: 1, odmena: [['zlata_minca', 5]] },
+  ] },
 ];

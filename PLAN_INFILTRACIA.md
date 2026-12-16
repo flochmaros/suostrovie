@@ -86,3 +86,10 @@ _(sessions sem píšu zmeny mien/udalostí/čísel)_
 - **A:** `telo` posiela `nesie | polozene | skryte | najdene`; prebudenie stav vynuluje bez udalosti.
 - **A → C:** prevlečený nováčik má v osade stopy ignorovať: `STOPY.vsimaj = false` (`obsah/pirati.js`). Nesenie tela pred pirátom plní meradlo 3× (`TELA.vidiNesenie`) – C by mal pri tom zhodiť Kryt (`hrac.nesieTelo`).
 - **A:** malé zásahy mimo vlastných súborov: `hrac.js` (`nesieTelo`: pomalšie, bez behu, skoku, úderu), `main.js` (bez streľby pri nesení, `cas` do `aktualizujPirati`), `osada_veci.js` (`debnyPri`).
+**B (príbehový obsah):**
+- `nociDoSplnu(cas)` počíta „dnešnú noc“: po 6:00 do poludnia už nasledujúcu; `nastavSplnO(noci, cas)` posúva rovnako (na začiatku hry `nociDoSplnu` = 0).
+- Predmety s poľom `cita: '<id listu v SPRAVY>'` sa čítajú na F (main.js volá `precitajSpravu`). `verbovaci_list` má id listu `verbovaci_list`.
+- Listy pre osadu sú v `obsah/spravy.js` (id `kapitan_obeta`, `kapitan_svetlo`, `kapitan_prieliv`); C/D ich môžu pridať do `ZARIADENIE` (`list: '<id>'`) – napr. kapitánova veža. B ich tam nepoložil (súbory `obsah/osada_veci.js` vlastní niekto iný).
+- Úlohy `k6_*` sa plnia udalosťou `lov` `{typ:'infiltracia', id}` s id: `prezivsi`, `prevlek` (B, hotové), `brana` (C), `praca`, `obeta` (D/E: ohlásená v krčme), `sabotaz` (E), `noc` (E), `utek` (F).
+- `uspavaci_prasok`: recept 1 jed + 2 kvet + 1 huba → 3 kusy (kľúč `jed`). E ho môže primiešať do `rum` (obe predmety existujú, bez mechaniky).
+- Šaty sa dajú dostať aj inde: `pirat_*` nemajú recept; C/D môžu dať sušiak v osade (zloží 3 kusy) – `PIRAT_PREVLEK` v `obsah/vystroj.js`.

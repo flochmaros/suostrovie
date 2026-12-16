@@ -279,7 +279,7 @@ function vlna(x, y, z, r, hex, zivot = 0.5, jas = 2) {
   const m = vlny.daj(zivot, 0.3, r, hex, jas);
   m.position.set(x, y + 0.12, z); m.rotation.set(0, Math.random() * 6, 0);
 }
-function zablesk(x, y, z, hex, sila) { svetlo.position.set(x, y + 1.2, z); svetlo.color.set(hex); svetloI = Math.max(svetloI, sila); }
+function zablesk(x, y, z, hex, sila) { svetlo.position.set(x, y + 2.6, z); svetlo.color.set(hex); svetloI = Math.max(svetloI, sila); }
 function ohen(x, y, z, n, rozptyl = 1, hore = 3) {
   for (let i = 0; i < n; i++) {
     ziara.vypust(x + R(rozptyl * 0.4), y + Math.random() * 0.5, z + R(rozptyl * 0.4), R(rozptyl * 2), hore * (0.4 + Math.random()), R(rozptyl * 2), [0xff4a10, 0xff8a20, 0xffc040][i % 3], 0.35 + Math.random() * 0.35, -2);
