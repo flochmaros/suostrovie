@@ -241,6 +241,21 @@ export function terenOsady(x, z) {
   return h;
 }
 
+// ---------------------------------------------------------------- siet terenu pod podlahami
+// Skary medzi dlazdicami modelov siahaju ~3,5 cm pod y budovy, teda pod rovinu padu -> presvital cez ne teren. Preto sa VYKRESLOVANA siet
+// pod vnutrom budovy znizi o ZAPUST (hrac, AI a rekvizity sa riadia terenOsady, ten sa nemeni). Spolu s polygonOffset budov (pevnost.js).
+// Vrchol siete sa musi znizit, ak lezi v bunke, ktora zasahuje do vnutra -> obdlznik vnutra rozsireny o krok siete (3,47 m), miesti sa do
+// okraja padu (4 m). Znizenie preto siaha ~3,5 m von zo stien: ZAPUST drz maly, inak veci postavene pri stene viditelne visia.
+const ZAPUST = 0.05, KROK_SIETE = 3.5, STENA = 0.25;
+const VNUTRA = BUDOVY.filter(b => !['molo', 'zeriav', 'studna', 'pasericka', 'citadela'].includes(b.id)).map(b => {
+  const [w, d] = sirkaSveta(b), rx = w / 2 - STENA + KROK_SIETE, rz = d / 2 - STENA + KROK_SIETE;
+  return { x0: b.x - rx, x1: b.x + rx, z0: b.z - rz, z1: b.z + rz, y: b.y - ZAPUST };
+});
+export function sietOsady(x, z, y) {
+  for (const r of VNUTRA) if (x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1) y = Math.min(y, r.y);
+  return y;
+}
+
 // vegetacia nema rast na ceste, na paduch a okolo nabrezia: hruba mriezka 4 m
 const MR = 4, MZ = 320, MN = (MZ * 2) / MR, maska = new Uint8Array(MN * MN);
 {
