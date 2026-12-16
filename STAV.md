@@ -9,9 +9,9 @@ Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ*
 | Robotník | Čo robí | Vetva |
 |---|---|---|
 | 🔨 Piráti · Prevlek a kryt | Infiltrácia C (vlna 2): `infiltracia.js`, HUD Krytu, brána, piráti k nováčikovi, režim `naborar` | `claude/interesting-mcclintock-60d096` |
-| 🔨 Osada · Podlahy domov | Čierny zub E: z-fighting podláh domov s terénom | `claude/o8-podlahy-3c65a4` |
 
 ## 👉 Čaká na teba
+- **Vyskúšaj v hre:** Čierny zub – vojdi do domov (kasáreň, krčma, sídlo): tráva už nemá presvitať cez podlahu, sudy a truhlice majú stáť normálne. Zlúčené 16. 12.
 - **🔍 Kríženie a problémy**: session má neprečítanú odpoveď, pozri ju.
 - **Vyskúšaj v hre:** novú oblohu (hviezdy, večernica, tieň Zeme, mesiac podľa fázy, červánky). Zlúčené 16. 12.
 
@@ -27,6 +27,7 @@ Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ*
 - `claude/zbrojnica-sklad-aac28c` (1. 12.): starší pokus o Zbrojnicu (zrejme nahradený tým, čo je v main)
 
 ## ✅ Hotové posledné dni
+- 16. 12.: Čierny zub E – podlahy domov bez presvitajúcej trávy (zostáva: kamenné cesty z diaľky čiastočne miznú v teréne)
 - 16. 12.: Deň a noc krok 1 (plynulý) + krok 2 (obloha) · Infiltrácia A (telá, stopy) a B (príbeh, prevlek) · M7 bariéra a Prieliv do Hmly
 - 15. 12.: Čierny zub O1–O7 (osada, budovy, rekvizity, pevnosť s delami) · mušketa a pištoľ · optimalizácia FPS
 - Staršie: `dennik/`
