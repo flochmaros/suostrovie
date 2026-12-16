@@ -9,11 +9,10 @@ Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ*
 | Robotník | Čo robí | Vetva |
 |---|---|---|
 | 🔨 Piráti · Prevlek a kryt | Infiltrácia C (vlna 2): `infiltracia.js`, HUD Krytu, brána, piráti k nováčikovi, režim `naborar` | `claude/interesting-mcclintock-60d096` |
-| 🔨 Osada · Nábytok mizne a stena za bránou | Čierny zub: miznúci nábytok, stena za bránou (spustil Hub Pevnosť na tvoju žiadosť) | vlastná |
 | 🔨 Výkon · hra.foto() | zábery z hry na disk cez `server.py` + sady miest; pravidlo „vizuálna úloha = zábery pred/po“ | vlastná |
 
 ## 👉 Čaká na teba
-- **Vyskúšaj v hre:** Čierny zub – vojdi do domov (kasáreň, krčma, sídlo): tráva už nemá presvitať cez podlahu, sudy a truhlice majú stáť normálne. Zlúčené 16. 12.
+- **Vyskúšaj v hre:** Čierny zub – domy (krčma, sklad): sudy, vedrá, fľaše a hrnce majú byť celé aj pri otáčaní kamery, tráva nepresvitá cez podlahu; otvorenou bránou pevnosti vidno na nádvorie a dá sa prejsť. Zlúčené 16. 12.
 - **🔍 Kríženie a problémy**: session má neprečítanú odpoveď, pozri ju.
 - **Zmeraj FPS** na svojom PC na Čiernom zube (F2 ukáže FPS) a napíš číslo Veliteľovi.
 - **Otázka pre teba:** aký je cieľ pásma 4 a na čo bude zlato? (lepšia loď, posádka, Priateľský prístav H…)
@@ -33,6 +32,7 @@ Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ*
 - `claude/zbrojnica-sklad-aac28c` (1. 12.): starší pokus o Zbrojnicu (zrejme nahradený tým, čo je v main)
 
 ## ✅ Hotové posledné dni
+- 16. 12.: Čierny zub F – nábytok už nemizne (obojstranný materiál rekvizít), brána pevnosti bez steny za ňou
 - 16. 12.: Čierny zub E – podlahy domov bez presvitajúcej trávy (zostáva: kamenné cesty z diaľky čiastočne miznú v teréne)
 - 16. 12.: Deň a noc krok 1 (plynulý) + krok 2 (obloha) · Infiltrácia A (telá, stopy) a B (príbeh, prevlek) · M7 bariéra a Prieliv do Hmly
 - 15. 12.: Čierny zub O1–O7 (osada, budovy, rekvizity, pevnosť s delami) · mušketa a pištoľ · optimalizácia FPS

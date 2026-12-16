@@ -368,7 +368,10 @@ def fort():
     mur(HW, 0, math.pi / 2, 2 * (HD - 0.5))                         # juh (x+)
     mur(-HW, 0, -math.pi / 2, 2 * (HD - 0.5))                       # sever (x-)
     # ---- vnutorne lica (smerom do nadvoria) ----
-    vnutorne_lice(0, HD - T, math.pi, -30.0, 30.0)              # predny mur zvnutra: smer do -z
+    vnutorne_lice(0, HD - T, math.pi, -30.0, -BR_S / 2)         # predny mur zvnutra: smer do -z, s otvorom pre branu
+    vnutorne_lice(0, HD - T, math.pi, BR_S / 2, 30.0)
+    with kadr((0, 0, HD - T), math.pi):
+        lice(-BR_S / 2, BR_S / 2, y0=BR_V, y1=H, jadro=False, kam=0.0)      # nadpraznie nad prechodom
     vnutorne_lice(0, -HD + T, 0, -30.0, 30.0)                   # zadny
     vnutorne_lice(HW - T, 0, -math.pi / 2, -22.5, 22.5)       # x+ vnutri smeruje k -x
     vnutorne_lice(-HW + T, 0, math.pi / 2, -22.5, 22.5)
