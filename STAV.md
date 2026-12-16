@@ -10,13 +10,17 @@ Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ*
 |---|---|---|
 | 🔨 Piráti · Prevlek a kryt | Infiltrácia C (vlna 2): `infiltracia.js`, HUD Krytu, brána, piráti k nováčikovi, režim `naborar` | `claude/interesting-mcclintock-60d096` |
 | 🔨 Osada · Nábytok mizne a stena za bránou | Čierny zub: miznúci nábytok, stena za bránou (spustil Hub Pevnosť na tvoju žiadosť) | vlastná |
+| 🔨 Výkon · hra.foto() | zábery z hry na disk cez `server.py` + sady miest; pravidlo „vizuálna úloha = zábery pred/po“ | vlastná |
 
 ## 👉 Čaká na teba
 - **Vyskúšaj v hre:** Čierny zub – vojdi do domov (kasáreň, krčma, sídlo): tráva už nemá presvitať cez podlahu, sudy a truhlice majú stáť normálne. Zlúčené 16. 12.
 - **🔍 Kríženie a problémy**: session má neprečítanú odpoveď, pozri ju.
+- **Zmeraj FPS** na svojom PC na Čiernom zube (F2 ukáže FPS) a napíš číslo Veliteľovi.
+- **Otázka pre teba:** aký je cieľ pásma 4 a na čo bude zlato? (lepšia loď, posádka, Priateľský prístav H…)
 - **Vyskúšaj v hre:** novú oblohu (hviezdy, večernica, tieň Zeme, mesiac podľa fázy, červánky). Zlúčené 16. 12.
 
 ## 📋 Ďalej v pláne (Veliteľ spúšťa po jednom, max 3 naraz)
+0. **Dohrávací týždeň** (po hra.foto): jeden robotník prejde hru od štartu po maják 4 ako hráč a opraví, čo nájde. Žiadne nové funkcie.
 1. **Infiltrácia vlna 3** (po C): D · Život v osade (4 práce, krčma) + E · Sabotáže a noc obety, bežia naraz. Plán: `PLAN_INFILTRACIA.md`
 2. **Infiltrácia vlna 4:** F · Útek a hľadanosť (hviezdy, pirátske lode, kapitán sleduje do kotla)
 3. **Infiltrácia vlna 5:** G · Prehratie celého oblúka (Opus)
