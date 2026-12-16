@@ -2,7 +2,7 @@
 // pri nej nabrezie, mola a zeriav, na vychodnom svahu terasy s domami, hore citadela, na vrchole pozorovatelna, na severe pasericka zatoka.
 // Teren a rozlozenie: osada_teren.js (cisla), osada_stavby.js (budovy a kolizie), src/pevnost.js (3D). Struktura: NAVRH.md "Cierny zub v2".
 import { TY, LOD, AI, ZONY } from './pevnost_plan.js';
-import { terenOsady, KANAL, ZATOKA, budova } from './osada_teren.js';
+import { terenOsady, sietOsady, KANAL, ZATOKA, budova } from './osada_teren.js';
 import { farbaCZ, zonaCZ, ZONY as ZONY_CZ, druhBalvanuCZ, zhlukyCZ } from './cierny_zub_porast.js';
 
 const POKLOP = [AI.poklop[0], AI.poklop[1]];
@@ -18,6 +18,7 @@ export default {
 
   // konecna vyska (breh, more, mesto, cesty, pady pod budovami) je v osada_teren.js: `terenOsady` - tam sa budovy, cesty aj AI berú z rovnakej zeme
   vyska(x, z) { return terenOsady(x, z); },
+  vyskaSiete(x, z, y) { return sietOsady(x, z, y); },      // len kreslena siet: o kus nizsie pod podlahami budov
 
   // farba terenu (zatoka, breh, trava, hlina, skaly) a porast: cierny_zub_porast.js; `detaily` zapne dodatocne detaily v shaderi terenu
   detaily: true,
