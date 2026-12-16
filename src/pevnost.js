@@ -329,6 +329,8 @@ async function nacitajBudovyGlb(g) {
     const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/');
     const gl = await new GLTFLoader().setDRACOLoader(draco).loadAsync(new URL('../modely/osada/budovy.glb', import.meta.url).href);
     const pohybliveMeno = /_dvere_|_mreza_|_poklop|_brana|_bremeno|_rameno/;
+    // podlahy lezia len ~1 cm nad terenom a ten ma polygonOffset -2 (svet.js) -> prebijal ich; budovy (aj _lod1) preto posunieme o kus viac
+    gl.scene.traverse(o => { if (o.isMesh) Object.assign(o.material, { polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); });
     for (const b of PEVNOST.budovy_zona) {
       const src = ZMENA.includes(b.id) ? gl.scene.getObjectByName(b.id) : null;
       if (!src) continue;

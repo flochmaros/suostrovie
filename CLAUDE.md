@@ -10,6 +10,16 @@ Vlastná 3D hra v prehliadači (PC): **open world tropické súostrovie** – ne
   2. hneď commitni (a pushni, ak má repo `git remote`).
   Nepýtaj sa „mám commitnúť?“ – len povedz, čo si urobil.
 
+## Organizácia sessions – Veliteľ + robotníci + `STAV.md` (16. 12. 2026)
+Cieľ: používateľ vždy vie, kam písať a čo čaká na neho. Pamäť projektu je **`STAV.md`**, nie hlava jednej session.
+- **🧭 Veliteľ** = jediná session, kam používateľ píše nápady a požiadavky. Pripnutá. Len plánuje, rozdeľuje prácu, odpovedá a vedie `STAV.md`. Sám neprogramuje nič, čo trvá viac ako pár príkazov. Keď má plný kontext, používateľ otvorí nového Veliteľa („si Veliteľ, prečítaj STAV.md“) a starého archivuje.
+- **🔨 Robotník** = jedna úloha = jedna session (`start_session`: fresh, `use_worktree: true`, Sonnet; Opus len na ťažký návrh/AI). **Najviac 3 naraz.** Zakladá ich len Veliteľ (alebo tematický hub). Meno: `🔨 Oblasť · úloha` (napr. `🔨 Piráti · Prevlek a kryt`). Oblasti: Svet, More, Piráti, Osada, Zbrane, Lov, Horor, UI, Výkon, Grafika.
+- **Robotník končí sám:** otestuje (pravidlá v „Šetrenie tokenov“), `git merge` main do svojej vetvy → vyrieši konflikty → zlúči do `main` (`--no-ff`) → otestuje načítanie → denník → **push** → upraví `STAV.md` (presun z „Beží“ do „Hotové“, prípadne „Čaká na teba“: čo má používateľ vyskúšať). Veliteľovi pošle len 1–2 riadky. Ak zlúčenie rozbije hru alebo koliduje s inou vetvou → nezlučuj, napíš to do `STAV.md` a Veliteľovi.
+- **Tematický hub** (`🧭 Hub · téma`) len pre veľkú tému s 5+ časťami, **naraz najviac jeden**, nikdy hub pod hubom. Po dokončení témy ide do archívu.
+- **Otázka / rýchla vec** (`❓ …`): krátka session bez vetvy, po odpovedi archív.
+- **Panel (sekcie):** 📌 pripnutý Veliteľ · `👉 Čaká na teba` (otázka, test v hre) · `⚙️ Beží` · `💤 Odložené` · `📁 Iné projekty`. Veliteľ presúva sessions podľa stavu a hotové (zlúčené) archivuje bez pýtania – archív sa dá vrátiť.
+- **`STAV.md`** udržuj krátky (do ~80 riadkov): Beží teraz · Čaká na teba · Ďalej v pláne · Odložené · Hotové posledné dni (staršie hotové patrí do `dennik/`).
+
 ## Šetrenie tokenov
 - Používaj open-source knižnice (Three.js z CDN, `three/addons`) namiesto písania vlastných.
 - Čítaj súbory cielene (Grep), nie celé, ak to nie je nutné.
@@ -66,7 +76,7 @@ Vlastná 3D hra v prehliadači (PC): **open world tropické súostrovie** – ne
 | `src/nastroje.js` | poškodenie podľa nástroja, opotrebenie |
 | `src/preziti.js` | hlad, smäd, zdravie, jedenie (F), omdletie |
 | `src/more.js` | morské dno, koraly, riasy, vraky s pokladom, žraloky, medúzy, sudy (`najdiMorskyZber`) |
-| `src/pocasie.js` | deň/noc (24 min), mesiac, hviezdy, oblaky, dážď, búrka; nastavuje `uNoc` (plankton, medúzy) a nočné farby |
+| `src/pocasie.js` | deň/noc (24 min), mesiac, hviezdy, oblaky, dážď, búrka; nastavuje `uNoc` (plankton, medúzy) a nočné farby. **Obloha** (čísla `OBLOHA`, `ODSTUP_MESIACA` v `obsah/den_noc.js`): hviezdy sa rozsvecujú podľa jasnosti, večernica/zornička, súmrakový prechod + tieň Zeme a Venušin pás + Mliečna dráha (jedna kupola `nebo`), mesiac na oblohe podľa fázy (svieti len nad obzorom, cez deň bledý), červánky na spodkoch oblakov; fázy z konzoly: `(await import('/src/pocasie.js')).nastavFazu(0..7, cas)` |
 | `src/obsah/den_noc.js` | **plynulý deň/noc**: kľúčové snímky podľa hodín (`KLUCE`: slnko, hemi, hmla, voda, oblaky, expozícia; Catmull-Rom `krivky(hodina)`) + jediné mapovanie `cas → hodina` (`hodinaZCasu`, `sekundDoHodiny`, `cisloNoci`; východ/západ bežia pomalšie, deň 24 min). `pocasie.js` len miešá nočné hodnoty (mesiac, jasNoci, oblaky); expozícia dobieha 3 s; PMREM v súmraku každých ~7 hernych minút. Konzola `hra.cas()` (stav kriviek), `('pretoc', n)` časozber, `('hodina', h)` skok |
 | `src/pocasie.js` (vietor, front), `src/vietor_hud.js`, `src/ui/vietor.css`, plachta v `src/kanoe.js` | **vietor, plachta a búrky (M3)**: `vietor {smer (kam fúka, PI/2 = pasát z východu), sila, naraz}` žije v `pocasie.js` (kanoe.js ho re-exportuje), ±20° kolísanie, nárazy v pásme 4 a v búrke. **Búrka = front**: stena, ktorá sa blíži 6–7,5 m/s zo smeru (tmavá stena na obzore + diaľkové blesky, pred ňou vietor silnie a otáča sa), za hranou pás búrky hlboký 1500 m (dážď, `burkaVlny` → vlny až +60 % v `ocean.js`); frekvencia/sila podľa pásma (`zonaBurky`), po zapálení majáka 4 (`upokojenePasma.has(4)`) v pásme 4 ×0,45 sila a ×2,8 zriedkavejšie. API pre iných: `silaBurky(x,z)`, `stavBurky()`, `zonaBurky(x,z)`, `nastavVietor`, `spustiFront`. **Plachta**: Shift zdvihne, **←/→** natáča (pritiahnuť/povoliť), **↓** rýchlo povoliť; `silaPlachty(al, m)`: proti vetru (~±40°) nefunguje, vyvetráva keď je povolená za smer vetra, treba križovať; v nárazoch náklon → voda v otvorenej lodi (`PL.naklonVoda`). Konzola `hra.vietor()` (`odkial`/`kam` v kompasových stupňoch, pasát `odkial` ≈ 90 = z východu) / `hra.pocasie('front'|'burka'|'jasno'|'zrus')`, F2 → Front |
 | `src/noc.js` | svetlušky (volá sa z pocasie.js); svietiaci plankton je v `ocean.js` (`porucha(x,z,r)`) |
@@ -119,4 +129,4 @@ Vlastná 3D hra v prehliadači (PC): **open world tropické súostrovie** – ne
 ## Pracovný štýl (spätná väzba 19. 11. 2026)
 - Nezastavuj po malých úlohách – rob väčšie celky poriadne a sám ich vyskúšaj v hre (podľa pravidiel testovania v „Šetrenie tokenov“), kým to nevyzerá dobre.
 - Cieľ: imerzívne, trochu realistické, „satisfying“ (voda, kanoe, pocit z ovládania).
-- **Zlučovanie automaticky (13. 12. 2026):** keď sub-session dokončí svoju vetvu, hub ju **sám a bez pýtania** zlúči do `main` (`git merge --no-ff`, v `.md` ponechaj obe strany konfliktu, v kóde ich skombinuj), otestuje (načítanie, konzola bez chýb), zapíše do denníka, commitne a **pushne**. Používateľovi len povie, čo sa zlúčilo. Nepýtať sa „zlúčiť?“.
+- **Zlučovanie automaticky (13. 12. 2026; od 16. 12. zlučuje sám robotník, viď „Organizácia sessions“):** keď sub-session dokončí svoju vetvu, **sama a bez pýtania** ju zlúči do `main` (`git merge --no-ff`, v `.md` ponechaj obe strany konfliktu, v kóde ich skombinuj), otestuje (načítanie, konzola bez chýb), zapíše do denníka, commitne a **pushne**. Používateľovi len povie, čo sa zlúčilo. Nepýtať sa „zlúčiť?“.
