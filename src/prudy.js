@@ -1,4 +1,4 @@
-// Morske prudy: 22 prudov po svete (lomene ciary s rychlostou a sirkou) + vir Kotla (kruh).
+// Morske prudy: 23 prudov po svete (lomene ciary s rychlostou a sirkou) + vir Kotla (kruh).
 // Hrac cita more ocami: pruhy peny a drobne vlnky v smere prudu, plavajuce riasy a drevo, sum vody.
 //   prudNa(x, z, out?)  -> { vx, vz, sila, id }   vektor prudu v m/s (mak. okraje), sila 0..1; rychle (mriezka 128 m)
 //   aktualizujPrudy(dt, cas, k)   z main.js kazdy snimok: unasa lode a plavajuceho hraca, objavuje useky na mape, kresli pruhy
@@ -38,11 +38,14 @@ export const DEFS = [
   { id: 'protiprud', meno: 'Protiprúd', v: 1.5, sirka: 220, p4: true, zavrety: true, gen: { k: 0, smer: -1 } },
   { id: 'severna_brana', meno: 'Severná brána', v: 3.0, sirka: 220, body: [[560, -1950], [450, -3000], [200, -3600]] },
   { id: 'zapadny_navrat', meno: 'Západný návrat', v: 2.5, sirka: 200, body: [[-4100, 200], [-2800, 450], [-1900, 600]] },
+  // M7: z laguny Kotla von cez vychodnu branu a dalej ~1 km do Hmly. Kym kraken zije, tlaci spat do viru (blokada); po nom je to rychla cesta von.
+  { id: 'prieliv_do_hmly', meno: 'Prieliv do Hmly', v: 3.0, sirka: 90, p4: true, kraken: true, rucny: true, body: [[5655, 786], [5710, 786], [6150, 790], [6720, 800]] },
   { id: 'juzny_navrat', meno: 'Južný návrat', v: 2.5, sirka: 200, body: [[420, 4300], [1200, 3300], [2200, 2700]] },
 ];
 // vir Kotla: kruh okolo laguny Krakenovho kotla; krúti v smere hodin a tiahne do stredu
 export const VIR = { id: 'vir_kotla', meno: 'Vír Kotla', x: 5450, z: 800, R: 250, vt: 2.4, vin: 1.5, p4: true };
 
+const BLOKADA = 0.9;                  // sila spatneho tahu v Prielive do Hmly, kym zije kraken (nasobok prudu; ~15 m/s > veslo i plachta)
 const BH = 0.35;                      // jadro (plna sila) = BH * polsirka, od jadra po okraj mak. dozvukanie
 const MAX_V = 5.0;                    // strop sucet prudov (m/s)
 const CELL = 128;
@@ -64,7 +67,7 @@ const LAD = { zobraz: false };                 // ladenie: hra.prudy().ukaz()
 const hladke = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 function pripravPrud(d, body) {
-  const p = { past: !!d.past, id: d.id, meno: d.meno, v: d.v, hw: d.sirka / 2, p4: !!d.p4, skryty: !!d.skryty, zavrety: !!d.zavrety, body: body.map(([x, z]) => ({ x, z })), seg: [], objavene: null };
+  const p = { past: !!d.past, id: d.id, meno: d.meno, v: d.v, hw: d.sirka / 2, p4: !!d.p4, skryty: !!d.skryty, kraken: !!d.kraken, zavrety: !!d.zavrety, body: body.map(([x, z]) => ({ x, z })), seg: [], objavene: null };
   const n = p.body.length, m = p.zavrety ? n : n - 1;
   for (let i = 0; i < m; i++) {
     const a = p.body[i], b = p.body[(i + 1) % n], dx = b.x - a.x, dz = b.z - a.z, len = Math.hypot(dx, dz) || 1;
@@ -125,12 +128,13 @@ export function prudNa(x, z, out) {
     for (let k = 0; k < n; k++) {
       const p = TMP_P[k], s = TMP_S[k];
       let mag = p.v * (1 - hladke(p.hw * BH, p.hw, TMP_D[k])) * (p.p4 ? PODM.nasobok : PODM.burkaNas);
+      if (p.kraken && !PODM.krakenVyhra) mag *= -BLOKADA;               // M7: kym kraken zije, Prieliv do Hmly tlaci spat do viru (nedostanes sa von)
       if (!p.zavrety) {                                              // zaciatok a koniec prudu: plynuly nabeh / dobeh (nie nahly stop)
-        if (s.i === 0) mag *= hladke(0, 90, TMP_T[k] * s.len);
+        if (s.i === 0) mag *= hladke(0, p.kraken ? 25 : 90, TMP_T[k] * s.len);
         if (s.i === p.seg.length - 1) mag *= hladke(0, 260, (1 - TMP_T[k]) * s.len);
       }
       r.vx += s.ux * mag; r.vz += s.uz * mag;
-      if (mag > best) { best = mag; r.id = p.id; posledny.p = p; posledny.s = s; posledny.d = TMP_D[k]; posledny.t = TMP_T[k]; }
+      if (Math.abs(mag) > best) { best = Math.abs(mag); r.id = p.id; posledny.p = p; posledny.s = s; posledny.d = TMP_D[k]; posledny.t = TMP_T[k]; }
     }
   }
   // vir Kotla
@@ -150,7 +154,7 @@ export function prudNa(x, z, out) {
 }
 PODM.burkaNas = 1; PODM.virNas = 1;
 
-export const zoznamPrudov = () => { postav(); return prudy.map(p => ({ id: p.id, meno: p.meno, v: p.v, hw: p.hw, p4: p.p4, zavrety: p.zavrety, body: p.body.map(b => [b.x, b.z]) })).concat([{ id: VIR.id, meno: VIR.meno, v: VIR.vt, hw: VIR.R, p4: true, kruh: [VIR.x, VIR.z, VIR.R], body: [] }]); };
+export const zoznamPrudov = () => { postav(); return prudy.map(p => ({ id: p.id, meno: p.meno, v: p.v, hw: p.hw, p4: p.p4, kraken: p.kraken, zavrety: p.zavrety, body: p.body.map(b => [b.x, b.z]) })).concat([{ id: VIR.id, meno: VIR.meno, v: VIR.vt, hw: VIR.R, p4: true, kruh: [VIR.x, VIR.z, VIR.R], body: [] }]); };
 
 // ---------- generovanie bodov (dev / konzola: hra.prudy().prepocitaj()) ----------
 const jeSuch = (x, z) => vyskaTerenu(x, z) > -0.8;
@@ -254,7 +258,7 @@ export function prepocitajPrudy(P = {}) {
   for (const d of DEFS) {
     const zav = !!d.zavrety;
     let hr = d.gen ? zhusti(okruh(d.gen.k, d.gen.smer, ostrovy, posun[d.gen.k]), 70, true) : zhusti(d.body, 70, zav);
-    odsunOdBrehu(hr, d.breh ?? 150, zav);
+    if (!d.rucny) odsunOdBrehu(hr, d.breh ?? 150, zav);                     // rucny prud (uzka brana Kotla) sa od brehu neodsuva
     data[d.id] = prevzorkuj(hr, 110, zav);
   }
   return { data, ms: Math.round(performance.now() - t0), nepokryte: nepokryteOstrovy(data) };
@@ -303,6 +307,7 @@ export function kresliPrudyNaMape(c, X, Z, m, w, h, vsetko) {
     const n = p.body.length, nm = p.zavrety ? n : n - 1, F = FARBY[p.past ? 'past' : 'norm'];
     const ukaz = i => vsetko || p.objavene[Math.floor(i / SEG_USEK)];
     if (p.skryty && !vsetko && !p.objavene.some(v => v)) continue;          // Pasersky kanal: uplne skryty do objavenia
+    if (p.kraken && !PODM.krakenVyhra) { if (vsetko || VIR.objaveny || p.objavene.some(v => v)) kresliZatarasene(c, p, X, Z, m); continue; }   // M7: zatarasene krakenom
     const hr = 1.6 + p.v * 0.95;                                              // hrubka podla sily prudu
     const kresliUsek = (a, b, objav) => {
       if (b <= a) return;
@@ -345,6 +350,20 @@ export function kresliPrudyNaMape(c, X, Z, m, w, h, vsetko) {
     c.setLineDash([4, 9]); c.lineWidth = 1.2; c.strokeStyle = 'rgba(150,50,36,.35)'; c.beginPath(); c.arc(X(VIR.x), Z(VIR.z), VIR.R * m, 0.3, 5.2); c.stroke(); c.setLineDash([]);
   }
   c.restore();
+}
+// Prieliv do Hmly, kym zije kraken: siva prerusovana ciara s krizikom a napisom (po krakenovi sa kresli ako kazdy iny prud)
+function kresliZatarasene(c, p, X, Z, m) {
+  c.beginPath(); c.moveTo(X(p.body[0].x), Z(p.body[0].z));
+  for (let i = 1; i < p.body.length; i++) c.lineTo(X(p.body[i].x), Z(p.body[i].z));
+  c.setLineDash([7, 8]); c.lineWidth = 3; c.strokeStyle = 'rgba(120,124,128,.85)'; c.stroke(); c.setLineDash([]);
+  const q = p.body[1], x = X(q.x), y = Z(q.z), r = 7;
+  c.lineWidth = 2.6; c.strokeStyle = 'rgba(150,40,28,.9)';
+  c.beginPath(); c.moveTo(x - r, y - r); c.lineTo(x + r, y + r); c.moveTo(x + r, y - r); c.lineTo(x - r, y + r); c.stroke();
+  if (m > 0.2) {
+    c.font = 'italic 15px "Caveat Brush", cursive'; c.textAlign = 'center';
+    c.lineWidth = 4; c.strokeStyle = 'rgba(240,226,190,.9)'; c.strokeText('Zatarasené krakenom', x + 40, y - 14);
+    c.fillStyle = '#5a5e62'; c.fillText('Zatarasené krakenom', x + 40, y - 14);
+  }
 }
 function menoPrudu(c, p, X, Z, a, b, n) {
   const i = Math.floor((a + b) / 2) % n, q = p.body[i];
@@ -497,8 +516,9 @@ function ukazNazov(p, prvy) {
     nazovEl = document.createElement('div'); nazovEl.id = 'prudNazov';
     document.body.appendChild(nazovEl);
   }
-  nazovEl.innerHTML = `<span class="pn-male">${p.past ? 'Nebezpečný prúd' : prvy ? 'Nový prúd objavený' : 'Morský prúd'}</span><span class="pn-meno">${p.meno}</span>`;
-  nazovEl.classList.toggle('past', !!p.past); nazovEl.classList.toggle('prvy', !!prvy);
+  const zablok = p.kraken && !PODM.krakenVyhra;
+  nazovEl.innerHTML = `<span class="pn-male">${zablok ? 'Zatarasené – kraken ešte žije' : p.past ? 'Nebezpečný prúd' : prvy ? 'Nový prúd objavený' : 'Morský prúd'}</span><span class="pn-meno">${p.meno}</span>`;
+  nazovEl.classList.toggle('past', !!p.past || zablok); nazovEl.classList.toggle('prvy', !!prvy);
   nazovEl.classList.remove('ukaz'); void nazovEl.offsetWidth; nazovEl.classList.add('ukaz');
   nazovCas = prvy ? 4.2 : 3;
   if (prvy) fanfara();
