@@ -25,6 +25,9 @@ Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ*
 - **Vyskúšaj v hre:** novú oblohu (hviezdy, večernica, tieň Zeme, mesiac podľa fázy, červánky). Zlúčené 16. 12.
 
 ## 📋 Ďalej v pláne (Veliteľ spúšťa po jednom, max 3 naraz)
+**!! Z tvojho hrania 17. 12. (nový save bez konzoly):**
+- **Úvod a Denník** (Opus): kapitola 1 je zoznam bez dôvodu („10 dreva“ – načo?), fľaša so správou je až 10. úloha, nevieš, kam ísť ani prečo bambus. Nové: príbeh hneď na začiatku, každá úloha povie *prečo*, hore v Denníku cieľ kapitoly, značka/smer k cieľu (dá sa vziať zo starej vetvy `claude/panel-uloh-93e43b`).
+- **Lode – nový postup** (Opus, spolu s úvodom): dnes 3 prekrývajúce sa systémy (úrovne kanoe 1–4 + 15 vylepšení pádlo/plachta/trup/sklad/kýl + 3 stupne pre každú loď + 4 druhy lodí), všetko z tých istých surovín. Lodenica potrebuje bambus z Šumivého hája, a to hra nevysvetlí. Nové: jedna jasná rada, kde každý stupeň lode otvára ďalšie pásmo (dosah, vlny, útesy).
 0. **Dohrávací týždeň** (nástroj `hra.foto` je hotový): jeden robotník prejde hru od štartu po maják 4 ako hráč a opraví, čo nájde. Žiadne nové funkcie.
    Už vidno na záberoch: zvislý šev v búrkovej stene na západe (`pocasie.js`, `atan` v oblakoch) · pruhy peny na prúde sú veľmi široké s ostrými hranami · vnútra domov v Čiernom zube sú bledé a ploché · osada má najmenej FPS (34 v paneli).
    Neoverené po vlne 3: výstrel z dela do člna, streľba posádky a mokrý prach v boji (E).
