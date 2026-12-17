@@ -8,7 +8,7 @@ Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ*
 ## ⚙️ Beží teraz (max 3)
 | Robotník | Čo robí | Vetva |
 |---|---|---|
-| — | | |
+| 🔨 Svet · Úvod, Denník a postup lodí (Opus) | príbehová kapitola 1, „prečo“ pri úlohách, smer k cieľu, jedna rada lodí | `uvod-dennik-lode` |
 
 ## 👉 Čaká na teba
 - **Vyskúšaj v hre:** Infiltrácia F – útek a hľadanosť. Konzola `hra.infiltracia().skok('nahanacka')` (ukradnutá loď, 3 hviezdy, člny za tebou; skús zísť od kormidla k hlavnému stožiaru a drž **E** = obchodná vlajka, z diaľky ťa nespoznajú), `'kotol'` (kraken + kapitán v člne; `hra.kraken().zabi()` = kapitán uteká), `'utek'` na novej hre (laná a kotva pri móle). Zlúčené 17. 12.
