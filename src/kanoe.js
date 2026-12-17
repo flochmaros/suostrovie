@@ -15,6 +15,7 @@ import { postavDruh } from './lode_modely.js';
 import { PIRAT } from './lod_piratska.js';
 import { narazUtesu, odtlacOdBariery } from './utesy.js';
 import { vietor } from './pocasie.js';
+import { drzKotva, kresliKotvu } from './kotva.js';
 
 const tlm = THREE.MathUtils.damp;
 const UP = new THREE.Vector3(0, 1, 0);
@@ -470,6 +471,7 @@ export function vytvorKanoe(scena, x, z, { pena, zvuky }, druh = 'kanoe') {
     hlaska: null, prevrat: false, prevratCas: 0, prevrUhol: 0, hlaskaCas: 0,
     // voda v lodi 0..1, zivoty trupu, posadka = hrac je na lodi (main.js) -> moze vylievat
     voda: 0, trup: 0, posadka: false, mieri: false,   // mieri = hrac mieri zbranou (main.js): padlo stoji
+    kotva: null, kotvaHlCas: 0,                        // kotva.js; prepina ju main.js klavesou K
     opravTrup() {                                    // vrati true, ak bolo co opravit
       const MT = maxTrup(k);
       if (k.trup >= MT) return false;
@@ -503,11 +505,15 @@ export function vytvorKanoe(scena, x, z, { pena, zvuky }, druh = 'kanoe') {
       k.prevrat = false; k.hlaska = null;            // udalosti plati jeden snimok (main ich cita pred aktualizuj)
       const fx = -Math.sin(k.smer), fz = -Math.cos(k.smer), rx = Math.cos(k.smer), rz = -Math.sin(k.smer);
       let tah = 0, zatacanie = 0;
-      if (ovladane && !k.mieri) {                    // pocas mierenia (strely.js) padlo stoji
+      k.kotvaHlCas -= dt;
+      if (k.kotva && ovladane && k.kotvaHlCas <= 0 && ['KeyW', 'KeyS', 'KeyA', 'KeyD', 'ShiftLeft'].some(c => klavesy.has(c))) {
+        k.hlaska = '⚓ Loď je na kotve – najprv ju zdvihni (K)'; k.kotvaHlCas = 3;
+      }
+      if (ovladane && !k.mieri && !k.kotva) {        // pocas mierenia (strely.js) a na kotve padlo stoji
         tah = (klavesy.has('KeyW') ? 1 : 0) - (klavesy.has('KeyS') ? 0.6 : 0);
         zatacanie = (klavesy.has('KeyA') ? 1 : 0) - (klavesy.has('KeyD') ? 1 : 0);
       }
-      k.plachtaV = tlm(k.plachtaV, ovladane && (k.plachta || k.animujPlachty) && klavesy.has('ShiftLeft') ? 1 : 0, k.animujPlachty ? 1.4 : 2.5, dt);
+      k.plachtaV = tlm(k.plachtaV, ovladane && !k.kotva && (k.plachta || k.animujPlachty) && klavesy.has('ShiftLeft') ? 1 : 0, k.animujPlachty ? 1.4 : 2.5, dt);
       const rel = Math.atan2(Math.sin(vietor.smer - k.smer), Math.cos(vietor.smer - k.smer));
       // natacanie plachty: <- pritiahnut (mensi uhol), -> povolit, ↓ rychlo povolit (pri narazoch)
       const maPlachtu = !!(k.plachta || k.animujPlachty);
@@ -544,6 +550,10 @@ export function vytvorKanoe(scena, x, z, { pena, zvuky }, druh = 'kanoe') {
       k.uhlRych += zatacanie * (S.zat + (F.zatV ?? 0.11) * Math.abs(vf)) * dt;
       k.uhlRych *= Math.exp(-F.zatR * dt);
       k.smer += k.uhlRych * dt;
+      if (k.kotva) {                                 // kotva: pri spustani loď plynulo zastane, potom stoji
+        const b = k.kotva.stav === 'spusta' ? Math.exp(-2 * dt) : 0;
+        vf *= b; vr *= b; k.uhlRych *= b;
+      }
       const nfx = -Math.sin(k.smer), nfz = -Math.cos(k.smer), nrx = Math.cos(k.smer), nrz = -Math.sin(k.smer);
       k.rych.set(nfx * vf + nrx * vr, nfz * vf + nrz * vr);
 
@@ -571,6 +581,7 @@ export function vytvorKanoe(scena, x, z, { pena, zvuky }, druh = 'kanoe') {
       odtlacOdBariery(k, kruhy(k, S));                   // vonkajsia bariera pasma 4 je pevna (M7)
       const utes = narazUtesu(k, kruhy(k, S), dt);       // skaly pod hladinou trhaju trup (utesy.js)
       if (utes) { zvuky.uder?.('drevo'); poskod(utes, 'Útes pod hladinou trhá trup!'); }
+      if (k.kotva) drzKotva(k, dt, t, DLZKA);
 
       // vlny pod lodou: vztlak v 8 bodoch trupu (4 pozdlz x 2 boky), z nich rovina hladiny pod lodou
       const v = (dx, dz) => vyskaVody(k.poz.x + dx, k.poz.y + dz, t);
@@ -664,6 +675,7 @@ export function vytvorKanoe(scena, x, z, { pena, zvuky }, druh = 'kanoe') {
       k.prevrUhol = tlm(k.prevrUhol, k.prevratCas > 0 ? 2.9 : 0, k.prevratCas > 0 ? 3 : 1.2, dt);
       model.position.set(k.poz.x, k.y - Math.sin(Math.min(k.prevrUhol, 3)) * 0.15, k.poz.y);
       model.rotation.set(k.pitch, k.smer, k.roll + kolis + k.prevrUhol, 'YXZ');
+      kresliKotvu(k, scena, pena, t);
       // hladina vody v otvorenej kanoe (elipsa v priereze trupu)
       vodaVLodi.visible = !S.paluba && k.voda > 0.02 && k.prevratCas <= 0;
       if (vodaVLodi.visible) {
@@ -740,8 +752,8 @@ export function vytvorKanoe(scena, x, z, { pena, zvuky }, druh = 'kanoe') {
       }
 
       // padlo: striedanie stran, pri prechode do vody splach + zvuk
-      if (padlo) padlo.visible = ovladane && !k.mieri;
-      if (padlo && ovladane && !k.mieri) {
+      if (padlo) padlo.visible = ovladane && !k.mieri && !k.kotva;
+      if (padlo && padlo.visible) {
         const aktivne = tah !== 0 || zatacanie !== 0;
         const stara = Math.sin(k.faza * 0.5) > 0;
         k.faza += dt * (aktivne ? 5 : 0);
@@ -771,6 +783,8 @@ export function vytvorKanoe(scena, x, z, { pena, zvuky }, druh = 'kanoe') {
     k.prevrat = true; k.prevratCas = CAS_PREVRATENA; k.hlaska = text; k.hlaskaCas = 6;
     zvuky.uder?.('drevo');
     k.voda = 0;
+    k.kotva = null;
+    if (k._kv) k._kv.g.visible = false;
     k.trup = Math.max(k.trup, maxTrup(k) * 0.2);    // lod ostane plavat, da sa na nej doplavat domov
     const stratene = [];
     k.sklad.forEach((s, i) => {

@@ -240,6 +240,11 @@ export const zvuky = {
   },
   deloNabite: () => { burst(0.09, 'bandpass', 900, 0.14, 3); ton(240, 0.1, 0.09, 150); setTimeout(() => { burst(0.06, 'bandpass', 2600, 0.12, 4); ton(520, 0.12, 0.06, 430); }, 130); },
   cvak: () => burst(0.04, 'bandpass', 1800, 0.15, 4),
+  // kotva (kotva.js): hrkot retaze cez provu po dobu s sekund a na konci tupe cvaknutie
+  retaz: (s = 2) => {
+    for (let t = 0; t < s; t += 0.075) setTimeout(() => { burst(0.05, 'bandpass', 1500 + Math.random() * 1900, 0.11 + Math.random() * 0.08, 5); ton(380 + Math.random() * 520, 0.05, 0.025, 240); }, t * 1000 + Math.random() * 35);
+    setTimeout(() => { burst(0.3, 'lowpass', 420, 0.3); ton(90, 0.25, 0.22, 45); }, s * 1000);
+  },
   splach: (sila = 1) => { burst(0.5, 'lowpass', 1200, 0.3 * sila); burst(0.25, 'bandpass', 2500, 0.08 * sila); },
   padlo: () => burst(0.3, 'bandpass', 700 + Math.random() * 200, 0.12, 0.7),
   krok: piesok => burst(0.07, 'bandpass', piesok ? 2600 : 1300, 0.04, 1.2),

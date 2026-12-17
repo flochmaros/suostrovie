@@ -222,7 +222,7 @@ export function postavPirata(S) {
 // staty pre kanoe.js (DRUHY.piratska)
 export const PIRAT = {
   dlzka: 20, sirka: 2.9, hlbka: 1.5, zdvih: 1.0, pad: 3.2, plachta: 9, zat: 0.26, odpor: 0.8, ponor: 1.25,
-  rozchod: 2.8, boky: [-2.6, 2.6], rollK: 0.4, sym: true, sedadlo: [0, PALUBA, 6.75], stoji: true, kam: 12, kamY: 5.2, hit: 3.0, nazov: 'Pirátska loď',
+  rozchod: 2.8, boky: [-2.6, 2.6], rollK: 0.4, sym: true, sedadlo: [0, PALUBA, 6.75], stoji: true, kam: 12, kamY: 5.2, kotvaY: 2.1, hit: 3.0, nazov: 'Pirátska loď',
   maska: [2.05, -6.8, 9.6, 1.45],
   paluba: {
     x: [-2.5, 2.5], z: [-7.4, 7.35], y: PALUBA, polsirka: z => sirkaVoVyske(z, PALUBA + 0.3) - 0.35,

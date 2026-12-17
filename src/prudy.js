@@ -14,6 +14,7 @@ import { klavesy } from './vstup.js';
 import { zvukovyKontext } from './zvuk.js';
 import { PRUDY_DATA } from './obsah/prudy_data.js';
 import { dev as devF2 } from './dev.js';
+import { KOTVA } from './kotva.js';
 
 // ---------- tabulka prudov (NAVRH.md, sekcia More) ----------
 // v = rychlost v strede (m/s), sirka = cela sirka (m), p4 = pasmo 4 (burka a majak 4 menia silu), breh = min. vzdialenost od brehu (m)
@@ -536,33 +537,67 @@ function fanfara() {                                     // kratka trojtonova fa
 
 // ---------- unasanie lodi: prud ako cesta ----------
 export const TAH = { stred: 0.45, okraj: 2.4, riadi: 0.22 };       // priťah k osi (1/s a m/s na okraji), nasobok pri kormidlovani
+// Unik z prudu: hrac zakormiduje (A/D) provou von a pohana loď (W alebo plachta) -> prud ho prestane drzat a vypustí bokom.
+// uhol/drz = |sin| uhla provy od osi pre zapnutie / udrzanie, bok = bocna rychlost (m/s na meter polsirky; ~4 s z osi na okraj),
+// vir = bocna rychlost z viru, brzda = o kolko sa stlmi unasanie pozdlz prudu
+export const UNIK = { uhol: 0.5, drz: 0.3, bok: 0.22, vir: 22, brzda: 0.65 };
 const dAng = (a, b) => { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
 const _pr = { vx: 0, vz: 0, sila: 0, id: null };
-// vrati { sila, tah, lat, id } pre aktivnu lod (pre pocit a konzolu)
-function unesLod(l, dt, riadi, aktivna, sp) {
+// drzi l._unik = { x, z, kl } (smer uniku vo svete + klavesa, ktorou zacal), kym hrac mieri von
+function hladajUnik(l, p, s) {
+  if (!p) { l._unik = null; return; }
+  let nx, nz;
+  if (s) { nx = -s.uz; nz = s.ux; }                                     // kolmica na os prudu
+  else { const d = Math.hypot(l.poz.x - p.x, l.poz.y - p.z) || 1; nx = (l.poz.x - p.x) / d; nz = (l.poz.y - p.z) / d; }   // vir: von zo stredu
+  const hx = -Math.sin(l.smer), hz = -Math.cos(l.smer), bok = hx * nx + hz * nz;
+  const kl = klavesy.has('KeyA') ? 'KeyA' : klavesy.has('KeyD') ? 'KeyD' : null;
+  const U = l._unik && Math.abs(l._unik.x * nx + l._unik.z * nz) > 0.5 ? l._unik : (l._unik = null);   // prekryv prudov: smer musi ist naprieč aj tomu, v ktorom lod prave je
+  if (!(klavesy.has('KeyW') || (l.plachtaV > 0.5 && l.plachtaTah > 0.15))) l._unik = null;
+  else if (U) { if (hx * U.x + hz * U.z < UNIK.drz && kl !== U.kl) l._unik = null; }    // drzanie tej istej klavesy smer nemeni (lod sa toci dookola)
+  else if (kl && (s ? Math.abs(bok) : bok) > UNIK.uhol) l._unik = { x: nx * Math.sign(bok), z: nz * Math.sign(bok), kl };
+}
+// vrati { sila, tah, lat, id } pre aktivnu lod (pre pocit a konzolu); moze = hrac smie z prudu uniknut
+function unesLod(l, dt, riadi, aktivna, sp, moze) {
   const v = prudNa(l.poz.x, l.poz.y, _pr), p = posledny.p, s = posledny.s, d = posledny.d;
   const pv = l._pv || (l._pv = { x: 0, z: 0 });
-  const a = 1 - Math.exp(-dt / ZAB);
-  pv.x += (v.vx * JAZDA - pv.x) * a; pv.z += (v.vz * JAZDA - pv.z) * a;
-  l.poz.x += pv.x * dt; l.poz.y += pv.z * dt;
+  const pb = l._pb || (l._pb = { x: 0, z: 0 });
+  const tok = l._tok || (l._tok = { x: 0, z: 0 });
+  tok.x = v.vx * JAZDA; tok.z = v.vz * JAZDA;                           // cita kanoe.js (natacanie na kotve)
+  const kt = l.kotva;
+  if (kt && kt.stav !== 'spusta') {                                     // na kotve lod prud neunasa
+    pv.x = pv.z = pb.x = pb.z = 0; l._unik = null; l._u = 0;
+    sp.sila = 0; sp.id = null; sp.tah = 0; sp.lat = 0;
+    return;
+  }
+  const drzi = kt ? Math.max(0, 1 - kt.t / KOTVA.spust) : 1;            // pri spustani kotvy prud postupne pusta
+  const vPrude = v.sila >= 0.03 && p;
+  const zatarasene = p?.kraken && !PODM.krakenVyhra;                    // Prieliv do Hmly pred krakenom sa neda obist bokom
+  if (aktivna && moze && !kt && !zatarasene && !(p === VIR && PODM.bojKraken)) hladajUnik(l, vPrude ? p : null, s);
+  else l._unik = null;
+  const u = l._u = (l._u || 0) + ((l._unik ? 1 : 0) - (l._u || 0)) * (1 - Math.exp(-dt * 2.5));
+  const a = 1 - Math.exp(-dt / ZAB), k = JAZDA * (1 - UNIK.brzda * u);
+  pv.x += (v.vx * k - pv.x) * a; pv.z += (v.vz * k - pv.z) * a;
+  const bokom = l._unik ? (s ? p.hw * UNIK.bok : UNIK.vir) : 0, a2 = 1 - Math.exp(-dt / 0.5);
+  pb.x += ((l._unik?.x ?? 0) * bokom - pb.x) * a2; pb.z += ((l._unik?.z ?? 0) * bokom - pb.z) * a2;
+  l.poz.x += (pv.x + pb.x) * drzi * dt; l.poz.y += (pv.z + pb.z) * drzi * dt;
   sp.sila = v.sila; sp.id = v.id; sp.tah = 0; sp.lat = 0;
-  if (v.sila < 0.03 || !p) return;
+  if (!vPrude) return;
   const ride = hladke(0.04, 0.3, v.sila);
   // priťah k osi (len polyciarove prudy; vir nema os)
   if (s) {
     const r = Math.min(1, d / p.hw), lat = (l.poz.x - s.x0) * -s.uz + (l.poz.y - s.z0) * s.ux, sg = lat < 0 ? -1 : 1;
     const okraj = 1 - hladke(0.88, 1.0, r);
-    const tah = -(Math.max(-60, Math.min(60, lat)) * TAH.stred + sg * TAH.okraj * r * r * r) * okraj * ride * (riadi ? TAH.riadi : 1);
+    const tah = -(Math.max(-60, Math.min(60, lat)) * TAH.stred + sg * TAH.okraj * r * r * r) * okraj * ride * (riadi ? TAH.riadi : 1) * (l._unik ? 0 : 1 - u) * drzi;
     l.poz.x += -s.uz * tah * dt; l.poz.y += s.ux * tah * dt;
     sp.tah = tah; sp.lat = lat;
   }
   // otacanie pozdlz prudu (aj v zakrute): nie pri zataceni, pri veslovani slabsie, pri smerovani proti prudu vobec
   const mg = Math.hypot(v.vx, v.vz);
-  if (mg > 0.05) {
+  if (mg > 0.05 && !l._unik) {
     const ciel = Math.atan2(-v.vx / mg, -v.vz / mg), rozdiel = dAng(l.smer, ciel);
     const veslo = aktivna && (klavesy.has('KeyW') || klavesy.has('KeyS'));
     const zatac = aktivna && (klavesy.has('KeyA') || klavesy.has('KeyD'));
-    if (!zatac && !(veslo && Math.abs(rozdiel) > 0.55)) l.smer += rozdiel * Math.min(1, dt * 1.3 * ride * (veslo ? 0.45 : 1));
+    if (!zatac && !(veslo && Math.abs(rozdiel) > 0.55)) l.smer += rozdiel * Math.min(1, dt * 1.3 * ride * (veslo ? 0.45 : 1)) * drzi;
   }
 }
 
@@ -573,7 +608,7 @@ let jazdaStav = null;
 // k = { hrac, lode, aktivna (lod hraca), naLodi, poz: {x, z}, pena (castice), burka (0|1), svetlo (0..1), maj4, krakenVyhra }
 export function aktualizujPrudy(dt, cas, k) {
   if (!pripravene) postav();
-  PODM.svetlo = k.svetlo ?? 1; PODM.maj4 = !!k.maj4; PODM.krakenVyhra = !!k.krakenVyhra;
+  PODM.svetlo = k.svetlo ?? 1; PODM.maj4 = !!k.maj4; PODM.krakenVyhra = !!k.krakenVyhra; PODM.bojKraken = !!k.bojKraken;
   PODM.burka += ((k.burka ? 1 : 0) - PODM.burka) * (1 - Math.exp(-dt / 8));
   PODM.burkaNas = 1 + 0.5 * PODM.burka;                                 // v burke su vsetky prudy o polovicu silnejsie
   PODM.nasobok = PODM.burkaNas * (PODM.maj4 ? 0.6 : 1);                 // pasmo 4: po zapaleni majaka 4 clovek dycha
@@ -585,7 +620,7 @@ export function aktualizujPrudy(dt, cas, k) {
     const moja = k.naLodi && l === k.aktivna;
     const sp = moja ? mojaId : { sila: 0, id: null, tah: 0, lat: 0 };
     const riadi = moja && ['KeyW', 'KeyS', 'KeyA', 'KeyD'].some(c => klavesy.has(c));
-    unesLod(l, dt, riadi, moja, sp);
+    unesLod(l, dt, riadi, moja, sp, moja);
     if (moja) mojaLod = l;
     if (jazdaStav && l === k.aktivna) jazdaTik(l, dt, sp);
   }
@@ -651,12 +686,12 @@ export function konzolaPrudov(teleport, ctx = () => ({})) {
       const p = prudy.find(q => q.id === id), c = ctx();
       if (!p || !c.aktivna) return 'neznamy prud alebo ziadna lod';
       const a = p.body[0], b = p.body[1], l = c.aktivna, dx = b.x - a.x, dz = b.z - a.z, dl = Math.hypot(dx, dz) || 1;
-      l.poz.set(a.x + dx / dl * 20, a.z + dz / dl * 20); l.rych.set(0, 0); l.smer = Math.atan2(-dx, -dz); l.uhlRych = 0; l._pv = { x: 0, z: 0 };
+      l.poz.set(a.x + dx / dl * 20, a.z + dz / dl * 20); l.rych.set(0, 0); l.smer = Math.atan2(-dx, -dz); l.uhlRych = 0; l._pv = { x: 0, z: 0 }; l._pb = null; l._unik = null; l._u = 0; l.kotva = null;
       jazdaStav = { id, p, t: 0, najd: 0, vrchol: 0, cesta: 0, hotovo: false };
       if (!c.naLodi) teleport(a.x, a.z);
       return `lod postavena pred zaciatok '${id}'; teraz hra.sim(sekundy) a hra.prudy().jazda() ukaze vysledok`;
     },
-    stav: () => ({ vPrude: cit.vPrude, id: cit.id, sila: +cit.sila.toFixed(2), tahKStredu: +cit.tah.toFixed(2), bocnaOdchylka: +cit.lat.toFixed(1), fovPrirastok: +cit.fov.toFixed(1) }),
+    stav: () => ({ unik: !!ctx().aktivna?._unik, vPrude: cit.vPrude, id: cit.id, sila: +cit.sila.toFixed(2), tahKStredu: +cit.tah.toFixed(2), bocnaOdchylka: +cit.lat.toFixed(1), fovPrirastok: +cit.fov.toFixed(1) }),
     zoznam: () => zoznamPrudov().map(p => `${p.id} · ${p.meno} · ${p.v} m/s · šírka ${Math.round(p.hw * 2)} · body ${p.body.length}` + (p.p4 ? ' · pásmo 4' : '')),
     na: (x, z) => { const r = prudNa(x, z); return { vx: +r.vx.toFixed(2), vz: +r.vz.toFixed(2), rychlost: +Math.hypot(r.vx, r.vz).toFixed(2), sila: +r.sila.toFixed(2), id: r.id }; },
     odkry: () => { odkryVsetkyPrudy(); return 'všetky prúdy sú na mape'; },

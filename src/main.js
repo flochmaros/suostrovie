@@ -31,7 +31,8 @@ import { aktualizujHmlu, pouziUtrzok, ulozHmlu, nacitajHmlu } from './hmla.js';
 import { aktualizujPreziti, zjedz, zran, oziv, ulozPreziti, nacitajPreziti, vykresliPreziti, udalosti as udalostiPreziti, rychlostNasobok, stav as stavPreziti } from './preziti.js';
 import { initMore, aktualizujMore, najdiMorskyZber, udalosti as moreUdalosti, vypustNaklad } from './more.js';
 import { initUtesy, aktualizujUtesy } from './utesy.js';
-import { initPrudy, aktualizujPrudy, konzolaPrudov } from './prudy.js';
+import { initPrudy, aktualizujPrudy, konzolaPrudov, cit as prudCit } from './prudy.js';
+import { prepniKotvu, ulozKotvu, nacitajKotvu } from './kotva.js';
 import { aktualizujVietorHud } from './vietor_hud.js';
 import { initPocasie, aktualizujPocasie, casText, ulozPocasie, nacitajPocasie, MLHA, POD_VODOU, nastavPocasie, spustiFront, zrusFront, stavBurky, silaBurky, zonaBurky, nastavVietor, nastavFazu, nociDoSplnu, nastavSplnO, menoFazy, fazaMesiaca, tmaNoci, sekundDoHodiny, stavDna, snapExpozicia } from './pocasie.js';
 import { hodinaHry as hodinaZCasuHry, hodinaZCasu } from './obsah/den_noc.js';
@@ -155,6 +156,7 @@ try {
       if (d.v) for (const [kl, n] of Object.entries(d.v)) l.vylepsi(kl, n);
       if (Array.isArray(d.sk)) d.sk.slice(0, l.sklad.length).forEach((p, i) => { l.sklad[i] = p && PREDMETY[p.typ] ? p : null; });
       l.trup = Math.min(d.tr ?? Infinity, maxTrup(l)); l.voda = d.vo ?? 0;     // stav trupu a voda v lodi
+      nacitajKotvu(l, d.kt);
     }
     kanoe = lode[Math.max(0, Math.min(u.aktivna | 0, lode.length - 1))] || null;
     nacitajLodenice(u.lodenice);
@@ -199,7 +201,7 @@ function uloz() {
   if (foto.bezi) return false;                        // hra.foto docasne presuva hraca a cas
   try {
     localStorage.setItem(KLUC, JSON.stringify({ hrac: hrac.poz.toArray(),
-      lode: lode.map(l => ({ d: l.druh, x: +l.poz.x.toFixed(1), z: +l.poz.y.toFixed(1), s: +l.smer.toFixed(3), u: l.uroven, v: l.vyl, sk: l.sklad, tr: Math.round(l.trup), vo: +l.voda.toFixed(2) })), aktivna: lode.indexOf(kanoe), lodenice: ulozLodenice(),
+      lode: lode.map(l => ({ d: l.druh, x: +l.poz.x.toFixed(1), z: +l.poz.y.toFixed(1), s: +l.smer.toFixed(3), u: l.uroven, v: l.vyl, sk: l.sklad, tr: Math.round(l.trup), vo: +l.voda.toFixed(2), kt: ulozKotvu(l) })), aktivna: lode.indexOf(kanoe), lodenice: ulozLodenice(),
       ts: Date.now(), dielna: ulozDielnu(), zbrojnica: ulozZbrojnicu(), osadaVeci: ulozOsadaVeci(), prezivsi: ulozPrezivsi(), vKanoe, naPalube, objavene: [...objavene], zobrate: [...zobrate], inventar: sloty, cas, rastliny: stavRastlin(), preziti: ulozPreziti(), pocasie: ulozPocasie(), ohne: ulozOhne(), varenie: ulozVarenie(), fakle: ulozFakle(), stavby: ulozStavby(), ulohy: ulozUlohy(), majaky: ulozMajaky(), znacky: ulozZnacky(), hmla: ulozHmlu(), postel, staty: ulozStaty(), recepty: ulozRecepty(), zatoka: ulozPoklad(), pevnost: ulozPevnost(), pirati: ulozPirati(), strely: ulozStrely(), prask: ulozPrask(), polozene: ulozPolozene() }));
     return true;
   } catch (e) { return false; /* ukladanie nedostupne */ }
@@ -505,7 +507,8 @@ function hud(dt, p) {
   const lodStav = vKanoe || naPalube ? (() => {
     const tr = Math.round(kanoe.trup / maxTrup(kanoe) * 100), vo = Math.round(kanoe.voda * 100);
     const f = (txt, zle) => zle ? `<b style="color:#ff8a6a">${txt}</b>` : txt;
-    return `<br>${f(`Trup ${tr} %`, tr < 30)} · ${f(`Voda v lodi ${vo} %`, vo > 50)}${vo > 5 ? ' <span style="opacity:.7">(drž V)</span>' : ''}`;
+    const kt = kanoe.kotva ? `<br><b style="color:#ffd76a">⚓ ${{ spusta: 'Spúšťam kotvu…', dole: 'Na kotve', dviha: 'Dvíham kotvu…' }[kanoe.kotva.stav]}</b>` : '';
+    return `<br>${f(`Trup ${tr} %`, tr < 30)} · ${f(`Voda v lodi ${vo} %`, vo > 50)}${vo > 5 ? ' <span style="opacity:.7">(drž V)</span>' : ''}${kt}`;
   })() : '';
   $('info').innerHTML = `<b>${o ? menoOstrova(o) : 'Otvorené more'}</b> <span style="opacity:.75">· pásmo ${pasmoAkt}</span><br>${stav}${lodStav}<br>Objavené ostrovy: ${objavene.size}`;
   $('dych').style.display = hrac.dych < 1 && !vKanoe ? 'block' : 'none';
@@ -539,7 +542,7 @@ function zoberVsetko(vynos) {
 }
 
 // ---------- hlavna slucka ----------
-let prudKrakenT = 0, prudKrakenVyhra = false;
+let prudKrakenT = 0, prudKrakenVyhra = false, prudKrakenBoj = false;
 function aktualizuj(dt) {
   zacniBody();
   aktualizujBoj(dt);
@@ -549,8 +552,13 @@ function aktualizuj(dt) {
   const letim = aktualizujDev(dt, g);
   if (!vKanoe && !naPalube) kanoe = lodBlizko(1e9) || kanoe;                    // na brehu je aktivna najblizsia lod
   const lx = vKanoe || naPalube ? kanoe.poz.x : hrac.poz.x, lz = vKanoe || naPalube ? kanoe.poz.y : hrac.poz.z;
-  if (--prudKrakenT <= 0) { prudKrakenT = 60; prudKrakenVyhra = stavKraken().vyhra; }
-  aktualizujPrudy(dt, cas, { hrac, lode, aktivna: kanoe, pena, naLodi: vKanoe || naPalube, poz: { x: lx, z: lz }, burka: poc?.burka, svetlo: poc?.svetlo ?? 1, maj4: jeZapaleny(4), krakenVyhra: prudKrakenVyhra });   // unasanie lodi a plavca, vzhlad prudov
+  if (--prudKrakenT <= 0) {
+    prudKrakenT = 60;
+    const kr = stavKraken();
+    prudKrakenVyhra = kr.vyhra; prudKrakenBoj = kr.mod === 'lod';
+    if (prudKrakenBoj && kanoe.kotva) { kanoe.kotva = null; kanoe.hlaska = '⚓ Kraken pretrhol lano kotvy!'; if (kanoe._kv) kanoe._kv.g.visible = false; }
+  }
+  aktualizujPrudy(dt, cas, { hrac, lode, aktivna: kanoe, pena, naLodi: vKanoe || naPalube, poz: { x: lx, z: lz }, burka: poc?.burka, svetlo: poc?.svetlo ?? 1, maj4: jeZapaleny(4), krakenVyhra: prudKrakenVyhra, bojKraken: prudKrakenBoj });   // unasanie lodi a plavca, vzhlad prudov
   for (const l of lode) l.posadka = (vKanoe || naPalube) && l === kanoe;          // len posadka moze vylievat vodu (V)
   for (const l of lode) if (!(vKanoe && l === kanoe) && Math.hypot(l.poz.x - lx, l.poz.y - lz) < 250) l.aktualizuj(dt, cas, false);
   kolizieLodi(lode);
@@ -577,6 +585,10 @@ function aktualizuj(dt) {
     if (kanoe.trup >= maxTrup(kanoe)) oznam('Trup je v poriadku');
     else if (pocet('drevo') < 2 || pocet('vlakno') < 1) oznam(`Na opravu treba 2 ${PREDMETY.drevo.ikona} drevo a 1 ${PREDMETY.vlakno.ikona} vlákno`);
     else { kanoe.opravTrup(); odober('drevo', 2); odober('vlakno', 1); vykresliInventar(); zvuky.uder('drevo'); oznam(`🔨 Trup opravený: ${Math.round(kanoe.trup / maxTrup(kanoe) * 100)} %`); }
+  }
+  if (stlacene('KeyK') && !stavPreziti.mrtvy && !jeOtvoreny() && (vKanoe || naPalube)) {   // kotva
+    const h = prepniKotvu(kanoe, prudKrakenBoj ? '⚓ Kraken trhá lano – kotva tu nedrží' : null, zvuky);
+    if (h) oznam(h);
   }
   for (let i = 0; i < 8; i++) if (stlacene('Digit' + (i + 1))) { vyber(i); skusZapalit(!vKanoe && !naPalube && hrac.plava); }
   if (stlacene('KeyZ') && !jeOtvoreny() && !stavPreziti.mrtvy && !stavim() && !kujeSa() && vybranyPredmet()) vyhodZBatohu(sloty, vybranyIndex(), klavesy.has('ShiftLeft') || klavesy.has('ControlLeft') ? Infinity : 1);   // Z = vyhodit 1 kus z ruky, Shift/Ctrl+Z = cely stoh
@@ -720,6 +732,7 @@ function aktualizuj(dt) {
   if (strelba.aktivne && !napoveda.includes('breh')) napoveda = strelba.napoveda;
   aktualizujDela(dt, cas);
   if (vKanoe && !kanoe.dela && !napoveda.includes('<kbd>pravé')) napoveda += (napovedaStrelby() ? ' · ' + napovedaStrelby() : '');   // z kanoe sa da mieriť
+  if ((vKanoe || naPalube) && napoveda && (kanoe.kotva || prudCit.vPrude)) napoveda += ` · <kbd>K</kbd> ${kanoe.kotva ? 'zdvihnúť kotvu' : 'spustiť kotvu'}`;
   { const nh = napovedaHarpuny(); if (nh) napoveda = nh + ' · ' + napoveda; }
   if (kujeSa()) napoveda = '';                           // kovanie ma vlastny panel
   if (tStavba) napoveda = tStavba;                       // rezim umiestnovania stavby (nahlad, klik, otacanie)
