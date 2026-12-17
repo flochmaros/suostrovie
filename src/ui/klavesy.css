@@ -1,0 +1,23 @@
+/* Zoznam klaves (Ovladanie v nastaveniach aj tahak na F1) */
+.kl-skup h3 { margin: 0 0 4px; font: 700 16px var(--font-nadpis); color: var(--piesok); }
+.kl-r { display: grid; grid-template-columns: 128px 1fr; gap: 8px; align-items: baseline; padding: 1.5px 0; line-height: 1.4; }
+.kl-r kbd, #tahak p kbd { display: inline-block; margin: 0 3px 2px 0; padding: 0 6px; border-radius: 6px; white-space: nowrap;
+  font: 800 11.5px/1.6 var(--font-text); background: #f2fdff; color: var(--atrament); box-shadow: 0 2px 0 rgba(2,24,40,.35); }
+
+/* v nastaveniach je podklad svetly (piesok) */
+#ovladanie { margin-top: 10px; font-size: 13px; }
+#ovladanie .kl-skup { margin-bottom: 12px; }
+#ovladanie h3 { color: var(--more); border-bottom: 1px solid rgba(13,59,79,.2); }
+#ovladanie .kl-r kbd { background: #fff; box-shadow: 0 0 0 1px rgba(13,59,79,.25), 0 2px 0 rgba(13,59,79,.25); }
+#pz-obsah:has(.pz-list[data-z="ovladanie"].aktivna) { height: min(56vh, 620px); }
+
+/* tahak F1 */
+#tahak { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; background: rgba(4,34,54,.5); }
+#tahak[hidden] { display: none; }
+.th-okno { max-width: min(1260px, 98vw); max-height: 96vh; overflow: auto; box-sizing: border-box; padding: 10px 14px; font-size: 12.5px; }
+.th-okno h2 { margin: 0 0 8px; font-size: 24px; text-align: center; }
+.th-okno > p { margin: 8px 0 0; text-align: center; font-size: 12px; opacity: .85; }
+.th-mriezka { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 8px; }
+.th-mriezka .kl-skup { width: 296px; box-sizing: border-box; padding: 8px 10px 10px; border-radius: 14px; background: var(--sklo-jemne); }
+.th-mriezka .kl-r { grid-template-columns: 112px 1fr; }
+.th-mriezka kbd { padding: 0 5px; margin-right: 2px; }

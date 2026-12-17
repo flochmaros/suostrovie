@@ -10,7 +10,7 @@ Súvisí s: `NAVRH.md` (Pásmo 4 – piráti a kraken), `SUOSTROVIE.md` (Slaný 
 3. **Život v osade (1–2 herné dni):** ukazovateľ **Kryt**, práce pre pirátov (sudy, hliadka, kocky, jedlo väzňom), krčma večer. V krčme sa hráč dozvie o **obete na splň**.
 4. **Sabotáže (voliteľné):** uspávací prášok do rumu, mokrý prach v zbrojnici, zaklinené delo, falošné svetlo na útesoch (zapáliť alebo sabotovať = morálna voľba), väzni varovaní.
 5. **Noc útoku = noc pred obetou:** čím lepšia príprava, tým ľahšie. Oslobodenie námorníkov, krádež lode, kapitánova truhlica.
-6. **Útek + Hľadanosť:** hliadkové člny, pirátske lode na mori; jediná cesta von je Krakenov kotol.
+6. **Útek + Hľadanosť:** hliadkové člny (veľké lode im potopil kraken, viď `SUOSTROVIE.md`); ukradnutý koráb je ich posledná loď, preto naháňajú zúfalo; jediná cesta von je Krakenov kotol.
 7. **Kraken → maják 4:** kapitán sleduje hráča k kotlu, po krakenovi ujde cez prieliv do Hmly. Hľadanosť zmizne, osada sa neskôr zmení na priateľský prístav (`NAVRH.md`).
 
 **Pravidlá dizajnu:** infiltrácia je voliteľná (útok z mora bez prevleku musí stále dokončiť príbeh, len ťažšie) · termín obete je mäkký (zmeškaný splň = prídeš o jedného námorníka, obeta sa posunie na ďalší splň, nikdy game over) · Kryt nesmie byť prísny (žiadne odhalenie za jeden krok).
@@ -103,3 +103,9 @@ _(sessions sem píšu zmeny mien/udalostí/čísel)_
 - Obetu pri prijatí C len posunie (`nastavSplnO(2, cas)`), udalosť `obeta` neposiela (to je E).
 - Uloženie: `ulozInf()` je v `ulozPirati().inf` (main.js sa nemení).
 - Cudzinec v plnom prevleku: piráti ho neútočia (oslovia ho a pošlú k bráne), kým nemá zbraň v ruke, nie je za bránou citadely / v zakázanom mieste, nenesie telo a nie je poplach; v noci zblízka ho plnia pomalšie. Odhalenie je zatiaľ trvalé (`reset()` v konzole) – G môže pridať návrat.
+**D (život v osade, 17. 12.):**
+- Prácu dáva **Kvartirmajster Hák** (pirát id 70, pri bráne citadely), v kockách je súper **Starý Kosť** (id 71, v krčme). Piráti id 70–71 sú obsadené.
+- Udalosť `praca` posiela D s `{id: 'sudy'|'hliadka'|'kocky'|'jedlo', hotovo: true}` (kocky s `kryt: KRYT.kocky`); každá práca raz. `lov` id `praca` a `obeta`.
+- Udalosť `obeta` (`{noc, stav}`) D **neposiela** – ohlásenie v krčme je `lov {typ:'infiltracia', id:'obeta'}` a `PR.obeta` v `osada_prace.js` (`export const PR`). E na to môže naviazať.
+- Pre E/F: `PR.tunel` (hráč objavil pivnicu a tajné dvere), výhra v kockách dá `INF.heslo` a kľúč od prachárne (`dajKluc('prachar')`); krčma večer je `krcmaVecer()`.
+- Nové: `hrac.nesieSud` (nesie sud: pomalšie, bez behu, skoku, boja), `konzolaPomoc.p` v `infiltracia.js` (teleport, hodina, postav, daj) pre skoky ďalších častí, `KOCKY.heslo` = „Kraken spí“.

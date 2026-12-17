@@ -1,5 +1,6 @@
 // Nastavenia (menu v pauze, Esc): zvuk po skupinach, citlivost mysi, kvalita grafiky, bloom, HUD (v zalozkach). Ukladaju sa do localStorage.
 import { hlasitost, nastavZvuk } from './zvuk.js';
+import { htmlKlaves } from './klavesy_tahak.js';
 
 const KLUC = 'suostrovie-nastavenia';
 export const nastavenia = {
@@ -49,7 +50,9 @@ export function initNastavenia(grafika, rodic, zaloha) {
       + vybery.map(([k, t, moz]) => `<label>${t}<select data-v="${k}">${moz.map(([h, n]) => `<option value="${h}">${n}</option>`).join('')}</select></label>`).join('');
     obsah.appendChild(o);
   }
-  obsah.querySelector('.pz-list[data-z="ovladanie"]').appendChild(rodic.querySelector('#ovladanie'));   // prehlad klaves
+  const prehlad = rodic.querySelector('#ovladanie');
+  prehlad.innerHTML = htmlKlaves();                  // vsetky klavesy (obsah/klavesy.js)
+  obsah.querySelector('.pz-list[data-z="ovladanie"]').appendChild(prehlad);
   const zalozka = id => { for (const e of p.querySelectorAll('[data-z]')) e.classList.toggle('aktivna', e.dataset.z === id); };
   lista.addEventListener('click', e => { if (e.target.dataset.z) zalozka(e.target.dataset.z); });
   zalozka('zvuk');
