@@ -1,0 +1,26 @@
+/* Infiltrácia D: aktívna práca, titulok rečí a dialóg (práca, kocky) – osada_prace.js */
+#praceUkaz { position: fixed; top: 164px; left: 50%; transform: translateX(-50%); max-width: min(460px, 92vw); padding: 5px 12px; z-index: 25; pointer-events: none;
+  background: var(--sklo); border: 1px solid var(--okraj-skla); border-radius: 12px; backdrop-filter: var(--rozmaz); color: var(--text-svetly);
+  font-family: var(--font-text); font-size: 13px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+#praceUkaz[hidden], #praceTitulok[hidden], #praceDialog[hidden] { display: none; }
+
+#praceTitulok { position: fixed; z-index: 26; left: 50%; bottom: 150px; transform: translateX(-50%); max-width: min(620px, 92vw); padding: 7px 14px;
+  border-radius: 12px; background: rgba(8, 24, 30, .68); color: #fdf4dd; font-family: var(--font-text); font-size: 15px; text-align: center; pointer-events: none; }
+
+#praceDialog { position: fixed; z-index: 30; left: 50%; bottom: 100px; transform: translateX(-50%); width: min(460px, 92vw); max-height: 76vh; overflow: auto; padding: 14px 16px;
+  border-radius: 18px; background: var(--sklo); border: 1px solid var(--okraj-skla); backdrop-filter: var(--rozmaz); color: var(--text-svetly);
+  display: flex; flex-direction: column; gap: 8px; font-family: var(--font-text); }
+#praceDialog h4 { margin: 0; font-size: 18px; }
+#praceDialog p { margin: 0; line-height: 1.4; font-size: 15px; }
+#praceDialog button { font: inherit; font-weight: 700; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--okraj-skla);
+  background: var(--sklo-svetle); color: inherit; cursor: pointer; text-align: left; }
+#praceDialog button:hover:enabled { background: rgba(255, 255, 255, .28); }
+#praceDialog button:disabled { opacity: .55; cursor: default; }
+#praceDialog .kocky { display: flex; gap: 8px; justify-content: center; }
+#praceDialog .kocka { font-size: 56px; line-height: 1; padding: 0 6px 6px; border-radius: 12px; border: 2px solid transparent; }
+#praceDialog .kocka[data-k] { cursor: pointer; }
+#praceDialog .kocka.drzim { border-color: var(--tyrkys); background: rgba(255, 255, 255, .22); }
+#praceDialog .kosti { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#praceDialog .kosti > span { min-width: 48px; font-weight: 700; }
+#praceDialog .kosti > b { min-width: 30px; text-align: right; font-size: 20px; }
+#praceDialog .kosti .kocka { font-size: 40px; }

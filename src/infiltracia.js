@@ -432,6 +432,7 @@ export function konzolaInf({ teleport, hodina, cas }) {
     veza: () => { daj(); if (INF.rezim !== 'naborar') { INF.rezim = 'cudzinec'; prijmi('list'); } hodina(11); const s = PEVNOST.budovy.find(x => x.id === 'sidlo'); postav(s.x, s.y + 0.3, s.z); return 'v kapitánovej veži (zakázané)'; },
     zbrojnica: () => { daj(); if (INF.rezim !== 'naborar') { INF.rezim = 'cudzinec'; prijmi('list'); } hodina(11); const z = PEVNOST.zbrojnica; postav(z.x, z.y + 0.3, z.z); return 'v zbrojnici (zakázané)'; },
   });
+  konzolaPomoc.p = { teleport, hodina, postav, daj };                  // D: pre skoky iných častí
   return Object.assign(() => ({ ...ulozInf(), zona: st.zona, prevlek: prevlek(), vsimajStopy: STOPY.vsimaj, povolene: [...INF.povolene], zbranVRuke: zbranVRuke(), dialog: jeDialogInf() }), {
     skok: co => (SKOKY[co] ? SKOKY[co]() : 'skoky: ' + Object.keys(SKOKY).join(', ')),
     kryt: n => { if (n == null) return INF.kryt; zmenKryt(n - INF.kryt, 'konzola'); return INF.kryt; },
@@ -444,3 +445,6 @@ export function konzolaInf({ teleport, hodina, cas }) {
     KRYT, INF,
   });
 }
+
+// D: pomocníci konzoly (teleport, hodina, prevlek) pre skoky z osada_prace.js; naplnia sa pri prvom hra.infiltracia()
+export const konzolaPomoc = {};
