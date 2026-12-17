@@ -12,6 +12,7 @@ import { zran } from './preziti.js';
 import { stlacene, spotrebuj } from './vstup.js';
 import { tmaNoci } from './pocasie.js';
 import { DELA, CLNY } from './obsah/pirati.js';
+import { sabZlyhaDelo, sabCvak } from './osada_sabotaz.js';   // E: mokrý prach
 import { initPevnostDela, aktualizujDelaModely, mierDela, ustieDela, napalDelo, spatnyRazDela, hracObsluhuje, interakciaDela, varovanieLode } from './pevnost_dela.js';
 
 const V3 = THREE.Vector3;
@@ -74,6 +75,7 @@ function strielajDela(dt, cas, ciel, obsluhuje) {
     const smer0 = zamierSmer(new V3(u0.x, u0.y, u0.z), bod, DELA.rychlost);
     k.t = rnd(...DELA.pauza);
     if (!smer0) continue;
+    if (sabZlyhaDelo()) { sabCvak(u0.x, u0.y + 0.2, u0.z); continue; }   // E: mokrý prach
     const u = ustieDela(k.i, smer0) ?? u0, od = new V3(u.x, u.y, u.z), smer = zamierSmer(od, bod, DELA.rychlost) ?? smer0;
     vystrel(od, smer, DELA.rychlost, 'pevnost', { dmg: DELA.dmg });
     spatnyRazDela(k.i);
@@ -185,6 +187,19 @@ function aktualizujCln(c, dt, cas, ciel, o) {
     c.g.position.set(c.x, hl - c.potapa * c.potapa * 0.25, c.z);
     c.g.rotation.set(c.potapa * 0.12, c.smer, c.potapa * 0.35, 'YXZ');
     if (c.potapa > 5) { zrusCln(c); c.mrtvyCas = cas; }
+    return;
+  }
+  if (c.vabi) {                                                 // E: falošné svetlo - čln ide rovno na útes
+    const dx = c.vabi[0] - c.x, dz = c.vabi[1] - c.z, d = Math.hypot(dx, dz), k = Math.min(1, CLNY.rychlost * dt / (d || 1));
+    c.x += dx * k; c.z += dz * k; c.smer = Math.atan2(-dx, -dz);
+    c.g.position.set(c.x, hl - 0.1, c.z); c.g.rotation.set(Math.sin(cas * 1.4) * 0.04, c.smer, Math.sin(cas * 1.1) * 0.07, 'YXZ');
+    if (dH < 250) for (const l of c.ludia) { l.hraj('stoj'); l.aktualizuj(dt); }
+    if (d < 4) {
+      c.vabi = null; c.hp = 0; c.potapa = 0; c.terce.splice(0).forEach(odoberTerc);
+      vybuchDreva(new V3(c.x, hl + 0.8, c.z), 2.4); splech(c.x, c.z, 1.6);
+      vypustNaklad(c.x, c.z, CLNY.korist);
+      S.oznam('💥 Hliadkový čln narazil na útes a ide ku dnu!');
+    }
     return;
   }
   let chce;                                                     // kam sa plavit

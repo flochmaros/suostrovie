@@ -129,6 +129,17 @@
         "PORT": "8177"
       },
       "port": 8177
+    },
+    {
+      "name": "hra-sabotaz",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "server.py"
+      ],
+      "env": {
+        "PORT": "8183"
+      },
+      "port": 8183
     }
   ]
 }

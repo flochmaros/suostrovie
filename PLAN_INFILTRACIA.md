@@ -109,3 +109,10 @@ _(sessions sem píšu zmeny mien/udalostí/čísel)_
 - Udalosť `obeta` (`{noc, stav}`) D **neposiela** – ohlásenie v krčme je `lov {typ:'infiltracia', id:'obeta'}` a `PR.obeta` v `osada_prace.js` (`export const PR`). E na to môže naviazať.
 - Pre E/F: `PR.tunel` (hráč objavil pivnicu a tajné dvere), výhra v kockách dá `INF.heslo` a kľúč od prachárne (`dajKluc('prachar')`); krčma večer je `krcmaVecer()`.
 - Nové: `hrac.nesieSud` (nesie sud: pomalšie, bez behu, skoku, boja), `konzolaPomoc.p` v `infiltracia.js` (teleport, hodina, postav, daj) pre skoky ďalších častí, `KOCKY.heslo` = „Kraken spí“.
+**E (sabotáže a noc obety, 17. 12.):**
+- Id sabotáží: `rum`, `prach`, `delo`, `svetlo` (`INF.sabotaze`, udalosť `sabotaz` {id} + `lov` `sabotaz`). `svetlo` je jediná podoba „falošného svetla“: prestaviť lampu tak, aby hliadkový čln narazil na útes (morálna voľba „rozbiť lampu“ nie je).
+- Udalosť `obeta` {noc, stav} posiela E (`ohlasena` po `lov obeta` od D, `dnes` večer splnu, `zmeskana`, `zrusena`); `noc` = číslo noci (`cisloNoci`).
+- Noc útoku: začne zásahom pri člne alebo prvým oslobodením z klietky, ak bol hráč prijatý / niečo sabotoval. Po 25 s + 20 s za sabotáž poplach, režim `nepriatel`, posily 6/4/2/1/0. `lov noc` sa pošle ráno (po 2 min) alebo s ukradnutou loďou.
+- Námorníci majú nové stavy `obeta` (sedí v člne, neukladá sa) a `obetovany` (ukladá sa). Obeta nikdy nezníži počet námorníkov pod `MIN_POSADKA`; potom je obeťou stroskotanec.
+- Bez prevleku (útok z mora) sa noc útoku ani obeta nezapínajú, kým hráč nepočul o obete (`PR.obeta` / `INF.prijatyCas`) alebo nesabotoval.
+- **Pre F:** `SB` a `obetaStav()` v `osada_sabotaz.js`; potopený čln = `clny[SB.cln].mrtvyCas = Infinity`.

@@ -250,6 +250,7 @@ export function aktualizujNpc(dt, o) {
   if (menuNpc && (stlacene('KeyE') || stlacene('Escape') || Math.hypot(menuNpc.c.g.getWorldPosition(v3).x - h.x, v3.z - h.z) > 5)) { zavriNpcMenu(); spotrebuj('KeyE'); }
 
   for (const n of namornici) {
+    if (n.stav === 'obeta' || n.stav === 'obetovany') { if (n.c) zrus(n); continue; }   // E: v člne kapitána / v Kotle
     const naLodi = n.stav === 'posadka';
     const blizko = naLodi ? o.lod && Math.hypot(o.lod.poz.x - h.x, o.lod.poz.y - h.z) < 250 : o.blizko;
     if (!blizko) { if (n.c) zrus(n); continue; }
@@ -351,11 +352,12 @@ export function aktualizujNpc(dt, o) {
 }
 
 // ulozenie: klietka | posadka | raneny | nasleduje (vsetko ostatne); stare 'caka' / 'bezi' sa nacita ako 'nasleduje'
-export const ulozNpc = () => namornici.map(n => (n.stav === 'klietka' || n.stav === 'posadka' || n.stav === 'raneny' ? n.stav : 'nasleduje'));
+export const ulozNpc = () => namornici.map(n => (n.stav === 'klietka' || n.stav === 'posadka' || n.stav === 'raneny' || n.stav === 'obetovany' ? n.stav : n.stav === 'obeta' ? 'klietka' : 'nasleduje'));   // E: obeta
 export function nacitajNpc(u) {
   (u || []).forEach((stav, i) => {
     const n = namornici[i];
     if (!n || stav === 'klietka') return;
+    if (stav === 'obetovany') { n.stav = stav; return; }   // E:
     PEVNOST.klietky[i].otvor();
     n.stav = stav === 'posadka' || stav === 'raneny' ? stav : 'nasleduje';
     n.zbran = n.zbran ?? NAMORNIK.zbrane[i % NAMORNIK.zbrane.length];
