@@ -109,6 +109,17 @@
       "port": 8171
     },
     {
+      "name": "hra-prace",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "server.py"
+      ],
+      "env": {
+        "PORT": "8181"
+      },
+      "port": 8181
+    },
+    {
       "name": "hra-inf",
       "runtimeExecutable": "python",
       "runtimeArgs": [

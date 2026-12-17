@@ -103,3 +103,9 @@ _(sessions sem píšu zmeny mien/udalostí/čísel)_
 - Obetu pri prijatí C len posunie (`nastavSplnO(2, cas)`), udalosť `obeta` neposiela (to je E).
 - Uloženie: `ulozInf()` je v `ulozPirati().inf` (main.js sa nemení).
 - Cudzinec v plnom prevleku: piráti ho neútočia (oslovia ho a pošlú k bráne), kým nemá zbraň v ruke, nie je za bránou citadely / v zakázanom mieste, nenesie telo a nie je poplach; v noci zblízka ho plnia pomalšie. Odhalenie je zatiaľ trvalé (`reset()` v konzole) – G môže pridať návrat.
+**D (život v osade, 17. 12.):**
+- Prácu dáva **Kvartirmajster Hák** (pirát id 70, pri bráne citadely), v kockách je súper **Starý Kosť** (id 71, v krčme). Piráti id 70–71 sú obsadené.
+- Udalosť `praca` posiela D s `{id: 'sudy'|'hliadka'|'kocky'|'jedlo', hotovo: true}` (kocky s `kryt: KRYT.kocky`); každá práca raz. `lov` id `praca` a `obeta`.
+- Udalosť `obeta` (`{noc, stav}`) D **neposiela** – ohlásenie v krčme je `lov {typ:'infiltracia', id:'obeta'}` a `PR.obeta` v `osada_prace.js` (`export const PR`). E na to môže naviazať.
+- Pre E/F: `PR.tunel` (hráč objavil pivnicu a tajné dvere), výhra v kockách dá `INF.heslo` a kľúč od prachárne (`dajKluc('prachar')`); krčma večer je `krcmaVecer()`.
+- Nové: `hrac.nesieSud` (nesie sud: pomalšie, bez behu, skoku, boja), `konzolaPomoc.p` v `infiltracia.js` (teleport, hodina, postav, daj) pre skoky ďalších častí, `KOCKY.heslo` = „Kraken spí“.

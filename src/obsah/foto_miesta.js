@@ -15,6 +15,8 @@ export const SADY = {
     { meno: 'brana_otvorena', ostrov: Z, kam: [193, TY + 2.6, 3], na: [215, TY + 2, 0], brana: 'otvorena' },
     { meno: 'nadvorie', ostrov: Z, kam: [213, TY + 5, 17], na: [246, TY + 1, -8] },
     { meno: 'krcma_dnu', budova: 'krcma', kam: [5.9, 2.2, 3.9], na: [-2, 0.9, -1.5], fov: 80 },
+    { meno: 'krcma_vecer', budova: 'krcma', kam: [5.9, 2.2, 3.9], na: [-2, 0.9, -1.5], fov: 80, hodina: 20 },     // piráti sa zídu, len keď hra večer chvíľu bežala
+    { meno: 'kvartirmajster', ostrov: Z, kam: [213, TY + 2.2, 2.5], na: [218, TY + 1, 7] },
     { meno: 'dom_1_dnu', budova: 'dom_1', kam: [3.3, 1.9, 2.2], na: [-2, 0.8, -1.2], fov: 82 },
     { meno: 'kasaren_dnu', budova: 'kasaren', kam: [3.3, 2.3, 3], na: [-5, 0.7, -1.5], fov: 82 },
     { meno: 'sidlo_dnu', budova: 'sidlo', kam: [5.9, 2.3, 3.9], na: [-2, 0.9, -1.5], fov: 80 },

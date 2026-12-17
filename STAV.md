@@ -9,9 +9,9 @@ Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ*
 | Robotník | Čo robí | Vetva |
 |---|---|---|
 | 🔨 More · Únik z prúdu a kotva | z prúdu sa nedalo vyplávať (Čierny zub → Kotol) + nová kotva na lodi (klávesu kotvy pridať aj do `src/obsah/klavesy.js`) | `prud-unik-kotva` |
-| 🔨 Piráti · Život v osade (Infiltrácia D) | 4 práce nováčika (sudy, hliadka, kocky, jedlo väzňom), krčma večer, ohlásenie obety | `inf-d-zivot` |
 
 ## 👉 Čaká na teba
+- **Vyskúšaj v hre:** Infiltrácia D – po prijatí stlač E pri Kvartirmajstrovi Hákovi (za bránou citadely, žltá značka) a vyber prácu; večer od 19:00 sa zastav v krčme (spev, kapitán ohlási obetu). Skratky v konzole: `hra.infiltracia().skok('praca1')` … `'praca4'`, `'krcma'`. Zlúčené 17. 12.
 - **Vyskúšaj v hre:** stlač **F1** (ťahák kláves pre to, čo práve robíš: pešo, v lodi, so zbraňou) a pozri Esc → Nastavenia → Ovládanie. Nová oprava: s otvoreným skladom lode už E nevysadí z lode. Zlúčené 17. 12.
 - **Otázka – klávesy, ktoré sa bijú (mám ich opraviť?):** (1) s pištoľou alebo mušketou pri lodi / na palube **R** otvorí sklad lode namiesto nabitia – návrh: nenabitá zbraň v ruke = R nabíja; (2) jedno **E** môže spraviť dve veci naraz, keď leží vec vedľa dverí, fľaše so správou a pod. – návrh: len jednu, najbližšiu; (3) v dielni **Q** s lukom v ruke prepne šíp aj formu (drobnosť).
 - **Vyskúšaj v hre:** Infiltrácia C – na Slanom Brode si od Matúša vezmi prevlek a list, obleč všetky 3 kusy, dopláva do Čierneho zuba a pri bráne citadely stlač E pri stráži → ukáž list. Sleduj Kryt hore (nebehaj, schovaj zbraň, nechoď do kapitánovej veže), v noci si ľahni na palandu v kasárňach. Skratka: konzola `hra.infiltracia().skok('brana')`. Zlúčené 16. 12.
@@ -24,7 +24,7 @@ Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ*
 ## 📋 Ďalej v pláne (Veliteľ spúšťa po jednom, max 3 naraz)
 0. **Dohrávací týždeň** (nástroj `hra.foto` je hotový): jeden robotník prejde hru od štartu po maják 4 ako hráč a opraví, čo nájde. Žiadne nové funkcie.
    Už vidno na záberoch: zvislý šev v búrkovej stene na západe (`pocasie.js`, `atan` v oblakoch) · pruhy peny na prúde sú veľmi široké s ostrými hranami · vnútra domov v Čiernom zube sú bledé a ploché · osada má najmenej FPS (34 v paneli).
-1. **Infiltrácia vlna 3** (po C): D · Život v osade (4 práce, krčma) + E · Sabotáže a noc obety, bežia naraz. Plán: `PLAN_INFILTRACIA.md`. D beží; E (sabotáže, noc obety) sa spustí, keď sa uvoľní miesto. Príbeh: kraken potopil veľké lode pirátov, ostal im jediný koráb (`SUOSTROVIE.md`).
+1. **Infiltrácia vlna 3** (po C): D · Život v osade (4 práce, krčma) + E · Sabotáže a noc obety, bežia naraz. Plán: `PLAN_INFILTRACIA.md`. D je hotová; na rade je E (sabotáže, noc obety). Príbeh: kraken potopil veľké lode pirátov, ostal im jediný koráb (`SUOSTROVIE.md`).
 2. **Infiltrácia vlna 4:** F · Útek a hľadanosť (hviezdy, pirátske lode, kapitán sleduje do kotla)
 3. **Infiltrácia vlna 5:** G · Prehratie celého oblúka (Opus)
 4. Neskôr: H · Priateľský prístav (osada po víťazstve)
@@ -36,6 +36,7 @@ Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ*
 - `claude/zbrojnica-sklad-aac28c` (1. 12.): starší pokus o Zbrojnicu (zrejme nahradený tým, čo je v main)
 
 ## ✅ Hotové posledné dni
+- 17. 12.: Infiltrácia D – 4 práce pre nováčika, krčma večer a ohlásenie obety
 - 17. 12.: Prehľad kláves – úplný zoznam v Esc → Ovládanie, ťahák F1, E pri otvorenom okne už nič nerobí vo svete
 - 16. 12.: `hra.foto()` – sessions si hru fotia na disk a pozerajú (sady osada, more, štart); vizuálna práca bez záberov pred/po nie je hotová
 - 16. 12.: Infiltrácia C – prevlek a Kryt (brána citadely s listom/heslom, režim nováčik, Kryt v HUD, vyháňanie zo zakázaných miest, noc v kasárňach)
