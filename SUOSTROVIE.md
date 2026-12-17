@@ -12,6 +12,7 @@ kde stojí prvý maják a kde stroskotala jeho loď. Každý ostrov teda **exist
 **Cesta von:** zo súostrovia do sveta vedie jediná cesta – cez **Hmlu** (pásmo 5). Okolo celého pásma 4 je neprejazdná
 bariéra útesov a skál; jediný priechod je **Prieliv do Hmly** v Krakenovom kotle a ten zatarasil kraken. Piráti preto
 uviazli na Búrkových útesoch: hlbšie do súostrovia nemajú po čo ísť (niet lodí na lúpenie, slepá ulička), chcú von.
+**Prečo neodídu (rozhodnuté 17. 12. 2026):** keď sa piráti pokúsili prebiť Kotlom, **kraken potopil ich veľké lode** (vraky v Kotle a pri útesoch sú ich). Ostal im **jediný menší koráb**, ktorý kotví v Čiernom zube – ich posledná nádej. Kŕmia krakena zajatcami, aby ich v Kotle nechal prejsť, keď koráb opravia a naložia. Keď im hráč koráb **ukradne**, prídu o všetko: preto ho zúfalo naháňajú hliadkovými člnmi až ku Kotlu (vlna F), a preto sa zmení postoj osady, keď hráč krakena zabije (cesta von je voľná pre všetkých → Priateľský prístav H).
 
 ## Mapa (stred štartu = 260, 260; sever = −z)
 ```

@@ -39,6 +39,7 @@ import { hodinaHry as hodinaZCasuHry, hodinaZCasu } from './obsah/den_noc.js';
 import { initNastavenia } from './nastavenia.js';
 import { initPauza, jePauza, otacajKameru, vratKameru, pocitaj, ulozStaty, nacitajStaty } from './pauza.js';
 import { initBledi, aktualizujBledych, stavBledych, stavRezie, hluk, bledi as zoznamBledych, nastavenia as bledyNast, bledySem, vykukniSem } from './bledi.js';
+import { initTahak, tahakOtvoreny, zatvorTahak } from './klavesy_tahak.js';
 import { dev, initDev, aktualizujDev, teleport as teleportDev } from './dev.js';
 import { M as vykonM, zacniBody, bod, konzolaVykonu } from './vykon.js';
 import { foto, vytvorFoto } from './foto.js';
@@ -66,7 +67,7 @@ import { initPoklad, aktualizujPoklad, ulozPoklad, nacitajPoklad } from './jasky
 import { initPevnost, aktualizujPevnost, atmosferaPevnosti, ulozPevnost, nacitajPevnost, PEVNOST } from './pevnost.js';
 import { hracObsluhuje } from './pevnost_dela.js';
 import { konzolaInf, jeDialogInf } from './infiltracia.js';   // infiltrácia (C): Kryt, brána
-import { initPirati, aktualizujPirati, ulozPirati, nacitajPirati, konzolaPiratov, jeNpcMenu } from './pirati.js';
+import { initPirati, aktualizujPirati, ulozPirati, nacitajPirati, konzolaPiratov, jeNpcMenu, jeDialogPrace, konzolaPrace } from './pirati.js';
 import { initTermal, aktualizujTermal, vPrameni, ponukaKalenia } from './termal.js';
 import { aktualizujFunkcne, najdiFunkcnu, obsluha, nastavDym } from './funkcne.js';
 import { ZDROJE } from './obsah/zdroje.js';
@@ -393,7 +394,7 @@ function otvorOkno(rezim, pole, nazov) { prepniBatoh(true, rezim, pole, nazov); 
 
 const platno = g.renderer.domElement;
 const zamkni = () => platno.requestPointerLock()?.catch?.(() => {});
-initVstup(platno, zamknuta => { $('start').style.display = zamknuta || jeOtvoreny() || jeDennik() || jeHrniec() || dialogOtvoreny() || jeNpcMenu() || jeDialogPrezivsi() || jeDialogInf() || dev.zapnuty || stavPreziti.mrtvy ? 'none' : 'flex'; });
+initVstup(platno, zamknuta => { if (!zamknuta) zatvorTahak(); $('start').style.display = zamknuta || jeOtvoreny() || jeDennik() || jeHrniec() || dialogOtvoreny() || jeNpcMenu() || jeDialogPrezivsi() || jeDialogInf() || jeDialogPrace() || dev.zapnuty || stavPreziti.mrtvy ? 'none' : 'flex'; });
 udalostiPreziti.priVarovani = t => oznam(t);
 udalostiPreziti.priSmrti = () => document.exitPointerLock();
 udalostiPreziti.priZobudeni = () => {
@@ -412,6 +413,17 @@ $('start').addEventListener('click', initZvuk);      // zvuk smie zacat az po kl
 initPauza({ platno, uloz, info: () => ({ den: hodinaZCasu(cas).den, ostrovy: objavene.size, spolu: majaky.length,
   strazcovia: majaky.filter(x => x.porazeny || x.lit).length, majaky: majaky.filter(x => x.lit).length, ulohy: stavUloh().hotove.length }) });
 initBoj({ scena, kamera, kam, hrac });
+initTahak(() => {                                        // F1: ktore skupiny klaves (obsah/klavesy.js) prave platia
+  if ($('mapa-okno')?.style.display === 'block') return ['mapa'];
+  if (jeOtvoreny()) return ['batoh'];
+  if (kujeSa()) return ['kovanie'];
+  if (hracObsluhuje() >= 0) return ['delo'];
+  const g = [!vKanoe ? (naPalube ? 'paluba' : 'pesi') : kanoe.dela ? 'pirlod' : 'lod'];
+  if (stavim()) g.unshift('stavba');
+  else if (!(vKanoe && kanoe.dela) && (mieriSa() || napovedaStrelby())) g.unshift('strelba');
+  if (!vKanoe && !naPalube && Math.hypot(hrac.poz.x - PEVNOST.stred.x, hrac.poz.z - PEVNOST.stred.z) < 330) g.push('osada');
+  return g;
+});
 initVystroj(hrac, t => oznam(t), kam, triesky);
 let napovedaZbrane = false;
 initInventar(() => { hrac.drz(vybranyPredmet()); if (!napovedaZbrane && hrac.zbran !== 'pest') { napovedaZbrane = true; oznam('⚔ Ľavé tlačidlo = sek, klikaj rýchlo = kombo, podrž = silný úder'); } });
@@ -590,6 +602,7 @@ function aktualizuj(dt) {
     const h = prepniKotvu(kanoe, prudKrakenBoj ? '⚓ Kraken trhá lano – kotva tu nedrží' : null, zvuky);
     if (h) oznam(h);
   }
+  if (jeOtvoreny()) spotrebuj('KeyE');   // otvorene okno (sklad, lodenica, stavba): E vo svete nic nerobi (inak by hrac napr. vystupil z lode)
   for (let i = 0; i < 8; i++) if (stlacene('Digit' + (i + 1))) { vyber(i); skusZapalit(!vKanoe && !naPalube && hrac.plava); }
   if (stlacene('KeyZ') && !jeOtvoreny() && !stavPreziti.mrtvy && !stavim() && !kujeSa() && vybranyPredmet()) vyhodZBatohu(sloty, vybranyIndex(), klavesy.has('ShiftLeft') || klavesy.has('ControlLeft') ? Infinity : 1);   // Z = vyhodit 1 kus z ruky, Shift/Ctrl+Z = cely stoh
   if (stlacene('KeyF') && !stavPreziti.mrtvy) {           // zjest / vypit vybrany predmet
@@ -631,7 +644,7 @@ function aktualizuj(dt) {
   // pirati idu pred pohybom hraca, aby si E pri klietke / dele / namornikovi zobrali prvi
   bod('vstup+ui');
   const pir = aktualizujPirati(dt, { kanoe, vKanoe, naPalube, hodina: hodinaHry(), zivy, cas, otvorene: jeOtvoreny() || jeDennik() || jeHrniec(), yaw: kam.yaw, pitch: kam.pitch });
-  vstupStrely(dt, zivy && !hrac.nesieTelo && (!vKanoe || !kanoe.dela) && !stavim() && !kujeSa() && hracObsluhuje() < 0 && !jeOtvoreny() && !jeDennik() && !jeHrniec(), vKanoe);   // pred pohybom hraca (z kanoe sa strieľa tiež, nie však z pirátskej lode s delami)
+  vstupStrely(dt, zivy && !hrac.nesieTelo && !hrac.nesieSud && (!vKanoe || !kanoe.dela) && !stavim() && !kujeSa() && hracObsluhuje() < 0 && !jeOtvoreny() && !jeDennik() && !jeHrniec(), vKanoe);   // pred pohybom hraca (z kanoe sa strieľa tiež, nie však z pirátskej lode s delami)
   kanoe.mieri = vKanoe && mieriSa();                         // pocas mierenia padlo stoji
   hrac.vLodi = vKanoe; hrac.smerLode = kanoe.smer;           // trup postavy sa pri strelbe otaca voci lodi
   if (vKanoe) {
@@ -815,7 +828,7 @@ const stredPauzy = new THREE.Vector3();
 function snimok() {
   requestAnimationFrame(snimok);
   const dt = Math.min(hodiny.getDelta(), 0.05);
-  if (foto.bezi) return koniecSnimku();               // hra.foto: hra stoji, kresli si sam
+  if (foto.bezi || tahakOtvoreny()) return koniecSnimku();   // hra.foto kresli sam; tahak klaves (F1): hra stoji, ostava posledny obraz
   if (jePauza()) {                                    // pauza: hra stoji, len sa pomaly otaca kamera
     const s = vKanoe ? kanoe.model.position : hrac.poz;
     stredPauzy.set(s.x, s.y + 1.3, s.z);
@@ -848,7 +861,7 @@ function devPirati(co) {
   oznam('Piráti: ' + co);
 }
 window.hra = {
-  pirati: () => konzolaPiratov(), osadaVeci: stavOsadaVeci,
+  pirati: () => konzolaPiratov(), osadaVeci: stavOsadaVeci, prace: () => konzolaPrace(),
   infiltracia: () => konzolaInf({ teleport: (x, z) => teleportDev(x, z), hodina: h => { cas += sekundDoHodiny(cas, h); }, cas: () => cas }),
   pribeh: () => konzolaPribehu({ teleport: (x, z) => teleportDev(x, z), nociDoSplnu, nastavSplnO, cas: () => cas }),
   prudy: () => konzolaPrudov((x, z) => teleportDev(x, z), () => ({ aktivna: kanoe, naLodi: vKanoe || naPalube })),

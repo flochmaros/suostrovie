@@ -52,9 +52,6 @@ body.v-pauze #hud { visibility: hidden; }
 #nastavenia input[type=range] { width: 180px; flex: none; accent-color: #14808c; }
 #nastavenia select { flex: none; font: inherit; font-size: 14px; padding: 3px 8px; border-radius: 8px; border: 1px solid rgba(13,59,79,.3); background: #f4fbfb; color: #0d3b4f; }
 #nastavenia input[type=checkbox] { width: 19px; height: 19px; flex: none; accent-color: #14808c; }
-#ovladanie { margin-top: 10px; font-size: 13px; }
-.ov-mriezka { display: grid; grid-template-columns: 58px 1fr; gap: 6px 10px; align-items: baseline; line-height: 1.75; }
-.ov-skup { font: 700 14px var(--font-nadpis); color: var(--piesok); }
 #start kbd { margin: 0 2px 0 0; font-size: 11.5px; background: #f2fdff; color: var(--atrament); box-shadow: 0 2px 0 rgba(2,24,40,.35); }
 
 /* ---------- prava strana: dennik vypravy + rada ---------- */
