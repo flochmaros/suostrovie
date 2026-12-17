@@ -345,7 +345,7 @@ function praceSudy(o) {
       if (blizko(dole, SUDY.dosah, 1.5)) {
         if (stlacene('KeyE')) {
           spotrebuj('KeyE'); nesie(false); PR.sud = 3; PR.tunel = true;
-          titulok('Za sudmi v stene sú zamknuté dvere. Za nimi vedie tajný tunel k pašeráckej zátoke!', 8);
+          titulok('Za sudmi začína tajný tunel k pašeráckej zátoke! Von z pivnice: E uprostred miestnosti.', 9);
           dokonci('sudy'); return null;
         }
         return '<kbd>E</kbd> položiť sud v pivnici';
