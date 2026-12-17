@@ -1,6 +1,6 @@
 # 🧭 STAV projektu Súostrovie
 *Nástenka. Vedie ju Veliteľ, robotníci ju upravujú na konci svojej práce. Pravidlá: `CLAUDE.md` → „Organizácia sessions“.*
-*Naposledy upravené: 16. 12. 2026*
+*Naposledy upravené: 17. 12. 2026*
 
 ## 🧭 Kam písať
 Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ**. Do robotníkov (🔨) píš, len keď sa ťa niečo pýtajú.
@@ -8,11 +8,12 @@ Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ*
 ## ⚙️ Beží teraz (max 3)
 | Robotník | Čo robí | Vetva |
 |---|---|---|
-| 🔨 More · Únik z prúdu a kotva | z prúdu sa nedalo vyplávať (Čierny zub → Kotol) + nová kotva na lodi | `prud-unik-kotva` |
+| 🔨 More · Únik z prúdu a kotva | z prúdu sa nedalo vyplávať (Čierny zub → Kotol) + nová kotva na lodi (klávesu kotvy pridať aj do `src/obsah/klavesy.js`) | `prud-unik-kotva` |
 | 🔨 Piráti · Život v osade (Infiltrácia D) | 4 práce nováčika (sudy, hliadka, kocky, jedlo väzňom), krčma večer, ohlásenie obety | `inf-d-zivot` |
-| 🔨 UI · Prehľad klávesov | audit všetkých kláves, úplný zoznam v Esc → Ovládanie + ťahák F1, kolízie ako otázka | `ui-klavesy` |
 
 ## 👉 Čaká na teba
+- **Vyskúšaj v hre:** stlač **F1** (ťahák kláves pre to, čo práve robíš: pešo, v lodi, so zbraňou) a pozri Esc → Nastavenia → Ovládanie. Nová oprava: s otvoreným skladom lode už E nevysadí z lode. Zlúčené 17. 12.
+- **Otázka – klávesy, ktoré sa bijú (mám ich opraviť?):** (1) s pištoľou alebo mušketou pri lodi / na palube **R** otvorí sklad lode namiesto nabitia – návrh: nenabitá zbraň v ruke = R nabíja; (2) jedno **E** môže spraviť dve veci naraz, keď leží vec vedľa dverí, fľaše so správou a pod. – návrh: len jednu, najbližšiu; (3) v dielni **Q** s lukom v ruke prepne šíp aj formu (drobnosť).
 - **Vyskúšaj v hre:** Infiltrácia C – na Slanom Brode si od Matúša vezmi prevlek a list, obleč všetky 3 kusy, dopláva do Čierneho zuba a pri bráne citadely stlač E pri stráži → ukáž list. Sleduj Kryt hore (nebehaj, schovaj zbraň, nechoď do kapitánovej veže), v noci si ľahni na palandu v kasárňach. Skratka: konzola `hra.infiltracia().skok('brana')`. Zlúčené 16. 12.
 - **Vyskúšaj v hre:** Čierny zub – domy (krčma, sklad): sudy, vedrá, fľaše a hrnce majú byť celé aj pri otáčaní kamery, tráva nepresvitá cez podlahu; otvorenou bránou pevnosti vidno na nádvorie a dá sa prejsť. Zlúčené 16. 12.
 - **🔍 Kríženie a problémy**: session má neprečítanú odpoveď, pozri ju.
@@ -35,6 +36,7 @@ Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ*
 - `claude/zbrojnica-sklad-aac28c` (1. 12.): starší pokus o Zbrojnicu (zrejme nahradený tým, čo je v main)
 
 ## ✅ Hotové posledné dni
+- 17. 12.: Prehľad kláves – úplný zoznam v Esc → Ovládanie, ťahák F1, E pri otvorenom okne už nič nerobí vo svete
 - 16. 12.: `hra.foto()` – sessions si hru fotia na disk a pozerajú (sady osada, more, štart); vizuálna práca bez záberov pred/po nie je hotová
 - 16. 12.: Infiltrácia C – prevlek a Kryt (brána citadely s listom/heslom, režim nováčik, Kryt v HUD, vyháňanie zo zakázaných miest, noc v kasárňach)
 - 16. 12.: Čierny zub F – nábytok už nemizne (obojstranný materiál rekvizít), brána pevnosti bez steny za ňou
