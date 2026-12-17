@@ -57,6 +57,7 @@ export const KLAVESY = [
     [['Medzerník'], 'skok'],
     [['Ľavé'], 'úder'],
     [['E'], 'pri kormidle si sadnúť, inde zísť z lode'],
+    [['drž E'], 'ukradnutá pirátska loď, pri hlavnom stožiari: vymeniť vlajku'],
     [['K'], 'spustiť / zdvihnúť kotvu'],
     [['R'], 'sklad lode'],
     [['G'], 'opraviť trup'],

@@ -191,6 +191,7 @@ export function postavPirata(S) {
   const kos = new THREE.Mesh(kosG, platnoMat); o.push(kos);
   const vlajka = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 1.2).translate(1.0, 0, 0), new THREE.MeshStandardMaterial({ map: texturaVlajky(), roughness: 0.9, side: THREE.DoubleSide }));
   vlajka.position.set(0, PALUBA + 14.0, 2.9);
+  vlajka.name = 'vlajka';                                              // hladanost.js ju vie vymeniť
   o.push(vlajka, valec(0.04, 0.05, 1.6, mat.tmave, 0, PALUBA + 14.0, 2.9, 6));
 
   // ---- dela ----

@@ -11,6 +11,10 @@ import { vytvorCloveka } from './ludia.js';
 import { zran } from './preziti.js';
 import { stlacene, spotrebuj } from './vstup.js';
 import { tmaNoci } from './pocasie.js';
+import { prudNa, JAZDA } from './prudy.js';
+import { vytvorCastice } from './castice.js';
+import { zvuky } from './zvuk.js';
+import { HLADANOST, MUSKETA, VLAJKA } from './obsah/hladanost.js';   // F: naháňačka
 import { DELA, CLNY } from './obsah/pirati.js';
 import { sabZlyhaDelo, sabCvak } from './osada_sabotaz.js';   // E: mokrý prach
 import { initPevnostDela, aktualizujDelaModely, mierDela, ustieDela, napalDelo, spatnyRazDela, hracObsluhuje, interakciaDela, varovanieLode } from './pevnost_dela.js';
@@ -115,7 +119,7 @@ function terceHraca(lod) {
 
 // ---------- hliadkové člny ----------
 export const clny = [];
-function modelClna() {
+export function modelClna() {
   const g = new THREE.Group(), drevo = new THREE.MeshStandardMaterial({ color: 0x4a3020, roughness: 0.8, side: THREE.DoubleSide });
   const tmave = new THREE.MeshStandardMaterial({ color: 0x241812, roughness: 0.8 });
   const telo = new THREE.Mesh(trup(8, 1.25, 0.8, 0.55), drevo); telo.position.y = 0.55; g.add(telo);
@@ -165,7 +169,7 @@ function postavCln(c) {
     }));
   }
 }
-function zrusCln(c) {
+export function zrusCln(c) {
   if (!c.g) return;
   c.terce.splice(0).forEach(odoberTerc);
   c.ludia.splice(0).forEach(l => l.zrus());
@@ -173,13 +177,27 @@ function zrusCln(c) {
   S.scena.remove(c.g); c.g = null;
 }
 
-const volnaVoda = (x, z) => vyskaTerenu(x, z) < -2;
-// ciel = hracova lod { x, z, vx, vz, y } alebo null
+export const volnaVoda = (x, z) => vyskaTerenu(x, z) < -2;
+// F: muškety posádky – z člna `c` (x, z, smer, mt) po hráčovej lodi: záblesk, dym, občas zásah hráča alebo trupu
+let dymM = null;
+export function musketyZClna(c, lod, dt) {
+  const dx = lod.poz.x - c.x, dz = lod.poz.y - c.z, d = Math.hypot(dx, dz);
+  if (d > MUSKETA.dosah || (c.mt = (c.mt ?? rnd(1, 3)) - dt) > 0) return;
+  c.mt = rnd(...MUSKETA.pauza) / 2;                                 // dvaja strelci sa striedajú
+  const y = vyskaVody(c.x, c.z, c.cas || 0) + 1.5, ux = dx / (d || 1), uz = dz / (d || 1);
+  for (let i = 0; i < 10; i++) dymM.vypust(c.x + ux, y, c.z + uz, ux * rnd(1, 4) + rnd(-0.5, 0.5), rnd(0.2, 1), uz * rnd(1, 4) + rnd(-0.5, 0.5), i < 3 ? 0xffb040 : 0xcfcfcf, i < 3 ? 0.12 : rnd(0.6, 1.3), -0.3);
+  if (d < 130) zvuky.vystrelMusketa();
+  if (Math.random() > MUSKETA.sanca * (1 - 0.6 * d / MUSKETA.dosah) * (1 - 0.5 * tmaNoci())) return;
+  if (Math.random() < 0.45) zran(MUSKETA.dmg, 'nepriatel');
+  else lod.poskod?.(MUSKETA.trup, 'Guľka z muškety prerazila dosku!');
+}
+// ciel = hracova lod { x, z, vx, vz, y } alebo null; o.hl = hľadanosť (hladanost.js)
 function aktualizujCln(c, dt, cas, ciel, o) {
   c.cas = cas;
   const h = S.hrac.poz, dH = Math.hypot(c.x - h.x, c.z - h.z);
+  const hl2 = o.hl;                                              // F: hľadanosť
   if (c.mrtvyCas !== null) { if (cas - c.mrtvyCas > CLNY.respawn && dH > 500) { Object.assign(c, vytvorCln(c.i)); } return; }
-  if (dH > CLNY['voľne']) { zrusCln(c); c.hon = false; return; }
+  if (dH > (c.lov ? HLADANOST.stratia : CLNY['voľne'])) { zrusCln(c); c.hon = c.lov = false; return; }
   if (!c.g) { if (dH > 450) return; postavCln(c); }
   const hl = vyskaVody(c.x, c.z, cas);
   if (c.potapa >= 0) {
@@ -204,11 +222,16 @@ function aktualizujCln(c, dt, cas, ciel, o) {
   }
   let chce;                                                     // kam sa plavit
   const [sx, sz] = CLNY.trasy[c.i];
-  if (ciel) {
-    const d = Math.hypot(ciel.x - c.x, ciel.z - c.z), dosah = o.alarm || o.ukradnuta ? 320 : CLNY.zbadaj * (1 - 0.55 * tmaNoci());
+  if (ciel && !hl2?.mier) {
+    const d = Math.hypot(ciel.x - c.x, ciel.z - c.z);
+    let dosah = o.alarm || o.ukradnuta ? 320 : CLNY.zbadaj * (1 - 0.55 * tmaNoci()) * (hl2?.u ? HLADANOST.dosah1 : 1);
+    if (hl2?.maskovana) {                                        // F: cudzia vlajka – spoznajú ťa až zblízka
+      dosah = VLAJKA.spoznaju * (1 - 0.4 * tmaNoci());
+      if (d < dosah) hl2.spoznaj(); else { c.hon = false; c.lov = false; }
+    }
     if (!c.hon && d < dosah) { c.hon = true; if (!o.alarm) S.oznam('⚓ Pirátsky hliadkový čln ťa zbadal!'); o.zbadany(c); }
-    if (d > 450) c.hon = false;
-  } else c.hon = false;
+    if (d > (c.lov ? HLADANOST.stratia : 450)) c.hon = false;
+  } else c.hon = c.lov = false;
   if (c.hon && ciel) {
     const dx = ciel.x - c.x, dz = ciel.z - c.z, d = Math.hypot(dx, dz) || 1, k = Math.atan2(-dx, -dz);
     chce = d > CLNY.drz + 12 ? k : k + (c.i % 2 ? 1 : -1) * (d < CLNY.drz - 10 ? 2.1 : Math.PI / 2);   // priblizi sa, potom krúži bokom
@@ -219,6 +242,7 @@ function aktualizujCln(c, dt, cas, ciel, o) {
       if (smer) vystrel(od, smer, 38, 'piratclun', { dmg: CLNY.dmg });
       c.t = rnd(...CLNY.pauza);
     }
+    musketyZClna(c, o.lod, dt);
   } else {
     c.uhol += dt * CLNY.rychlost * 0.5 / CLNY.polomer;
     const tx = sx + Math.cos(c.uhol) * CLNY.polomer, tz = sz + Math.sin(c.uhol) * CLNY.polomer;
@@ -231,9 +255,15 @@ function aktualizujCln(c, dt, cas, ciel, o) {
   }
   const dr = Math.atan2(Math.sin(chce - c.smer), Math.cos(chce - c.smer));
   c.smer += Math.max(-CLNY.otacanie * dt, Math.min(CLNY.otacanie * dt, dr));
-  c.v = THREE.MathUtils.damp(c.v, CLNY.rychlost * (c.hon ? 1 : 0.5), 0.8, dt);
-  const nx = c.x - Math.sin(c.smer) * c.v * dt, nz = c.z - Math.cos(c.smer) * c.v * dt;
+  const pridaj_ = c.lov && ciel && Math.hypot(ciel.x - c.x, ciel.z - c.z) > HLADANOST.dobiehaOd ? HLADANOST.zrychlenie : 1;
+  c.v = THREE.MathUtils.damp(c.v, CLNY.rychlost * (c.hon ? 1 : 0.5) * pridaj_, 0.8, dt);
+  let nx = c.x - Math.sin(c.smer) * c.v * dt, nz = c.z - Math.cos(c.smer) * c.v * dt;
   if (volnaVoda(nx, nz)) { c.x = nx; c.z = nz; } else c.v = 0;
+  if (c.hon) {                                                   // F: pri naháňačke ich prúd nesie rovnako ako teba
+    const p = prudNa(c.x, c.z);
+    nx = c.x + p.vx * JAZDA * dt; nz = c.z + p.vz * JAZDA * dt;
+    if (volnaVoda(nx, nz)) { c.x = nx; c.z = nz; }
+  }
   c.g.position.set(c.x, vyskaVody(c.x, c.z, cas) - 0.1, c.z);
   c.g.rotation.set(Math.sin(cas * 1.4 + c.i) * 0.04, c.smer, Math.sin(cas * 1.1 + c.i * 2) * 0.07 + dr * 0.08, 'YXZ');
   if (dH < 120) for (const l of c.ludia) { l.hraj(c.hon ? 'strehu' : 'stoj'); l.aktualizuj(dt); }
@@ -248,6 +278,7 @@ export function rozbehniClny() {
 export function initMore(sluzby) {
   S = sluzby;
   initPevnostDela(S.scena, S);
+  dymM = vytvorCastice(S.scena, { pocet: 160, velkost: 0.5 });
   dela.forEach(pridajTercDela);
 }
 
@@ -257,6 +288,7 @@ export function aktualizujMorePiratov(dt, o) {
   const h = S.hrac.poz, lod = o.zivy ? o.lod : null;
   const cielLod = lod ? { x: lod.poz.x, y: lod.y, z: lod.poz.y, vx: lod.rych.x, vz: lod.rych.y, pesi: false } : null;
   for (const c of clny) aktualizujCln(c, dt, o.cas, cielLod, o);
+  dymM.aktualizuj(dt);
   ohrozenie = !!lod && (o.alarm || clny.some(c => c.hon));
   terceHraca(lod);
   const ciel = !o.alarm || !o.zivy ? null : cielLod ?? (o.vonku ? { x: h.x, y: h.y + 0.4, z: h.z, vx: 0, vz: 0, pesi: true } : null);

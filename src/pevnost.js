@@ -214,7 +214,7 @@ export const PEVNOST = {
     lana: AI.lana.map(([u, v, y]) => bod(pevnost, u, v, y)),          // 2 laná: odviazať (E) pri móle
     kotva: bod(pevnost, ...AI.kotva),                                   // kotva na prove lode: zdvihnúť (E)
     vyplavanie: [...AI.vyplavanie.map(([u, v]) => { const [x, , w] = doSveta(pevnost, u, v, 0); return { x, z: w }; }),
-      ...OSTROV.cierny_zub.def.pevnost.vjazd.slice(1).map(([x, w]) => ({ x: OSTROV.cierny_zub.x + x, z: OSTROV.cierny_zub.z + w }))],
+      ...OSTROV.cierny_zub.def.pevnost.vjazd.slice(0, -1).reverse().map(([x, w]) => ({ x: OSTROV.cierny_zub.x + x, z: OSTROV.cierny_zub.z + w }))],
     model: null,
     get prec() { return stav.lodPrec; },
     // S4c: ked hrac lod ukradne, staticky model zmizne (namiesto neho sa vytvori jazdiaca lod 'piratska')
