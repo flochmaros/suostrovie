@@ -11,6 +11,7 @@ Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ*
 | — | | |
 
 ## 👉 Čaká na teba
+- **Vyskúšaj v hre:** Infiltrácia E – sabotáže (drž **E**: prášok do rumu v krčme, vedro zo studne do sudov s prachom, zakliniť delo, lampa na brehu pri ústí kanála) a noc obety na spln (čln so zajatcom: drž E pri ňom = záchrana). Konzola `hra.infiltracia().skok('sabotaz')`, `'prach'`, `'svetlo'`, `'obeta'`, `'noc'`. Zlúčené 17. 12.
 - **Vyskúšaj v hre:** v silnom prúde zakormiduj **A** alebo **D** provou von a pádluj (alebo plachta po vetre) – za ~4–5 s si vonku. **K** spustí kotvu (loď stojí, pomaly sa natočí proti prúdu), **K** ju zdvihne. Kotva dosiahne dno do **32 m** (pri pôvodných 25 m by nefungovala na 2/3 prúdov) – ak chceš inú hĺbku, napíš. Zlúčené 17. 12.
 - **Vyskúšaj v hre:** Infiltrácia D – po prijatí stlač E pri Kvartirmajstrovi Hákovi (za bránou citadely, žltá značka) a vyber prácu; večer od 19:00 sa zastav v krčme (spev, kapitán ohlási obetu). Skratky v konzole: `hra.infiltracia().skok('praca1')` … `'praca4'`, `'krcma'`. Zlúčené 17. 12.
 - **Vyskúšaj v hre:** stlač **F1** (ťahák kláves pre to, čo práve robíš: pešo, v lodi, so zbraňou) a pozri Esc → Nastavenia → Ovládanie. Nová oprava: s otvoreným skladom lode už E nevysadí z lode. Zlúčené 17. 12.
@@ -25,7 +26,7 @@ Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ*
 ## 📋 Ďalej v pláne (Veliteľ spúšťa po jednom, max 3 naraz)
 0. **Dohrávací týždeň** (nástroj `hra.foto` je hotový): jeden robotník prejde hru od štartu po maják 4 ako hráč a opraví, čo nájde. Žiadne nové funkcie.
    Už vidno na záberoch: zvislý šev v búrkovej stene na západe (`pocasie.js`, `atan` v oblakoch) · pruhy peny na prúde sú veľmi široké s ostrými hranami · vnútra domov v Čiernom zube sú bledé a ploché · osada má najmenej FPS (34 v paneli).
-1. **Infiltrácia vlna 3** (po C): D · Život v osade (4 práce, krčma) + E · Sabotáže a noc obety, bežia naraz. Plán: `PLAN_INFILTRACIA.md`. D je hotová; na rade je E (sabotáže, noc obety). Príbeh: kraken potopil veľké lode pirátov, ostal im jediný koráb (`SUOSTROVIE.md`).
+1. **Infiltrácia vlna 3** (po C): D a E sú hotové (zlúčené 17. 12.), vlna 3 uzavretá.
 2. **Infiltrácia vlna 4:** F · Útek a hľadanosť (hviezdy, pirátske lode, kapitán sleduje do kotla)
 3. **Infiltrácia vlna 5:** G · Prehratie celého oblúka (Opus)
 4. Neskôr: H · Priateľský prístav (osada po víťazstve)
@@ -37,6 +38,7 @@ Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ*
 - `claude/zbrojnica-sklad-aac28c` (1. 12.): starší pokus o Zbrojnicu (zrejme nahradený tým, čo je v main)
 
 ## ✅ Hotové posledné dni
+- 17. 12.: Infiltrácia E – sabotáže, noc obety s krakenom, noc útoku podľa prípravy
 - 17. 12.: More – z morského prúdu sa dá vyplávať (A/D + pádlo alebo plachta) a nová kotva na klávese K
 - 17. 12.: Infiltrácia D – 4 práce pre nováčika, krčma večer a ohlásenie obety
 - 17. 12.: Prehľad kláves – úplný zoznam v Esc → Ovládanie, ťahák F1, E pri otvorenom okne už nič nerobí vo svete

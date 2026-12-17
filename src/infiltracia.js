@@ -103,7 +103,7 @@ export function zmenKryt(o, dovod = '') {
   if (INF.kryt <= 0) odhal(dovod);
   return INF.kryt;
 }
-const DOVODY = { beh: 'beh pred pirátmi', zbran: 'zbraň v ruke', zakazane: 'zakázané miesto', nesie: 'nesieš telo', pacenie: 'videli ťa páčiť', telo: 'našli telo', praca: 'práca', kocky: 'kocky', noc: 'noc v kasárňach', konzola: 'konzola', sidlo: 'kapitánova veža', zbrojnica: 'zbrojnica', vazenie: 'väzenie' };
+const DOVODY = { beh: 'beh pred pirátmi', zbran: 'zbraň v ruke', zakazane: 'zakázané miesto', nesie: 'nesieš telo', pacenie: 'videli ťa páčiť', telo: 'našli telo', praca: 'práca', kocky: 'kocky', noc: 'noc v kasárňach', konzola: 'konzola', sidlo: 'kapitánova veža', zbrojnica: 'zbrojnica', vazenie: 'väzenie', sabotaz: 'sabotáž', obeta: 'zásah pri obete' };
 
 export function nastavRezim(r, o = {}) {
   const predtym = INF.rezim;
@@ -432,7 +432,7 @@ export function konzolaInf({ teleport, hodina, cas }) {
     veza: () => { daj(); if (INF.rezim !== 'naborar') { INF.rezim = 'cudzinec'; prijmi('list'); } hodina(11); const s = PEVNOST.budovy.find(x => x.id === 'sidlo'); postav(s.x, s.y + 0.3, s.z); return 'v kapitánovej veži (zakázané)'; },
     zbrojnica: () => { daj(); if (INF.rezim !== 'naborar') { INF.rezim = 'cudzinec'; prijmi('list'); } hodina(11); const z = PEVNOST.zbrojnica; postav(z.x, z.y + 0.3, z.z); return 'v zbrojnici (zakázané)'; },
   });
-  konzolaPomoc.p = { teleport, hodina, postav, daj };                  // D: pre skoky iných častí
+  konzolaPomoc.p = { teleport, hodina, postav, daj, cas };                  // D: pre skoky iných častí
   return Object.assign(() => ({ ...ulozInf(), zona: st.zona, prevlek: prevlek(), vsimajStopy: STOPY.vsimaj, povolene: [...INF.povolene], zbranVRuke: zbranVRuke(), dialog: jeDialogInf() }), {
     skok: co => (SKOKY[co] ? SKOKY[co]() : 'skoky: ' + Object.keys(SKOKY).join(', ')),
     kryt: n => { if (n == null) return INF.kryt; zmenKryt(n - INF.kryt, 'konzola'); return INF.kryt; },
