@@ -211,6 +211,7 @@ export function textSpravy(i) {
   return s.text.replace('{{smer1}}', 'na ' + smerText(dx)).replace('{{vzd1}}', String(Math.round(Math.hypot(dx[0], dx[1]) / 50) * 50));
 }
 // zavrie otvoreny list; vrati true, ak nejaky bol otvoreny
+export const jeSprava = () => spravaCas > 0;
 export function zavriSpravu() {
   if (spravaCas <= 0) return false;
   spravaCas = 0; spravaOkno.style.display = 'none';

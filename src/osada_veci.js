@@ -16,7 +16,7 @@ import { ZARIADENIE, PODLAZIA, KORIST, INTERAKCIA, DOMY } from './obsah/osada_ve
 import { PREDMETY } from './obsah/predmety.js';
 import { pridaj, pocet, odober, vykresli as vykresliInventar } from './inventar.js';
 import { novaTruhla, nacitajTruhlu, otvorTruhlu, plnych } from './truhla.js';
-import { stlacene, spotrebuj, klavesy } from './vstup.js';
+import { stlacene, spotrebuj, drziE } from './vstup.js';
 import { polozOhen, najblizsiOhen } from './ohen.js';
 import { precitajSpravu } from './majak.js';
 import { polozPredmet } from './polozene.js';
@@ -372,7 +372,7 @@ export function aktualizujOsadaVeci(dt, t, { hrac, pesi = true, tma = 1, hodina 
   const o = ponukaPre(p, hrac, dt, hodina);
   if (!o) return null;
   if (o.pacit) {
-    if (klavesy.has('KeyE')) {
+    if (drziE()) {
       spotrebuj('KeyE');
       if (pacenaKluc !== p.key) { pacenaKluc = p.key; pacenie = 0; }
       pacenie += dt / PACENIE;

@@ -7,7 +7,7 @@ import { STRELNE } from './obsah/strelne.js';
 import { NAB_ZVUKY } from './obsah/modely_strelnych.js';
 import { LAD } from './hrac_strelba.js';
 import { PREDMETY } from './obsah/predmety.js';
-import { klavesy, stlacene, mys } from './vstup.js';
+import { klavesy, stlacene, spotrebuj, mys } from './vstup.js';
 import { vyskaTerenu, uzlyPri } from './svet.js';
 import { polozPredmet } from './polozene.js';
 import { vyskaVody } from './ocean.js';
@@ -433,15 +433,17 @@ function sancaZlyhania() {
 }
 const rozptylG = Z => { const r = S.hrac.rych, v = r ? Math.min(1, Math.hypot(r.x, r.z) / 4.5) : 0; return THREE.MathUtils.lerp(Z.rozptyl[0], Z.rozptyl[1], v); };
 
+let bezQ = false;
 function vstupPraskom(dt, z) {
   const Z = z.strelna, h = S.hrac, st = stavZbrane(Z), drzi = klavesy.has('Mys2');
   if (mier && mier.zbran !== z) mier = null;
   if (!drzi) { mier = null; mierPo = false; }
   else if (st.bezi) mierPo = true;
   else if (!mier && (stlacene('Mys2') || mierPo)) { mier = { zbran: z, nab: 0, drzi: 0, tras: 0, ox: 0, oy: 0, smer: new V3(0, 0, -1) }; mierPo = false; }
-  if (!st.nabite && !st.bezi && !oddych && ((mier && stlacene('Mys0')) || (!sedi && stlacene('KeyR')))) {
-    if (zacniNabijat(Z, st)) { if (mier) mierPo = true; mier = null; }          // pocas nabijania sa nemieri
-  }
+  const rko = stlacene('KeyR');                             // nenabita zbran si R berie (inak ho dostane sklad lode, main.js)
+  if (!st.nabite && !st.bezi && !oddych && ((mier && stlacene('Mys0')) || rko)) {
+    if (zacniNabijat(Z, st)) { spotrebuj('KeyR'); if (mier) mierPo = true; mier = null; }          // pocas nabijania sa nemieri
+  } else if (rko && !st.nabite) spotrebuj('KeyR');          // uz sa nabija
   if (st.bezi) {                                            // zvuky podla casoveho planu animacie
     st.t += dt;
     const k = Math.min(1, st.t / Z.nabijanie);
@@ -548,7 +550,7 @@ function vstupZbrane(dt, z) {
   if (mier && mier.zbran !== z) mier = null;
   if (!klavesy.has('Mys2')) mier = null;
   else if (!mier && stlacene('Mys2')) mier = { zbran: z, nab: -1, drzi: 0, tras: 0, ox: 0, oy: 0, smer: new V3(0, 0, -1) };
-  if (stlacene('KeyQ')) prepniStrelivo(Z, 1);
+  if (!bezQ && stlacene('KeyQ')) prepniStrelivo(Z, 1);
   if (mier && mys.koliesko) { prepniStrelivo(Z, Math.sign(mys.koliesko)); mys.koliesko = 0; }    // pri miereni koliesko nezoomuje
   const typ = vybraneStrelivo(Z);
   if (!mier) return;
@@ -659,8 +661,8 @@ function zatrasSmer(smer, ox, oy) {                          // ox = do strany (
 
 // volat PRED pohybom hraca; povolene = hrac je na nohach, nic nestavia, nekuje, nema otvorene okno
 // sediDoLode = hrac je v kanoe (ruka je nizsie)
-export function vstupStrely(dt, povolene, sediDoLode = false) {
-  sedi = sediDoLode;
+export function vstupStrely(dt, povolene, sediDoLode = false, qObsadene = false) {
+  sedi = sediDoLode; bezQ = qObsadene;
   const h = S.hrac, plava = h.plava && !sediDoLode, def = povolene && !plava ? hadzatelne() : null, z = povolene && !plava ? strelnaVRuke() : null;   // v kanoe sa plavanie z predosleho stavu nepocita
   oddych = Math.max(0, oddych - dt);
   h.nabijaSa = false;

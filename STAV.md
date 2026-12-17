@@ -16,7 +16,6 @@ Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ*
 - **Vyskúšaj v hre:** v silnom prúde zakormiduj **A** alebo **D** provou von a pádluj (alebo plachta po vetre) – za ~4–5 s si vonku. **K** spustí kotvu (loď stojí, pomaly sa natočí proti prúdu), **K** ju zdvihne. Kotva dosiahne dno do **32 m** (pri pôvodných 25 m by nefungovala na 2/3 prúdov) – ak chceš inú hĺbku, napíš. Zlúčené 17. 12.
 - **Vyskúšaj v hre:** Infiltrácia D – po prijatí stlač E pri Kvartirmajstrovi Hákovi (za bránou citadely, žltá značka) a vyber prácu; večer od 19:00 sa zastav v krčme (spev, kapitán ohlási obetu). Skratky v konzole: `hra.infiltracia().skok('praca1')` … `'praca4'`, `'krcma'`. Zlúčené 17. 12.
 - **Vyskúšaj v hre:** stlač **F1** (ťahák kláves pre to, čo práve robíš: pešo, v lodi, so zbraňou) a pozri Esc → Nastavenia → Ovládanie. Nová oprava: s otvoreným skladom lode už E nevysadí z lode. Zlúčené 17. 12.
-- **Otázka – klávesy, ktoré sa bijú (mám ich opraviť?):** (1) s pištoľou alebo mušketou pri lodi / na palube **R** otvorí sklad lode namiesto nabitia – návrh: nenabitá zbraň v ruke = R nabíja; (2) jedno **E** môže spraviť dve veci naraz, keď leží vec vedľa dverí, fľaše so správou a pod. – návrh: len jednu, najbližšiu; (3) v dielni **Q** s lukom v ruke prepne šíp aj formu (drobnosť).
 - **Vyskúšaj v hre:** Infiltrácia C – na Slanom Brode si od Matúša vezmi prevlek a list, obleč všetky 3 kusy, dopláva do Čierneho zuba a pri bráne citadely stlač E pri stráži → ukáž list. Sleduj Kryt hore (nebehaj, schovaj zbraň, nechoď do kapitánovej veže), v noci si ľahni na palandu v kasárňach. Skratka: konzola `hra.infiltracia().skok('brana')`. Zlúčené 16. 12.
 - **Vyskúšaj v hre:** Čierny zub – domy (krčma, sklad): sudy, vedrá, fľaše a hrnce majú byť celé aj pri otáčaní kamery, tráva nepresvitá cez podlahu; otvorenou bránou pevnosti vidno na nádvorie a dá sa prejsť. Zlúčené 16. 12.
 - **🔍 Kríženie a problémy**: session má neprečítanú odpoveď, pozri ju.
@@ -40,6 +39,7 @@ Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ*
 - `claude/zbrojnica-sklad-aac28c` (1. 12.): starší pokus o Zbrojnicu (zrejme nahradený tým, čo je v main)
 
 ## ✅ Hotové posledné dni
+- 17. 12.: Klávesy – nenabitá zbraň si R berie na nabitie, jedno E spraví jednu vec, v dielni Q mení len formu
 - 17. 12.: Infiltrácia E – sabotáže, noc obety s krakenom, noc útoku podľa prípravy
 - 17. 12.: More – z morského prúdu sa dá vyplávať (A/D + pádlo alebo plachta) a nová kotva na klávese K
 - 17. 12.: Infiltrácia D – 4 práce pre nováčika, krčma večer a ohlásenie obety
