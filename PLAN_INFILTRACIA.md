@@ -67,7 +67,7 @@ Do vlny 2 súbor neexistuje; A a B naň **nesiahajú**.
 | 2 | **C · Prevlek a Kryt** (silnejší model) | `infiltracia.js`, HUD Krytu, pravidlá, brána (stráž preverí, list/heslo), piráti k nováčikovi (pozdrav, „čo tu robíš?“, pošlú preč z kapitánovej veže), prijatie → režim `naborar`, posteľ v kasárňach | `infiltracia.js`, `pirati.js`, `pirati_zmysly.js`, nový `ui/infiltracia.css` |
 | 3 | **D · Život v osade** | 4 práce (sudy do skladu → pivnica/tunel, nočná hliadka na hradbe, kocky v krčme → kľúč/heslo, jedlo väzňom → varovanie), krčma večer (spev, hluk prekryje kroky) | nový `osada_prace.js`, `obsah/osada_prace.js` |
 | 3 | **E · Sabotáže a noc obety** | uspávací rum (piráti spia tvrdšie), mokrý prach (muškety zlyhajú), delo, falošné svetlo na útesoch (voľba), obeta na splň (scéna; zmeškaná = námorník menej), noc útoku podľa prípravy | nový `osada_sabotaz.js`, `obsah/osada_sabotaz.js` |
-| 4 | **F · Útek a Hľadanosť** | hviezdy v HUD, pirátske lode na mori (hliadkujú pásmo 4, spoznajú loď), vlajka, kapitán sleduje do kotla, po krakenovi ujde do Hmly, hľadanosť → 0 po majáku 4 | nový `hladanost.js`, `pirati_more.js`, `kraken_suboj.js` (len háčik) |
+| 4 | **F · Útek a Hľadanosť** | hviezdy v HUD, lovecké hliadkové člny (spoznajú ukradnutú loď), vlajka, kapitán sleduje do kotla, po krakenovi ujde do Hmly, hľadanosť → 0 po majáku 4 | nový `hladanost.js`, `pirati_more.js`, `kraken_suboj.js` (len háčik) |
 | 5 | **G · Prehratie oblúka** (silnejší model) | celé od Slaného Brodu po maják 4 oboma cestami, ladenie čísel, tempa, chýb medzi časťami | všetko |
 | neskôr | H · Priateľský prístav | osada po víťazstve (obchod, oprava lodí) | – |
 
@@ -116,3 +116,10 @@ _(sessions sem píšu zmeny mien/udalostí/čísel)_
 - Námorníci majú nové stavy `obeta` (sedí v člne, neukladá sa) a `obetovany` (ukladá sa). Obeta nikdy nezníži počet námorníkov pod `MIN_POSADKA`; potom je obeťou stroskotanec.
 - Bez prevleku (útok z mora) sa noc útoku ani obeta nezapínajú, kým hráč nepočul o obete (`PR.obeta` / `INF.prijatyCas`) alebo nesabotoval.
 - **Pre F:** `SB` a `obetaStav()` v `osada_sabotaz.js`; potopený čln = `clny[SB.cln].mrtvyCas = Infinity`.
+**F (útek a hľadanosť, 17. 12.):**
+- Hviezdy 0–3 v `HL.u` (`hladanost.js`), udalosť `hladanost` {uroven}. Krádež lode = 3; odhalenie +1, noc útoku aspoň 2, prvý oslobodený zajatec +1, poplach pri 0 hviezdach → 1.
+- Klesanie (namiesto „1 za herný deň“): po 45 s bez dohľadu −1 za 6 min, mimo pásma 4 dvakrát rýchlejšie; na ukradnutej lodi v pásme 4 neklesne pod 1. Výmena vlajky −1 len raz.
+- Veľké lode nie sú: naháňajú len 3 hliadkové člny (pri 2 hviezdach 1 lovec, pri 3 dvaja; `c.lov`).
+- Koniec naháňačky: víťazstvo nad krakenom / maják 4 → `HL.koniec`, `lov utek`, kapitán `preč`, člny sú mierumilovné; obeta na spln sa už neohlasuje (`znama()` v `osada_sabotaz.js`).
+- Háčik `krakenPre()` v `kraken_suboj.js`; loveckým člnom sa vyhýba súboj (počas neho `mier`).
+- **Pre G:** delá pevnosti po krakenovi stále strieľajú pri poplachu (priateľský prístav rieši H). Trasa `PEVNOST.lod.vyplavanie` opravená (ide kanálom von).

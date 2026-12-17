@@ -731,6 +731,9 @@ export function aktualizujKraken(dt, cas, { lod, vKanoe, naPalube, hrac }) {
   aktInk(dt); aktBar(dt); castice.aktualizuj(dt);
 }
 
+// F: háčik pre kapitána v člne a hľadanosť (hladanost.js)
+export const krakenPre = () => ({ boj: S.mode === 'lod' || S.mode === 'peso', vyhra: S.vyhra, x: S.cx, z: S.cz });
+
 // ---------- ladenie z konzoly ----------
 export function stavKraken() {
   const e = S.e;

@@ -5,6 +5,7 @@
 // alebo čln potopiť delom -> noc útoku; keď obetu zmešká, príde o jedného námorníka (nikdy nie pod MIN_POSADKA).
 // Noc útoku: poplach s oneskorením a posilami podľa počtu príprav.
 // Napojenie (háčiky `// E:`): pirati.js, pirati_more.js (mokrý prach, čln na útes), npc.js (stavy 'obeta' / 'obetovany').
+import { majaky } from './majak.js';
 import * as THREE from 'three';
 import { PEVNOST } from './pevnost.js';
 import { INF, zmenKryt, nastavRezim, odhal, jeNaborar, prijmi, SKOKY, konzolaPomoc } from './infiltracia.js';
@@ -195,7 +196,7 @@ function sledujDela() {
 // ---------- obeta: námorníci ----------
 const volni = () => S.namornici.filter(n => n.stav === 'klietka');
 const nezjedeni = () => S.namornici.filter(n => n.stav !== 'obetovany').length;
-const znama = () => PR.obeta || INF.prijatyCas != null;
+const znama = () => (PR.obeta || INF.prijatyCas != null) && !majaky.some(m => m.def.pasmo === 4 && m.porazeny);   // F: po krakenovi už niet komu obetovať
 const udalostObety = (stav, n = SB.pend) => dispatchEvent(new CustomEvent('obeta', { detail: { noc: n, stav } }));
 export const obetaStav = () => ({ pend: SB.pend, hotova: SB.hotova, zmeskane: SB.zmeskane, scena: st.scena?.faza ?? null, lodka: st.scena && [+st.scena.x.toFixed(1), +st.scena.zz.toFixed(1)], noc: SB.noc && { ...SB.noc } });
 
