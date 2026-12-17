@@ -8,9 +8,10 @@ Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ*
 ## ⚙️ Beží teraz (max 3)
 | Robotník | Čo robí | Vetva |
 |---|---|---|
-| 🔨 More · Únik z prúdu a kotva | z prúdu sa nedalo vyplávať (Čierny zub → Kotol) + nová kotva na lodi (klávesu kotvy pridať aj do `src/obsah/klavesy.js`) | `prud-unik-kotva` |
+| — | | |
 
 ## 👉 Čaká na teba
+- **Vyskúšaj v hre:** v silnom prúde zakormiduj **A** alebo **D** provou von a pádluj (alebo plachta po vetre) – za ~4–5 s si vonku. **K** spustí kotvu (loď stojí, pomaly sa natočí proti prúdu), **K** ju zdvihne. Kotva dosiahne dno do **32 m** (pri pôvodných 25 m by nefungovala na 2/3 prúdov) – ak chceš inú hĺbku, napíš. Zlúčené 17. 12.
 - **Vyskúšaj v hre:** Infiltrácia D – po prijatí stlač E pri Kvartirmajstrovi Hákovi (za bránou citadely, žltá značka) a vyber prácu; večer od 19:00 sa zastav v krčme (spev, kapitán ohlási obetu). Skratky v konzole: `hra.infiltracia().skok('praca1')` … `'praca4'`, `'krcma'`. Zlúčené 17. 12.
 - **Vyskúšaj v hre:** stlač **F1** (ťahák kláves pre to, čo práve robíš: pešo, v lodi, so zbraňou) a pozri Esc → Nastavenia → Ovládanie. Nová oprava: s otvoreným skladom lode už E nevysadí z lode. Zlúčené 17. 12.
 - **Otázka – klávesy, ktoré sa bijú (mám ich opraviť?):** (1) s pištoľou alebo mušketou pri lodi / na palube **R** otvorí sklad lode namiesto nabitia – návrh: nenabitá zbraň v ruke = R nabíja; (2) jedno **E** môže spraviť dve veci naraz, keď leží vec vedľa dverí, fľaše so správou a pod. – návrh: len jednu, najbližšiu; (3) v dielni **Q** s lukom v ruke prepne šíp aj formu (drobnosť).
@@ -36,6 +37,7 @@ Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ*
 - `claude/zbrojnica-sklad-aac28c` (1. 12.): starší pokus o Zbrojnicu (zrejme nahradený tým, čo je v main)
 
 ## ✅ Hotové posledné dni
+- 17. 12.: More – z morského prúdu sa dá vyplávať (A/D + pádlo alebo plachta) a nová kotva na klávese K
 - 17. 12.: Infiltrácia D – 4 práce pre nováčika, krčma večer a ohlásenie obety
 - 17. 12.: Prehľad kláves – úplný zoznam v Esc → Ovládanie, ťahák F1, E pri otvorenom okne už nič nerobí vo svete
 - 16. 12.: `hra.foto()` – sessions si hru fotia na disk a pozerajú (sady osada, more, štart); vizuálna práca bez záberov pred/po nie je hotová
