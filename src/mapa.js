@@ -711,7 +711,7 @@ addEventListener('wheel', e => {
 
 // klavesy: N otvori/zatvori; ked je mapa otvorena, hra klavesy (a koliesko) nedostane
 addEventListener('keydown', e => {
-  if (dialogOtvoreny() || /INPUT|TEXTAREA/.test(e.target?.tagName)) return;   // pises meno -> mapa klavesy nechyta
+  if (e.code === 'F1' || dialogOtvoreny() || /INPUT|TEXTAREA/.test(e.target?.tagName)) return;   // F1 = tahak klaves   // pises meno -> mapa klavesy nechyta
   if (e.code === KLAVESA && !e.repeat && window.hra) {
     e.stopImmediatePropagation();
     if (otvorena) zatvor(true); else otvor(window.hra);
