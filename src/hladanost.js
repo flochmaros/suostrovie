@@ -13,7 +13,7 @@ import { pasmo } from './svet.js';
 import { vyskaVody } from './ocean.js';
 import { naLokalne, zLokalnych } from './kanoe.js';
 import { vytvorCloveka } from './ludia.js';
-import { klavesy, spotrebuj } from './vstup.js';
+import { drziE, spotrebuj } from './vstup.js';
 import { zvuky } from './zvuk.js';
 import { INF, SKOKY, konzolaPomoc, nastavRezim, prijmi } from './infiltracia.js';
 import { PEVNOST } from './pevnost.js';
@@ -86,7 +86,7 @@ function vymenaVlajky(dt, o, lod) {
   const h = S.hrac.poz, [lx, lz] = naLokalne(lod, h.x, h.z);
   if (Math.hypot(lx - VLAJKA.stozar[0], lz - VLAJKA.stozar[1]) > VLAJKA.dosah) { st.drz = 0; return null; }
   const obch = HL.vlajka === 'obchodna';
-  if (!klavesy.has('KeyE')) { st.drz = 0; return `<kbd>drž E</kbd> ${obch ? 'vytiahnuť zasa lebku' : 'spustiť lebku a vytiahnuť obchodnú vlajku'}`; }
+  if (!drziE()) { st.drz = 0; return `<kbd>drž E</kbd> ${obch ? 'vytiahnuť zasa lebku' : 'spustiť lebku a vytiahnuť obchodnú vlajku'}`; }
   spotrebuj('KeyE');
   if (st.drz < 0) return null;                                        // po výmene treba E pustiť
   st.drz += dt;

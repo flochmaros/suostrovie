@@ -16,7 +16,7 @@
 import * as THREE from 'three';
 import { PEVNOST } from './pevnost.js';
 import { vystrel, zamierSmer, draha } from './delo.js';
-import { klavesy, stlacene, spotrebuj } from './vstup.js';
+import { stlacene, spotrebuj, drziE } from './vstup.js';
 import { pocet, odober, vykresli } from './inventar.js';
 import { vytvorCastice } from './castice.js';
 import { dev } from './dev.js';
@@ -210,7 +210,7 @@ export function interakciaDela(k, o, dt = 1 / 60) {
   if (st.i === k.i) return riadDelo(k, m, o, dt);
   if (o.strazene(k.i)) return 'Pri dele stojí pirát';
   // E: klepnutie = obsluhovat, drzanie 1,1 s = zakliniť
-  if (klavesy.has('KeyE')) {
+  if (drziE()) {
     spotrebuj('KeyE');
     st.drz += dt;
     if (st.drz >= 1.1) { st.drz = -9; k.zakline = true; S.oznam('🔩 Delo zaklinené – už nevystrelí'); return null; }

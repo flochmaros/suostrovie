@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { vytvorCloveka, nacitajLudi } from './ludia.js';
 import { PEVNOST, svetloV, vidno } from './pevnost.js';
 import { uzlyPri, polozPredmet } from './svet.js';
-import { klavesy, stlacene, spotrebuj } from './vstup.js';
+import { stlacene, spotrebuj, drziE } from './vstup.js';
 import { zran, stav as zivot } from './preziti.js';
 import { pridaj, vykresli, pocet, odober } from './inventar.js';
 import { PREDMETY } from './obsah/predmety.js';
@@ -1051,7 +1051,7 @@ function aktualizujScenu(dt, pesi) {
       m.visible = true; m.position.set(c.bod.x, c.bod.y + 1.1 + Math.sin(t * 3) * 0.12, c.bod.z); m.rotation.y = t * 2;
       if (!pesi || napoveda || Math.hypot(c.bod.x - h.x, c.bod.z - h.z) > SCENA.dosah || Math.abs(c.bod.y - h.y) > 2) continue;
       napoveda = `<kbd>drž E</kbd> ${c.text}`;
-      if (klavesy.has('KeyE')) {
+      if (drziE()) {
         spotrebuj('KeyE'); drzi = true;
         if (SC.vlnaT < 0) { SC.zacata = true; SC.vlnaT = 0; }
         SC.p[c.i] += dt / c.cas;

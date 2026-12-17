@@ -6,7 +6,7 @@
 // Dvere su v plane (ostrovy/osada_stavby.js, Z.dvere): { id, typ, u, v, pant, ry, dl, y, vyska, k (kolizia), zam, otv (strana otvorenia), von, vnut }.
 // typy: dvere | vrata | mreza | klietka | poklop | brana (brana ma vlastnu logiku v pevnost.js) | otvor (len otvor bez listu).
 import * as THREE from 'three';
-import { stlacene, spotrebuj, klavesy } from './vstup.js';
+import { stlacene, spotrebuj, drziE } from './vstup.js';
 import { dielec } from './pevnost_model.js';
 import { terenOsady } from './ostrovy/osada_teren.js';
 
@@ -140,7 +140,7 @@ export function akcieDvere() {
       if (stlacene('KeyE')) { spotrebuj('KeyE'); nastav(naj.id, true, true); oznam('🔓 Odomkol si: ' + nazov); return null; }
       return `<kbd>E</kbd> odomknúť (${nazov})`;
     }
-    if (klavesy.has('KeyE')) {
+    if (drziE()) {
       spotrebuj('KeyE');
       if (pacena !== naj.id) { pacena = naj.id; pacenie = 0; }
       pacenie += 1 / 60 / PACENIE_DVERI * 1;                         // priblizne (volane raz za snimok)

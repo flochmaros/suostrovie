@@ -18,7 +18,7 @@ export const KLAVESY = [
     [['C'], 'zakrádanie, vo vode potápanie'],
     [['Myš'], 'rozhliadanie (koliesko = priblíženie)'],
     [['Ľavé'], 'úder, podržaním silný úder'],
-    [['E'], 'zdvihnúť, použiť, otvoriť, nastúpiť, prehovoriť'],
+    [['E'], 'zdvihnúť, použiť, otvoriť, nastúpiť, prehovoriť (jedno stlačenie = jedna vec)'],
     [['F'], 'zjesť, vypiť, prečítať, položiť táborák / fakľu / lodenicu'],
     [['B'], 'stavebné menu'],
     [['Z'], 'vyhodiť 1 kus z ruky'],
@@ -30,7 +30,7 @@ export const KLAVESY = [
     [['drž Pravé'], 'mieriť'],
     [['drž Ľavé'], 'natiahnuť / nabrať silu, pustením hodíš alebo vystrelíš'],
     [['Q', 'koliesko'], 'iný šíp (koliesko len pri mierení)'],
-    [['R'], 'nabiť pištoľ / mušketu (nie v sede v lodi)'],
+    [['R'], 'nabiť pištoľ / mušketu (aj pri lodi a v nej – kým nie je nabitá, sklad sa neotvorí)'],
     [['Ľavé'], 'pištoľ / mušketa pri mierení: nabiť, potom vystreliť'],
     [['drž Ľavé'], 'harpúna po zásahu (bez mierenia): navíjať lano'],
     [['X'], 'pustiť lano harpúny'],
@@ -95,7 +95,7 @@ export const KLAVESY = [
   ] },
   { id: 'dielna', nazov: 'Kováčska dielňa', riadky: [
     [['E'], 'opraviť, taviť, liať, kovať'],
-    [['Q'], 'pri liatí: iná forma'],
+    [['Q'], 'pri liatí: iná forma (šíp sa vtedy neprepína)'],
   ] },
   { id: 'kovanie', nazov: 'Kovanie na kovadline', riadky: [
     [['Myš'], 'hýbať kladivom'],

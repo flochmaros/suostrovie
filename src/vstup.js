@@ -38,7 +38,16 @@ export function initVstup(platno, onZamknutie) {
 export function stlac(kod) { jednorazove.add(kod); }
 
 // true len v snimku, ked bola klavesa stlacena (mys: 'Mys0' = lave tlacidlo)
-export function stlacene(kod) { return jednorazove.has(kod); }
+// E: jedno stlacenie = jedna akcia - kto sa opyta prvy, ten ho ma. Preto volaj stlacene('KeyE') az ako
+// poslednu podmienku (`blizko && stlacene('KeyE')`); o prednosti rozhoduje poradie v aktualizuj() (main.js).
+let eVzate = false;                 // toto stlacenie E uz spravilo jednorazovu akciu
+export function stlacene(kod) {
+  if (!jednorazove.has(kod)) return false;
+  if (kod === 'KeyE') { jednorazove.delete(kod); eVzate = true; }
+  return true;
+}
+// drzanie E (pacenie, zaklinenie, lana...) - neplati, ked to iste stlacenie uz nieco spravilo
+export const drziE = () => klavesy.has('KeyE') && !eVzate;
 
 // stlacenie uz niekto pouzil (napr. zavretie spravy) -> zvysok snimku ho nevidi
 export function spotrebuj(kod) { jednorazove.delete(kod); }
@@ -46,5 +55,6 @@ export function spotrebuj(kod) { jednorazove.delete(kod); }
 // volat na konci kazdeho snimku
 export function koniecSnimku() {
   jednorazove.clear();
+  if (!klavesy.has('KeyE')) eVzate = false;
   mys.dx = 0; mys.dy = 0; mys.koliesko = 0;
 }
