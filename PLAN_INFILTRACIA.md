@@ -10,7 +10,7 @@ Súvisí s: `NAVRH.md` (Pásmo 4 – piráti a kraken), `SUOSTROVIE.md` (Slaný 
 3. **Život v osade (1–2 herné dni):** ukazovateľ **Kryt**, práce pre pirátov (sudy, hliadka, kocky, jedlo väzňom), krčma večer. V krčme sa hráč dozvie o **obete na splň**.
 4. **Sabotáže (voliteľné):** uspávací prášok do rumu, mokrý prach v zbrojnici, zaklinené delo, falošné svetlo na útesoch (zapáliť alebo sabotovať = morálna voľba), väzni varovaní.
 5. **Noc útoku = noc pred obetou:** čím lepšia príprava, tým ľahšie. Oslobodenie námorníkov, krádež lode, kapitánova truhlica.
-6. **Útek + Hľadanosť:** hliadkové člny, pirátske lode na mori; jediná cesta von je Krakenov kotol.
+6. **Útek + Hľadanosť:** hliadkové člny (veľké lode im potopil kraken, viď `SUOSTROVIE.md`); ukradnutý koráb je ich posledná loď, preto naháňajú zúfalo; jediná cesta von je Krakenov kotol.
 7. **Kraken → maják 4:** kapitán sleduje hráča k kotlu, po krakenovi ujde cez prieliv do Hmly. Hľadanosť zmizne, osada sa neskôr zmení na priateľský prístav (`NAVRH.md`).
 
 **Pravidlá dizajnu:** infiltrácia je voliteľná (útok z mora bez prevleku musí stále dokončiť príbeh, len ťažšie) · termín obete je mäkký (zmeškaný splň = prídeš o jedného námorníka, obeta sa posunie na ďalší splň, nikdy game over) · Kryt nesmie byť prísny (žiadne odhalenie za jeden krok).

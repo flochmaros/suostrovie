@@ -8,7 +8,9 @@ Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ*
 ## ⚙️ Beží teraz (max 3)
 | Robotník | Čo robí | Vetva |
 |---|---|---|
-| — | | |
+| 🔨 More · Únik z prúdu a kotva | z prúdu sa nedalo vyplávať (Čierny zub → Kotol) + nová kotva na lodi | `prud-unik-kotva` |
+| 🔨 Piráti · Život v osade (Infiltrácia D) | 4 práce nováčika (sudy, hliadka, kocky, jedlo väzňom), krčma večer, ohlásenie obety | `inf-d-zivot` |
+| 🔨 UI · Prehľad klávesov | audit všetkých kláves, úplný zoznam v Esc → Ovládanie + ťahák F1, kolízie ako otázka | `ui-klavesy` |
 
 ## 👉 Čaká na teba
 - **Vyskúšaj v hre:** Infiltrácia C – na Slanom Brode si od Matúša vezmi prevlek a list, obleč všetky 3 kusy, dopláva do Čierneho zuba a pri bráne citadely stlač E pri stráži → ukáž list. Sleduj Kryt hore (nebehaj, schovaj zbraň, nechoď do kapitánovej veže), v noci si ľahni na palandu v kasárňach. Skratka: konzola `hra.infiltracia().skok('brana')`. Zlúčené 16. 12.
@@ -21,7 +23,7 @@ Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ*
 ## 📋 Ďalej v pláne (Veliteľ spúšťa po jednom, max 3 naraz)
 0. **Dohrávací týždeň** (nástroj `hra.foto` je hotový): jeden robotník prejde hru od štartu po maják 4 ako hráč a opraví, čo nájde. Žiadne nové funkcie.
    Už vidno na záberoch: zvislý šev v búrkovej stene na západe (`pocasie.js`, `atan` v oblakoch) · pruhy peny na prúde sú veľmi široké s ostrými hranami · vnútra domov v Čiernom zube sú bledé a ploché · osada má najmenej FPS (34 v paneli).
-1. **Infiltrácia vlna 3** (po C): D · Život v osade (4 práce, krčma) + E · Sabotáže a noc obety, bežia naraz. Plán: `PLAN_INFILTRACIA.md`
+1. **Infiltrácia vlna 3** (po C): D · Život v osade (4 práce, krčma) + E · Sabotáže a noc obety, bežia naraz. Plán: `PLAN_INFILTRACIA.md`. D beží; E (sabotáže, noc obety) sa spustí, keď sa uvoľní miesto. Príbeh: kraken potopil veľké lode pirátov, ostal im jediný koráb (`SUOSTROVIE.md`).
 2. **Infiltrácia vlna 4:** F · Útek a hľadanosť (hviezdy, pirátske lode, kapitán sleduje do kotla)
 3. **Infiltrácia vlna 5:** G · Prehratie celého oblúka (Opus)
 4. Neskôr: H · Priateľský prístav (osada po víťazstve)
