@@ -26,6 +26,7 @@ Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ*
 ## 📋 Ďalej v pláne (Veliteľ spúšťa po jednom, max 3 naraz)
 0. **Dohrávací týždeň** (nástroj `hra.foto` je hotový): jeden robotník prejde hru od štartu po maják 4 ako hráč a opraví, čo nájde. Žiadne nové funkcie.
    Už vidno na záberoch: zvislý šev v búrkovej stene na západe (`pocasie.js`, `atan` v oblakoch) · pruhy peny na prúde sú veľmi široké s ostrými hranami · vnútra domov v Čiernom zube sú bledé a ploché · osada má najmenej FPS (34 v paneli).
+   Neoverené po vlne 3: výstrel z dela do člna, streľba posádky a mokrý prach v boji (E) · trasa odplávajúcej ukradnutej lode `PEVNOST.lod.vyplavanie` asi skáče cez vjazd.
 1. **Infiltrácia vlna 3** (po C): D a E sú hotové (zlúčené 17. 12.), vlna 3 uzavretá.
 2. **Infiltrácia vlna 4:** F · Útek a hľadanosť (hviezdy, pirátske lode, kapitán sleduje do kotla)
 3. **Infiltrácia vlna 5:** G · Prehratie celého oblúka (Opus)
