@@ -19,7 +19,7 @@ import { chapadloZoZeme } from './modely_bossov.js';
 import { pridajTerc, odoberTerc, splech, vybuchDreva } from './delo.js';
 import { vytvorCastice } from './castice.js';
 import { pocet, odober, pridaj, vykresli } from './inventar.js';
-import { klavesy, spotrebuj } from './vstup.js';
+import { spotrebuj, drziE } from './vstup.js';
 import { zran } from './preziti.js';
 import { zvuky } from './zvuk.js';
 import { MIN_POSADKA } from './obsah/pirati.js';
@@ -94,7 +94,7 @@ export function sabotuj(id) {
 function drz(dt, id, text, hotovo, { trvanie = SAB.drz, tajne = true } = {}) {
   if (st.drzId !== id) { st.drzId = id; st.drz = 0; }
   st.pouzite = true;
-  if (!klavesy.has('KeyE') || st.pauza > 0) { st.drz = 0; return `${tajne && svedok() ? '👁 niekto sa díva · ' : ''}drž <kbd>E</kbd> ${text}`; }
+  if (!drziE() || st.pauza > 0) { st.drz = 0; return `${tajne && svedok() ? '👁 niekto sa díva · ' : ''}drž <kbd>E</kbd> ${text}`; }
   spotrebuj('KeyE');
   const p = tajne && svedok();
   if (p) { st.drz = 0; st.pauza = 3; pristihnuty(p); return null; }

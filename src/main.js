@@ -19,7 +19,7 @@ import { orezVegetaciu, nastavDohladVegetacie } from './vegetacia.js';
 import { najdiCiel, poskod, aktualizujUzly, najdiZber, stavRastlin, nacitajStavRastlin } from './vegetacia.js';
 import { poskodenie, opotrebuj } from './nastroje.js';
 import { menoOstrova, jePomenovany, pomenujOstrov, dialogOtvoreny, ulozZnacky, nacitajZnacky } from './znacky.js';
-import { precitajSpravu, initMajaky, aktualizujMajak, ulozMajaky, nacitajMajaky, majaky, zavriSpravu, jeZapaleny } from './majak.js';
+import { precitajSpravu, initMajaky, aktualizujMajak, ulozMajaky, nacitajMajaky, majaky, zavriSpravu, jeSprava, jeZapaleny } from './majak.js';
 import { initKraken, aktualizujKraken, stavKraken } from './kraken_suboj.js';
 import { initNepriatelia, aktualizujNepriatelov, udalosti as nepUdalosti, zoznamNepriatelov, spawnPriHracovi } from './nepriatelia.js';
 import { nastavLodenicu } from './obsah/vylepsenia.js';
@@ -554,6 +554,7 @@ function zoberVsetko(vynos) {
 }
 
 // ---------- hlavna slucka ----------
+let qForma = false;               // v dielni pri formach patri Q forme, nie sipu
 let prudKrakenT = 0, prudKrakenVyhra = false, prudKrakenBoj = false;
 function aktualizuj(dt) {
   zacniBody();
@@ -575,7 +576,7 @@ function aktualizuj(dt) {
   for (const l of lode) if (!(vKanoe && l === kanoe) && Math.hypot(l.poz.x - lx, l.poz.y - lz) < 250) l.aktualizuj(dt, cas, false);
   kolizieLodi(lode);
   bod('prudy+lode');
-  if (stlacene('KeyE') && zavriSpravu()) spotrebuj('KeyE');   // otvoreny list: E ho len zavrie, nic ine neurobi
+  if (jeSprava() && stlacene('KeyE')) zavriSpravu();   // otvoreny list: E ho len zavrie, nic ine neurobi
   if (jeHrniec() && ['Tab', 'KeyB', 'KeyJ', 'Escape', 'KeyE'].some(stlacene)) {   // okno hrnca
     zavriHrniec();
     if (stlacene('Escape')) $('start').style.display = 'flex'; else zamkni();     // po Esc prehliadac mys nezamkne hned -> pauza
@@ -589,9 +590,6 @@ function aktualizuj(dt) {
     zrusStavanie();
     if (jeOtvoreny() && rezimOkna() === 'stavba') { prepniBatoh(false); zamkni(); }
     else { prepniBatoh(true, 'stavba'); document.exitPointerLock(); }
-  }
-  if (stlacene('KeyR') && !stavPreziti.mrtvy && (vKanoe || naPalube || priLodi())) {
-    if (jeOtvoreny()) { prepniBatoh(false); zamkni(); } else otvorOkno('sklad', kanoe.sklad, `Sklad: ${kanoe.stat.nazov}`);
   }
   if (stlacene('KeyG') && !stavPreziti.mrtvy && (vKanoe || naPalube || priLodi())) {   // oprava trupu
     if (kanoe.trup >= maxTrup(kanoe)) oznam('Trup je v poriadku');
@@ -644,7 +642,10 @@ function aktualizuj(dt) {
   // pirati idu pred pohybom hraca, aby si E pri klietke / dele / namornikovi zobrali prvi
   bod('vstup+ui');
   const pir = aktualizujPirati(dt, { kanoe, vKanoe, naPalube, hodina: hodinaHry(), zivy, cas, otvorene: jeOtvoreny() || jeDennik() || jeHrniec(), yaw: kam.yaw, pitch: kam.pitch });
-  vstupStrely(dt, zivy && !hrac.nesieTelo && !hrac.nesieSud && (!vKanoe || !kanoe.dela) && !stavim() && !kujeSa() && hracObsluhuje() < 0 && !jeOtvoreny() && !jeDennik() && !jeHrniec(), vKanoe);   // pred pohybom hraca (z kanoe sa strieľa tiež, nie však z pirátskej lode s delami)
+  vstupStrely(dt, zivy && !hrac.nesieTelo && !hrac.nesieSud && (!vKanoe || !kanoe.dela) && !stavim() && !kujeSa() && hracObsluhuje() < 0 && !jeOtvoreny() && !jeDennik() && !jeHrniec(), vKanoe, qForma);   // pred pohybom hraca (z kanoe sa strieľa tiež, nie však z pirátskej lode s delami)
+  if (stlacene('KeyR') && !stavPreziti.mrtvy && (vKanoe || naPalube || priLodi())) {   // az po strelbe: nenabita pistol / musketa si R berie na nabitie
+    if (jeOtvoreny()) { prepniBatoh(false); zamkni(); } else otvorOkno('sklad', kanoe.sklad, `Sklad: ${kanoe.stat.nazov}`);
+  }
   kanoe.mieri = vKanoe && mieriSa();                         // pocas mierenia padlo stoji
   hrac.vLodi = vKanoe; hrac.smerLode = kanoe.smer;           // trup postavy sa pri strelbe otaca voci lodi
   if (vKanoe) {
@@ -690,9 +691,9 @@ function aktualizuj(dt) {
     const zber = !blizko && !predmet && !ohen && !stojaca && !funk && !ulovok && najdiZber(hrac.poz.x, hrac.poz.z, -Math.sin(hrac.smer), -Math.cos(hrac.smer));
     const more = !blizko && !predmet && !ohen && !stojaca && !funk && !ulovok && !zber && najdiMorskyZber(hrac.poz.x, hrac.poz.y, hrac.poz.z);
     const kal = zivy && !blizko && !predmet && !ohen && !funk && !ulovok && !zber && ponukaKalenia(hrac);   // teply pramen (termal.js)
-    if (kal?.akcia && stlacene('KeyE')) { kal.akcia(); spotrebuj('KeyE'); }
     const lezi = zivy && !blizko && najdiLeziace(hrac.poz.x, hrac.poz.y, hrac.poz.z);   // hodeny ostep / kamen na zemi (strely.js)
-    if (lezi && stlacene('KeyE')) { if (zoberLeziace(lezi) && !hrac.plava) hrac.zdvihni(); spotrebuj('KeyE'); }
+    if (lezi && stlacene('KeyE')) { if (zoberLeziace(lezi) && !hrac.plava) hrac.zdvihni(); }
+    if (kal?.akcia && stlacene('KeyE')) kal.akcia();
     if (ohen) {                                            // taborak: pecenie, hrniec, drevo (varenie.js)
       const ob = obsluhaOhna(ohen);
       napoveda = ob.text;
@@ -730,14 +731,16 @@ function aktualizuj(dt) {
   }
   bod('pirati+hrac+kanoe');
   const tStavba = aktualizujStavby({ kamera, hlava: new THREE.Vector3(hrac.poz.x, hrac.poz.y + 1.55, hrac.poz.z), yaw: kam.yaw, t: cas, hrac: hrac.poz, aktivne: !vKanoe && !naPalube && zivy && !jeOtvoreny() });
-  { const mj = aktualizujMajak(dt, cas, { hrac, tma: 1 - Math.min(1, poc?.svetlo ?? 1), pesi: !vKanoe && !naPalube && zivy && !jeOtvoreny() }); if (mj && !tStavba) napoveda = mj;
-    const pk = aktualizujPoklad(dt, { hrac, pesi: !mj && !vKanoe && !naPalube && zivy && !jeOtvoreny() }); if (pk && !tStavba) napoveda = pk; }
-  { const pv = aktualizujPevnost(dt, cas, { stred: vKanoe || naPalube ? kanoe.model.position : hrac.poz, pesi: !vKanoe && !naPalube && zivy && !jeOtvoreny() }); if (pv && !tStavba) napoveda = pv; }
-  { const rn = aktualizujRuiny(vKanoe || naPalube ? kanoe.model.position : hrac.poz, !vKanoe && !naPalube && zivy && !jeOtvoreny()); if (rn && !tStavba) napoveda = rn; }
-  { const dn = aktualizujDielnu(dt, cas, { hrac: hrac.poz, pesi: !vKanoe && !naPalube && zivy && !jeOtvoreny() }); if (dn && !tStavba) napoveda = dn; }
-  { const pz = aktualizujPrezivsi(dt, { hrac: hrac.poz, pesi: !vKanoe && !naPalube && zivy && !jeOtvoreny() }); if (pz && !tStavba) napoveda = pz; }
-  { const ov = aktualizujOsadaVeci(dt, cas, { hrac: hrac.poz, pesi: !vKanoe && !naPalube && zivy && !jeOtvoreny(), tma: 1 - Math.min(1, poc?.svetlo ?? 1), hodina: hodinaHry() }); if (ov && !tStavba) napoveda = ov; }
-  { const zb = aktualizujZbrojnicu(dt, cas, { hrac: hrac.poz, pesi: !vKanoe && !naPalube && zivy && !jeOtvoreny() }); if (zb && !tStavba) napoveda = zb; }
+  // jedno E = jedna akcia a spravi ju prva v poradi, preto neskorsia neprepise napovedu, co uz ponuka E
+  const daj = t => { if (t && !tStavba && !napoveda?.includes('E</kbd>')) napoveda = t; };
+  { const mj = aktualizujMajak(dt, cas, { hrac, tma: 1 - Math.min(1, poc?.svetlo ?? 1), pesi: !vKanoe && !naPalube && zivy && !jeOtvoreny() }); daj(mj);
+    const pk = aktualizujPoklad(dt, { hrac, pesi: !mj && !vKanoe && !naPalube && zivy && !jeOtvoreny() }); daj(pk); }
+  { const pv = aktualizujPevnost(dt, cas, { stred: vKanoe || naPalube ? kanoe.model.position : hrac.poz, pesi: !vKanoe && !naPalube && zivy && !jeOtvoreny() }); daj(pv); }
+  { const rn = aktualizujRuiny(vKanoe || naPalube ? kanoe.model.position : hrac.poz, !vKanoe && !naPalube && zivy && !jeOtvoreny()); daj(rn); }
+  { const dn = aktualizujDielnu(dt, cas, { hrac: hrac.poz, pesi: !vKanoe && !naPalube && zivy && !jeOtvoreny() }); daj(dn); qForma = !!dn?.includes('<kbd>Q</kbd>'); }
+  { const pz = aktualizujPrezivsi(dt, { hrac: hrac.poz, pesi: !vKanoe && !naPalube && zivy && !jeOtvoreny() }); daj(pz); }
+  { const ov = aktualizujOsadaVeci(dt, cas, { hrac: hrac.poz, pesi: !vKanoe && !naPalube && zivy && !jeOtvoreny(), tma: 1 - Math.min(1, poc?.svetlo ?? 1), hodina: hodinaHry() }); daj(ov); }
+  { const zb = aktualizujZbrojnicu(dt, cas, { hrac: hrac.poz, pesi: !vKanoe && !naPalube && zivy && !jeOtvoreny() }); daj(zb); }
   if (pir && !tStavba) napoveda = pir;
   // dela: mierenie a salvy pri kormidle, potom let gul (aj cudzich)
   bod('stavby+majak+osada+dielna');

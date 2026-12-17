@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { vytvorCloveka } from './ludia.js';
 import { PEVNOST, vidno } from './pevnost.js';
 import { DELA_Z, PIRAT as LOD_STAT } from './lod_piratska.js';
-import { klavesy, stlacene, spotrebuj } from './vstup.js';
+import { stlacene, spotrebuj, drziE } from './vstup.js';
 import { pocet, odober, pridaj, vykresli } from './inventar.js';
 import { PREDMETY } from './obsah/predmety.js';
 import { zvuky } from './zvuk.js';
@@ -279,7 +279,7 @@ export function aktualizujNpc(dt, o) {
             if (stlacene('KeyE')) { spotrebuj('KeyE'); oslobod(n.i); napoveda = null; }
           } else {
             napoveda = '<kbd>drž E</kbd> vypáčiť zámok (kľúč má kapitán)';
-            if (klavesy.has('KeyE')) {
+            if (drziE()) {
               spotrebuj('KeyE'); paci = true;
               if (pacena !== n.i) { pacena = n.i; pacenie = 0; }
               pacenie += dt / PACENIE;

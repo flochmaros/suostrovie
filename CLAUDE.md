@@ -127,6 +127,7 @@ Cieľ: používateľ vždy vie, kam písať a čo čaká na neho. Pamäť projek
 | `dennik/` | denník vývoja |
 
 ## Ako pridávať obsah
+- Nová akcia na **E**: `stlacene('KeyE')` daj ako poslednú podmienku (`blizko && stlacene('KeyE')`) – E dostane len prvý, kto sa opýta (poradie v `aktualizuj()`, `main.js`); na držanie použi `drziE()` z `vstup.js`.
 - Nový predmet: `predmet('id', {...})` v `src/obsah/predmety.js` (ikona, model).
 - Nový recept: `recept({...})` v `src/obsah/recepty.js` – zobrazí sa v batohu sám.
 - Nový zdroj (strom, kameň…): `src/obsah/zdroje.js` + druh a hustota v `src/vegetacia.js` (`DRUHY`, `BIOMY`).
