@@ -9,9 +9,9 @@ Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ*
 | Robotník | Čo robí | Vetva |
 |---|---|---|
 | 🔨 Piráti · Útek a hľadanosť (Infiltrácia F) | hviezdy hľadanosti, naháňačka hliadkovými člnmi, kapitán v Kotle | `inf-f-utek` |
-| 🔨 UI · Oprava klávesov R/E/Q | R nabíja nenabitú zbraň, E len jedna akcia, Q v dielni = forma | `ui-klavesy-oprava` |
 
 ## 👉 Čaká na teba
+- **Vyskúšaj v hre:** s nenabitou pištoľou pri lodi stlač **R** (nabije; po nabití R otvorí sklad). Polož vec (**Z**) pred dvere a stlač **E** – najprv ju zdvihne, druhé E otvorí dvere. Zlúčené 17. 12.
 - **Vyskúšaj v hre:** Infiltrácia E – sabotáže (drž **E**: prášok do rumu v krčme, vedro zo studne do sudov s prachom, zakliniť delo, lampa na brehu pri ústí kanála) a noc obety na spln (čln so zajatcom: drž E pri ňom = záchrana). Konzola `hra.infiltracia().skok('sabotaz')`, `'prach'`, `'svetlo'`, `'obeta'`, `'noc'`. Zlúčené 17. 12.
 - **Vyskúšaj v hre:** v silnom prúde zakormiduj **A** alebo **D** provou von a pádluj (alebo plachta po vetre) – za ~4–5 s si vonku. **K** spustí kotvu (loď stojí, pomaly sa natočí proti prúdu), **K** ju zdvihne. Kotva dosiahne dno do **32 m** (pri pôvodných 25 m by nefungovala na 2/3 prúdov) – ak chceš inú hĺbku, napíš. Zlúčené 17. 12.
 - **Vyskúšaj v hre:** Infiltrácia D – po prijatí stlač E pri Kvartirmajstrovi Hákovi (za bránou citadely, žltá značka) a vyber prácu; večer od 19:00 sa zastav v krčme (spev, kapitán ohlási obetu). Skratky v konzole: `hra.infiltracia().skok('praca1')` … `'praca4'`, `'krcma'`. Zlúčené 17. 12.
