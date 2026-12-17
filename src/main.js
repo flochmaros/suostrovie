@@ -38,6 +38,7 @@ import { hodinaHry as hodinaZCasuHry, hodinaZCasu } from './obsah/den_noc.js';
 import { initNastavenia } from './nastavenia.js';
 import { initPauza, jePauza, otacajKameru, vratKameru, pocitaj, ulozStaty, nacitajStaty } from './pauza.js';
 import { initBledi, aktualizujBledych, stavBledych, stavRezie, hluk, bledi as zoznamBledych, nastavenia as bledyNast, bledySem, vykukniSem } from './bledi.js';
+import { initTahak, tahakOtvoreny, zatvorTahak } from './klavesy_tahak.js';
 import { dev, initDev, aktualizujDev, teleport as teleportDev } from './dev.js';
 import { M as vykonM, zacniBody, bod, konzolaVykonu } from './vykon.js';
 import { foto, vytvorFoto } from './foto.js';
@@ -391,7 +392,7 @@ function otvorOkno(rezim, pole, nazov) { prepniBatoh(true, rezim, pole, nazov); 
 
 const platno = g.renderer.domElement;
 const zamkni = () => platno.requestPointerLock()?.catch?.(() => {});
-initVstup(platno, zamknuta => { $('start').style.display = zamknuta || jeOtvoreny() || jeDennik() || jeHrniec() || dialogOtvoreny() || jeNpcMenu() || jeDialogPrezivsi() || jeDialogInf() || dev.zapnuty || stavPreziti.mrtvy ? 'none' : 'flex'; });
+initVstup(platno, zamknuta => { if (!zamknuta) zatvorTahak(); $('start').style.display = zamknuta || jeOtvoreny() || jeDennik() || jeHrniec() || dialogOtvoreny() || jeNpcMenu() || jeDialogPrezivsi() || jeDialogInf() || dev.zapnuty || stavPreziti.mrtvy ? 'none' : 'flex'; });
 udalostiPreziti.priVarovani = t => oznam(t);
 udalostiPreziti.priSmrti = () => document.exitPointerLock();
 udalostiPreziti.priZobudeni = () => {
@@ -410,6 +411,17 @@ $('start').addEventListener('click', initZvuk);      // zvuk smie zacat az po kl
 initPauza({ platno, uloz, info: () => ({ den: hodinaZCasu(cas).den, ostrovy: objavene.size, spolu: majaky.length,
   strazcovia: majaky.filter(x => x.porazeny || x.lit).length, majaky: majaky.filter(x => x.lit).length, ulohy: stavUloh().hotove.length }) });
 initBoj({ scena, kamera, kam, hrac });
+initTahak(() => {                                        // F1: ktore skupiny klaves (obsah/klavesy.js) prave platia
+  if ($('mapa-okno')?.style.display === 'block') return ['mapa'];
+  if (jeOtvoreny()) return ['batoh'];
+  if (kujeSa()) return ['kovanie'];
+  if (hracObsluhuje() >= 0) return ['delo'];
+  const g = [!vKanoe ? (naPalube ? 'paluba' : 'pesi') : kanoe.dela ? 'pirlod' : 'lod'];
+  if (stavim()) g.unshift('stavba');
+  else if (!(vKanoe && kanoe.dela) && (mieriSa() || napovedaStrelby())) g.unshift('strelba');
+  if (!vKanoe && !naPalube && Math.hypot(hrac.poz.x - PEVNOST.stred.x, hrac.poz.z - PEVNOST.stred.z) < 330) g.push('osada');
+  return g;
+});
 initVystroj(hrac, t => oznam(t), kam, triesky);
 let napovedaZbrane = false;
 initInventar(() => { hrac.drz(vybranyPredmet()); if (!napovedaZbrane && hrac.zbran !== 'pest') { napovedaZbrane = true; oznam('⚔ Ľavé tlačidlo = sek, klikaj rýchlo = kombo, podrž = silný úder'); } });
@@ -578,6 +590,7 @@ function aktualizuj(dt) {
     else if (pocet('drevo') < 2 || pocet('vlakno') < 1) oznam(`Na opravu treba 2 ${PREDMETY.drevo.ikona} drevo a 1 ${PREDMETY.vlakno.ikona} vlákno`);
     else { kanoe.opravTrup(); odober('drevo', 2); odober('vlakno', 1); vykresliInventar(); zvuky.uder('drevo'); oznam(`🔨 Trup opravený: ${Math.round(kanoe.trup / maxTrup(kanoe) * 100)} %`); }
   }
+  if (jeOtvoreny()) spotrebuj('KeyE');   // otvorene okno (sklad, lodenica, stavba): E vo svete nic nerobi (inak by hrac napr. vystupil z lode)
   for (let i = 0; i < 8; i++) if (stlacene('Digit' + (i + 1))) { vyber(i); skusZapalit(!vKanoe && !naPalube && hrac.plava); }
   if (stlacene('KeyZ') && !jeOtvoreny() && !stavPreziti.mrtvy && !stavim() && !kujeSa() && vybranyPredmet()) vyhodZBatohu(sloty, vybranyIndex(), klavesy.has('ShiftLeft') || klavesy.has('ControlLeft') ? Infinity : 1);   // Z = vyhodit 1 kus z ruky, Shift/Ctrl+Z = cely stoh
   if (stlacene('KeyF') && !stavPreziti.mrtvy) {           // zjest / vypit vybrany predmet
@@ -802,7 +815,7 @@ const stredPauzy = new THREE.Vector3();
 function snimok() {
   requestAnimationFrame(snimok);
   const dt = Math.min(hodiny.getDelta(), 0.05);
-  if (foto.bezi) return koniecSnimku();               // hra.foto: hra stoji, kresli si sam
+  if (foto.bezi || tahakOtvoreny()) return koniecSnimku();   // hra.foto kresli sam; tahak klaves (F1): hra stoji, ostava posledny obraz
   if (jePauza()) {                                    // pauza: hra stoji, len sa pomaly otaca kamera
     const s = vKanoe ? kanoe.model.position : hrac.poz;
     stredPauzy.set(s.x, s.y + 1.3, s.z);
