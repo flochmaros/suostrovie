@@ -9,6 +9,7 @@ Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ*
 | Robotník | Čo robí | Vetva |
 |---|---|---|
 | 🔨 More · Únik z prúdu a kotva | z prúdu sa nedalo vyplávať (Čierny zub → Kotol) + nová kotva na lodi | `prud-unik-kotva` |
+| 🔨 Piráti · Život v osade (Infiltrácia D) | 4 práce nováčika (sudy, hliadka, kocky, jedlo väzňom), krčma večer, ohlásenie obety | `inf-d-zivot` |
 | 🔨 UI · Prehľad klávesov | audit všetkých kláves, úplný zoznam v Esc → Ovládanie + ťahák F1, kolízie ako otázka | `ui-klavesy` |
 
 ## 👉 Čaká na teba
@@ -16,14 +17,13 @@ Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ*
 - **Vyskúšaj v hre:** Čierny zub – domy (krčma, sklad): sudy, vedrá, fľaše a hrnce majú byť celé aj pri otáčaní kamery, tráva nepresvitá cez podlahu; otvorenou bránou pevnosti vidno na nádvorie a dá sa prejsť. Zlúčené 16. 12.
 - **🔍 Kríženie a problémy**: session má neprečítanú odpoveď, pozri ju.
 - **Zmeraj FPS** na svojom PC na Čiernom zube (F2 ukáže FPS) a napíš číslo Veliteľovi.
-- **Otázka pre teba – príbeh pásma 4:** prečo piráti nemôžu odísť (stačí doplniť, že kraken potopil ich veľké lode a do súostrovia sa nevracajú)? Rozhodni pred vlnou 3.
 - **Otázka pre teba:** aký je cieľ pásma 4 a na čo bude zlato? (lepšia loď, posádka, Priateľský prístav H…)
 - **Vyskúšaj v hre:** novú oblohu (hviezdy, večernica, tieň Zeme, mesiac podľa fázy, červánky). Zlúčené 16. 12.
 
 ## 📋 Ďalej v pláne (Veliteľ spúšťa po jednom, max 3 naraz)
 0. **Dohrávací týždeň** (nástroj `hra.foto` je hotový): jeden robotník prejde hru od štartu po maják 4 ako hráč a opraví, čo nájde. Žiadne nové funkcie.
    Už vidno na záberoch: zvislý šev v búrkovej stene na západe (`pocasie.js`, `atan` v oblakoch) · pruhy peny na prúde sú veľmi široké s ostrými hranami · vnútra domov v Čiernom zube sú bledé a ploché · osada má najmenej FPS (34 v paneli).
-1. **Infiltrácia vlna 3** (po C): D · Život v osade (4 práce, krčma) + E · Sabotáže a noc obety, bežia naraz. Plán: `PLAN_INFILTRACIA.md`. **Čaká na rozhodnutie o príbehu krakena a pirátov** (viď „Čaká na teba“).
+1. **Infiltrácia vlna 3** (po C): D · Život v osade (4 práce, krčma) + E · Sabotáže a noc obety, bežia naraz. Plán: `PLAN_INFILTRACIA.md`. D beží; E (sabotáže, noc obety) sa spustí, keď sa uvoľní miesto. Príbeh: kraken potopil veľké lode pirátov, ostal im jediný koráb (`SUOSTROVIE.md`).
 2. **Infiltrácia vlna 4:** F · Útek a hľadanosť (hviezdy, pirátske lode, kapitán sleduje do kotla)
 3. **Infiltrácia vlna 5:** G · Prehratie celého oblúka (Opus)
 4. Neskôr: H · Priateľský prístav (osada po víťazstve)
