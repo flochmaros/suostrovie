@@ -55,7 +55,8 @@ export function aktualizujVietorHud(dt, { lod = null, vLodi = false } = {}) {
   e.sila.textContent = `${Math.round(vietor.sila * 18)} uzlov`;
   e.naraz.textContent = vietor.naraz > 0.2 ? 'náraz!' : '';
   let t = '', c = '';
-  if (!ma) t = 'Vesluješ – vietor skoro necítiš';
+  if (lod.kotva) t = '⚓ Na kotve – plachta zvinutá';
+  else if (!ma) t = 'Vesluješ – vietor skoro necítiš';
   else if (!hore) t = 'Plachta zvinutá (<kbd>Shift</kbd>)';
   else if (al < PL.mrtvaMax - 0.1) { t = 'Proti vetru – križuj!'; c = 'zle'; }
   else if (lod.vyvetrava > 0.5) { t = 'Plachta vyvetráva – pritiahni'; c = 'stred'; }
