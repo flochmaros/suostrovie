@@ -8,7 +8,8 @@ Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ*
 ## ⚙️ Beží teraz (max 3)
 | Robotník | Čo robí | Vetva |
 |---|---|---|
-| — | | |
+| 🔨 Piráti · Útek a hľadanosť (Infiltrácia F) | hviezdy hľadanosti, naháňačka hliadkovými člnmi, kapitán v Kotle | `inf-f-utek` |
+| 🔨 UI · Oprava klávesov R/E/Q | R nabíja nenabitú zbraň, E len jedna akcia, Q v dielni = forma | `ui-klavesy-oprava` |
 
 ## 👉 Čaká na teba
 - **Vyskúšaj v hre:** Infiltrácia E – sabotáže (drž **E**: prášok do rumu v krčme, vedro zo studne do sudov s prachom, zakliniť delo, lampa na brehu pri ústí kanála) a noc obety na spln (čln so zajatcom: drž E pri ňom = záchrana). Konzola `hra.infiltracia().skok('sabotaz')`, `'prach'`, `'svetlo'`, `'obeta'`, `'noc'`. Zlúčené 17. 12.
