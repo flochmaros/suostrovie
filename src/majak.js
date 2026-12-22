@@ -293,6 +293,7 @@ export function odtlacOdMajaka(poz) {
   }
 }
 export const polohaMajaka = pasmo => majaky.find(m => m.def.pasmo === pasmo) || null;
+export const polohaFlase = i => flase.find(f => f.i === i) || null;   // este nezdvihnuta flasa so spravou i (sipka v HUD)
 export const jeZapaleny = pasmo => !!polohaMajaka(pasmo)?.lit;
 
 // ---------- aktualizacia (volat kazdy snimok); vrati text napovedy alebo null ----------

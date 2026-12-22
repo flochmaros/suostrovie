@@ -88,11 +88,11 @@ const CAS_PREVRATENA = 6;                            // s kym je lod prevratena
 // Lepsia lod: viac zivotov a mensia "netesnost" (menej vody nateka). Vylepsenie trupu oboje zlepsi.
 export function maxTrup(k) {
   const z = k.druh === 'kanoe' ? [50, 50, 70, 90, 110][k.uroven] ?? 50 : { pretekove: 60, barza: 140, katamaran: 160, piratska: 420 }[k.druh] ?? 60;
-  return Math.round(z * (1 + 0.1 * (k.vyl?.trup ?? 0)));
+  return Math.round(z * (1 + 0.2 * (k.vyl?.trup ?? 0)));
 }
 function netesnost(k) {
   const n = k.druh === 'kanoe' ? [1, 1, 0.85, 0.7, 0.6][k.uroven] ?? 1 : { pretekove: 0.9, barza: 0.8, katamaran: 0.5, piratska: 0.3 }[k.druh] ?? 1;
-  return n * (1 - 0.08 * (k.vyl?.trup ?? 0));
+  return n * (1 - 0.12 * (k.vyl?.trup ?? 0));
 }
 // otvorena paluba (barza, katamaran): voda sama pomaly odteka cez skvaly; kanoe treba vylievat
 const ODTOK = { barza: 0.006, katamaran: 0.008, piratska: 0.014 };

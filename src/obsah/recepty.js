@@ -61,8 +61,8 @@ recept({ id: 'podlaha', kluc: 'drevo', stavba: 'podlaha', skupina: 'Stavba', men
 recept({ id: 'stena', kluc: 'drevo', stavba: 'stena', skupina: 'Stavba', meno: 'Stena', ikona: ik('wood-pile', '#a87340'), popis: 'Zrubová stena 2×2 m. Prichytí sa na hranu podlahy.', suroviny: [['drevo', 4], ['vlakno', 2]] });
 recept({ id: 'strecha', kluc: 'list', stavba: 'strecha', skupina: 'Stavba', meno: 'Strecha', ikona: ik('hut', '#d6b86a'), popis: 'Šikmá strecha z listov na vrch stien. Dá sa na nej stáť.', suroviny: [['list', 6], ['palica', 3], ['vlakno', 2]] });
 
-// lodenica: polozi sa klavesou F pri brehu; v nej sa stavaju a vylepsuju lode
-recept({ id: 'lodenica', kluc: 'bambus', skupina: 'Tábor', vysledok: ['lodenica', 1], suroviny: [['drevo', 20], ['bambus', 10], ['vlakno', 12], ['list', 10], ['kamen', 6]] });
+// lodenica: polozi sa klavesou F pri brehu; v nej sa stavaju a vylepsuju lode. Bez `kluc`: hrac ju vidi od zaciatku, aby vedel, naco je bambus.
+recept({ id: 'lodenica', skupina: 'Tábor', vysledok: ['lodenica', 1], suroviny: [['drevo', 20], ['bambus', 8], ['vlakno', 12], ['list', 10], ['kamen', 6]] });
 
 // trofeje bossov: recepty sa zobrazia, az ked hrac niekedy mal trofej (pamata si to v localStorage)
 const MA_TROFEJ = () => { try { if (pocet('krabi_pancier') + pocet('obrie_klepeto') > 0) localStorage.setItem('hra_trofej', '1'); return localStorage.getItem('hra_trofej') === '1'; } catch (e) { return true; } };

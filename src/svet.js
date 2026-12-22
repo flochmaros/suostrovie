@@ -20,11 +20,11 @@ const POLOMER_NAHRAVANIA = 2;          // 5 x 5 buniek okolo hraca
 // ---------- pasma (cim dalej od startu, tym drsnejsie more a vzacnejsie ostrovy) ----------
 // hranice v metroch od stredu startovej bunky; pasmo 1..5
 export const PASMA = [null,
-  { meno: 'Domovské ostrovy', do: 1200, lod: 'kanoe I' },
-  { meno: 'Mangrovové močiare', do: 2400, lod: 'kanoe II' },
-  { meno: 'Sopečné ostrovy', do: 3800, lod: 'kanoe III + lano' },
-  { meno: 'Búrkové útesy', do: 5400, lod: 'katamarán / plachta' },
-  { meno: 'Hmlisté ostrovy', do: Infinity, lod: 'kompas + mapa' },
+  { meno: 'Domovské ostrovy', do: 1200, lod: 'kanoe (I)' },
+  { meno: 'Mangrovové močiare', do: 2400, lod: 'kanoe s plachtou (II)' },
+  { meno: 'Sopečné ostrovy', do: 3800, lod: 'veľké kanoe (III)' },
+  { meno: 'Búrkové útesy', do: 5400, lod: 'dvojtrupová plachetnica (IV)' },
+  { meno: 'Hmlisté ostrovy', do: Infinity, lod: 'dvojtrupová plachetnica (IV) a kompas' },
 ];
 // vzdialenost od startu so setrvacnym sumom podla uhla (+-12 %): hranice pasiem nie su dokonale kruhy, ale maju zalivy a vyspy
 export function vzdialenostOdStartu(x, z) {
@@ -628,6 +628,8 @@ function postavPredmety(o, skupina, r) {
       const typ = typy[Math.floor(r() * typy.length)];
       if (h > 0.3 && h < 25 && PREDMETY[typ]) pridaj(typ, x, z);
     }
+    // `neskor`: predmety pridane po vydani ostrova - az na konci, aby sa neposunuli id uz zobratych veci v ulozeniach
+    for (const [typ, lx, lz] of def.neskor || []) if (PREDMETY[typ]) pridaj(typ, o.x + lx, o.z + lz);
     return;
   }
   const inland = { palmovy: ['palica', 'kamen', 'kokos'], atol: ['palica', 'kokos', 'kamen'], plytcina: ['palica', 'kokos'],

@@ -87,6 +87,8 @@ export default {
   predmety: {
     nahodne: ['palica', 'kamen', 'kokos', 'palica'],
     pevne: [['musla', 88, 30], ['musla', 95, 40], ['musla', 100, 24], ['musla', -150, -24]],
+    // kamene okolo startu a cestou k flasi: sekera (2) + taborak (5) + lodenica (6)
+    neskor: [['kamen', 97, 15], ['kamen', 92, 21], ['kamen', 96, 31], ['kamen', 89, 37], ['kamen', 84, 45], ['kamen', 95, -3], ['kamen', 87, 3], ['kamen', 82, 15], ['kamen', 78, 28], ['kamen', 74, 9], ['palica', 90, 12], ['palica', 86, 30]],
   },
   start: { hrac: [102, 8], kanoe: [131, 10] },
   flase: [[90, 52], [-165, -37]],

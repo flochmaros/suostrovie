@@ -4,17 +4,19 @@ import { KAPITOLY } from './obsah/ulohy.js';
 import { pocet, pridaj, vykresli as vykresliInventar } from './inventar.js';
 import { PREDMETY } from './obsah/predmety.js';
 import { diely } from './stavba.js';
-import { pasmo } from './svet.js';
-import { polohaMajaka, jeZapaleny, precitane, textSpravy } from './majak.js';
+import { pasmo, MENOVANE_OSTROVY } from './svet.js';
+import { polohaMajaka, jeZapaleny, precitane, textSpravy, polohaFlase, majaky } from './majak.js';
+import { PEVNOST } from './pevnost.js';
+import { zDielne } from './ostrovy/ohniva_hora.js';
 import { SPRAVY } from './obsah/spravy.js';
 
 const $ = id => document.getElementById(id);
-let ctx = { poz: () => ({ x: 0, z: 0 }), lodUroven: () => 0, oznam: () => {}, zvuk: () => {}, zavrel: () => {} };
+let ctx = { poz: () => ({ x: 0, z: 0 }), lodUroven: () => 0, lodenice: () => [], smer: () => 0, oznam: () => {}, zvuk: () => {}, zavrel: () => {} };
 let hotove = new Set();     // id splnenych uloh
 let udal = {};              // pocitadla udalosti: 'vyrob:id', 'ohen', 'upec', 'zjedz'
 let skryty = false;
 let otvorene = false;
-let t = 0;
+let t = 0, polovica = false;
 
 const vsetky = KAPITOLY.flatMap(k => k.ulohy);
 const kapHotova = k => k.ulohy.every(u => hotove.has(u.id));
@@ -29,6 +31,7 @@ function postup(u) {
     case 'postav': return [diely.filter(d => d.typ === u.ciel).length, n];
     case 'pasmo': { const p = ctx.poz(); return [pasmo(p.x, p.z) >= u.ciel ? 1 : 0, 1]; }
     case 'lod': return [ctx.lodUroven() >= u.ciel ? 1 : 0, 1];
+    case 'lodenica': return [ctx.lodenice().length, n];
     case 'sprava': return [precitane.size, n];
     case 'majak_blizko': { const m = polohaMajaka(u.ciel), p = ctx.poz(); return [m && Math.hypot(m.x - p.x, m.z - p.z) < 30 ? 1 : 0, 1]; }
     case 'majak': return [jeZapaleny(u.ciel) ? 1 : 0, 1];
@@ -91,22 +94,91 @@ function aktualnaVolna() {   // odhalena miestna kapitola (odhal) ma prednost pr
   return null;
 }
 
-// ---------- HUD ----------
+// ---------- HUD (vpravo hore; styly src/ui/ulohy_hud.css) ----------
+const NA_MIESTE = 40;                     // blizsie nez tolko metrov uz sipku netreba (flasa: 6)
+const LOVEC_PO = 'k1_kanoe';              // vedlajsia kapitola Lovec sa v HUD ukaze az po tejto ulohe (na zaciatku by len plietla)
+let predtym = null;                       // id hlavnej ulohy v paneli - podla neho sa vie, ze pribudla nova
+let novaDo = 0, minula = '';              // do kedy blika "Nová úloha" (performance.now) a co bolo splnene
+let hudHtml = '', ciel = null, uhol = null;
+
+const najblizsie = (body, p) => body.reduce((n, b) => { const d = Math.hypot(b.x - p.x, b.z - p.z); return !n || d < n.d ? { x: b.x, z: b.z, d } : n; }, null);
+const ostrov = id => MENOVANE_OSTROVY.find(o => o.id === id);
+// bod vo svete, kam uloha posiela (null = da sa splnit hocikde)
+function miestoUlohy(u) {
+  if (u.kde === 'lodenica') { const l = najblizsie(ctx.lodenice(), ctx.poz()); return l && { ...l, meno: 'Lodenica', blizko: 12 }; }
+  if (u.kde === 'dielna') { const o = ostrov('ohniva_hora'), b = zDielne(0, 91); return o && { x: o.x + b[0], z: o.z + b[1], meno: 'Dielňa predkov' }; }
+  if (u.kde) { const o = ostrov(u.kde); return o && { x: o.x, z: o.z, meno: o.meno, blizko: o.R }; }
+  switch (u.typ) {
+    case 'sprava': { const f = polohaFlase(0) || polohaFlase(1); return f && { x: f.x, z: f.z, blizko: 6 }; }
+    case 'blizko': return { x: u.ciel[0], z: u.ciel[1] };
+    case 'majak_blizko': case 'majak': { const m = polohaMajaka(u.ciel); return m && { x: m.x, z: m.z, meno: m.ostrov?.meno }; }
+    case 'zabi': { const m = majaky.find(m => m.def.strazca === u.ciel); return m ? { x: m.x, z: m.z, meno: m.ostrov?.meno } : null; }
+    case 'pevnost': return u.ciel === 'lod' ? PEVNOST.lod : PEVNOST.stred;
+    default: return null;
+  }
+}
+
 function vykresliHud() {
   const h = $('uloha-hud');
   if (!h) return;
-  const a = aktualna();
   h.style.display = skryty ? 'none' : 'block';
   $('uloha-ukaz').style.display = skryty ? 'block' : 'none';
-  const v = aktualnaVolna();
-  const vedla = v ? `<div style="opacity:.8;margin-top:4px"><small>${v.kap.meno}:</small> ${v.u.text}${(v.u.pocet || 1) > 1 ? ` <span class="uloha-p">${Math.min(postup(v.u)[0], v.u.pocet)}/${v.u.pocet}</span>` : ''}</div>` : '';
-  if (!a) { h.innerHTML = `<b>${UI.dennik} Denník</b><div>Všetky úlohy splnené – ďalšie pribudnú.</div>${vedla}`; return; }
-  const [x, n] = postup(a.u);
-  h.innerHTML = `<b>${UI.dennik} ${a.kap.meno}</b><div>${a.u.text}${n > 1 ? ` <span class="uloha-p">${Math.min(x, n)}/${n}</span>` : ''}</div>${vedla}<small>J – denník · klik skryje</small>`;
+  const vedla = aktualnaVolna(), v = vedla && (vedla.kap.odhal || hotove.has(LOVEC_PO)) ? vedla : null;
+  const a = aktualna(), id = a?.u.id || '';
+  if (predtym !== null && id !== predtym) {
+    const stara = vsetky.find(u => u.id === predtym);
+    novaDo = performance.now() + 2600; minula = stara && hotove.has(stara.id) ? stara.text : ''; uhol = null;
+  }
+  predtym = id;
+  const jeNova = a && performance.now() < novaDo;
+  let html;
+  if (a) {
+    const [x, n] = postup(a.u);
+    ciel = miestoUlohy(a.u);
+    html = `<div class="u-blok${jeNova ? ' u-nova' : ''}">${jeNova ? (minula ? `<div class="u-splnene">✓ ${minula}</div>` : '') + '<span class="u-stitok">Nová úloha</span>' : ''}`
+      + `<div class="u-nadpis">${UI.dennik} ${a.kap.meno}</div><div class="u-text">${a.u.text}</div>`
+      + (a.u.preco ? `<div class="u-preco">${a.u.preco}</div>` : '')
+      + (n > 1 ? `<div class="u-postup"><span class="u-pas"><i style="width:${Math.min(x, n) / n * 100}%"></i></span><b class="uloha-p">${Math.min(x, n)}/${n}</b></div>` : '')
+      + (ciel ? '<div class="u-smer"><svg viewBox="0 0 24 24"><path d="M12 2l8 19-8-5-8 5z"/></svg><span></span></div>' : '')
+      + (a.u.tip ? `<div class="u-tip">${a.u.tip}</div>` : '') + '</div>';
+  } else { ciel = null; html = `<div class="u-blok"><div class="u-nadpis">${UI.dennik} Denník</div><div class="u-text">Hlavný príbeh máš zatiaľ dohraný.</div></div>`; }
+  if (v) {
+    const [x, n] = postup(v.u);
+    html += `<div class="u-blok u-volna"><div class="u-nadpis">Popri tom · ${v.kap.meno}</div><div class="u-text">${v.u.text}${n > 1 ? ` <span class="uloha-p">${Math.min(x, n)}/${n}</span>` : ''}</div></div>`;
+  }
+  html = `<button class="u-x" title="Skryť">×</button>${html}<div class="u-klavesy">J – denník</div>`;
+  if (html !== hudHtml) h.innerHTML = hudHtml = html;
+  document.documentElement.style.setProperty('--uloha-dole', (skryty ? 44 : h.offsetTop + h.offsetHeight) + 'px');   // ruzica vetra sa posunie pod panel
+  obnovSmer();
+}
+
+// sipka a vzdialenost sa menia casto, preto sa kvoli nim neprekresluje cely panel
+const STRANY = ['sever', 'severovýchod', 'východ', 'juhovýchod', 'juh', 'juhozápad', 'západ', 'severozápad'];
+function obnovSmer() {
+  const el = $('uloha-hud').querySelector('.u-smer');
+  if (!el || !ciel) return;
+  const p = ctx.poz(), yaw = ctx.smer(), dx = ciel.x - p.x, dz = ciel.z - p.z, d = Math.hypot(dx, dz), tu = d < (ciel.blizko ?? NA_MIESTE);
+  const novy = Math.atan2(dx * Math.cos(yaw) - dz * Math.sin(yaw), -dx * Math.sin(yaw) - dz * Math.cos(yaw)) * 180 / Math.PI;
+  uhol = uhol === null ? novy : uhol + ((novy - uhol) % 360 + 540) % 360 - 180;     // najkratsou cestou, aby sa sipka netocila dookola
+  el.classList.toggle('u-tu', tu);
+  el.firstElementChild.style.transform = `rotate(${uhol}deg)`;
+  const strana = STRANY[Math.round((Math.atan2(dx, -dz) * 180 / Math.PI + 360) / 45) % 8];
+  el.lastElementChild.textContent = tu ? 'Si na mieste' : `${ciel.meno ? ciel.meno + ' · ' : ''}${d < 1000 ? `${Math.round(d / 5) * 5} m` : `${(d / 1000).toFixed(1).replace('.', ',')} km`} · ${strana}`;
+}
+
+// ---------- uvod novej hry: tri vety, potom zmizne (alebo klavesou / klikom) ----------
+export function ukazUvod() {
+  const w = document.createElement('div');
+  w.id = 'uvod';
+  w.innerHTML = '<div><p>V noci prišla búrka a hodila tvoju loď na útesy.</p><p>Zobudil si sa na pustom ostrove. Z vraku zostalo len malé kanoe.</p><p>Na pláži sa niečo leskne. Fľaša s listom…</p><small>Klikni alebo stlač kláves</small></div>';
+  document.body.appendChild(w);
+  const prec = () => { w.style.opacity = 0; setTimeout(() => w.remove(), 1200); removeEventListener('keydown', prec); removeEventListener('mousedown', prec); };
+  setTimeout(() => { addEventListener('keydown', prec); addEventListener('mousedown', prec); }, 600);
+  setTimeout(prec, 11000);
 }
 
 // ---------- okno: otvorena kniha (styly src/ui/dennik.css) ----------
-const RIMSKE = ['I', 'II', 'III', 'IV', 'V'];
+const RIMSKE = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 let zalozka = 'ulohy';      // 'ulohy' | 'listy'
 let vybranaKap = null;      // index kapitoly; null = aktualna
 let vybranyList = null;     // index spravy; null = posledna najdena
@@ -147,12 +219,12 @@ function stranyUloh() {
 
   const k = KAPITOLY[vyb];
   const zostava = k.ulohy.filter(u => !hotove.has(u.id)), splnene = k.ulohy.filter(u => hotove.has(u.id));
-  let prava = `<h2>${k.meno}</h2><p class="d-popis">${k.popis}</p>`;
+  let prava = `<h2>${k.meno}</h2>${k.ciel ? `<div class="d-ciel"><span class="d-stitok">Cieľ kapitoly</span>${k.ciel}</div>` : ''}<p class="d-popis">${k.popis}</p>`;
   if (zostava.length) {
     const u = zostava[0], [nadpis, tip] = casti(u), [x, n] = postup(u);
     const odm = (u.odmena || []).filter(r => PREDMETY[r[0]])
       .map(([id, c]) => `<span class="d-vec" title="${PREDMETY[id].meno}">${PREDMETY[id].ikona}<b>${c}×</b></span>`).join('');
-    prava += `<div class="d-teraz"><div class="d-stitok">Teraz</div><h3>${nadpis}</h3>` + (tip ? `<p class="d-tip">${tip}</p>` : '') +
+    prava += `<div class="d-teraz"><div class="d-stitok">Teraz</div><h3>${nadpis}</h3>` + (u.preco ? `<p class="d-preco"><b>Prečo:</b> ${u.preco}</p>` : '') + (tip ? `<p class="d-tip">${tip}</p>` : '') +
       `<div class="d-postup"><span class="d-pas"><i style="width:${Math.min(x, n) / n * 100}%"></i></span><b>${Math.min(x, n)}/${n}</b></div>` +
       (odm ? `<div class="d-odmena"><span>Odmena</span>${odm}</div>` : '') + '</div>';
     if (zostava[1]) prava += `<div class="d-dalej"><div class="d-stitok">Ďalej</div>${casti(zostava[1])[0]}</div>`;
@@ -222,12 +294,11 @@ function odhalKapitoly() {
   }
 }
 
-export function aktualizujUlohy(dt) {            // volat kazdy snimok; kontrola 2x za sekundu
+export function aktualizujUlohy(dt) {            // volat kazdy snimok
   t += dt;
-  if (t < 0.5) return;
+  if (t < 0.25) return;                         // HUD (sipka) 4x za sekundu, kontrola uloh 2x
   t = 0;
-  odhalKapitoly();
-  skontroluj();
+  if ((polovica = !polovica)) { odhalKapitoly(); skontroluj(); }
   vykresliHud();
   if (otvorene && klucOkna() !== kluc) vykresliOkno();
 }
@@ -236,15 +307,17 @@ export const ulozUlohy = () => ({ h: [...hotove], u: udal, s: skryty });
 export function nacitajUlohy(d) {
   if (!d) return;
   hotove = new Set((d.h || []).filter(id => vsetky.some(u => u.id === id)));
+  for (const u of vsetky) if (u.ak && hotove.has(u.ak)) hotove.add(u.id);   // ulohy pridane neskor nezablokuju stare ulozenie
   udal = d.u || {}; skryty = !!d.s;
+  predtym = null; novaDo = 0;                    // po nacitani nic neblika
 }
 export const stavUloh = () => ({ hotove: [...hotove], udalosti: udal, aktualna: aktualna()?.u.id || null,
   kapitoly: KAPITOLY.map((k, i) => ({ id: k.id, odomknuta: kapOdomknuta(i), hotova: kapHotova(k) })) });
 
-// o = { poz: () => ({x,z}), lodUroven: () => cislo, oznam, zvuk, zavrel: cezEsc => {} }
+// o = { poz: () => ({x,z}), smer: () => yaw kamery, lodUroven: () => najvyssie pasmo, ktore zvladne niektora lod, lodenice: () => [{x,z}], oznam, zvuk, zavrel: cezEsc => {} }
 export function initUlohy(o) {
   ctx = { ...ctx, ...o };
-  $('uloha-hud').addEventListener('click', () => { skryty = true; vykresliHud(); });
+  $('uloha-hud').addEventListener('click', e => { if (e.target.closest('.u-x')) { skryty = true; vykresliHud(); } });
   $('uloha-ukaz').addEventListener('click', () => { skryty = false; vykresliHud(); });
   $('dennik').addEventListener('click', klikVOkne);
   addEventListener('keydown', e => { if (e.code === 'Escape' && !e.repeat && otvorene) { prepniOkno(false); ctx.zavrel(true); } });
