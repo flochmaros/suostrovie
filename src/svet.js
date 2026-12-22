@@ -628,6 +628,8 @@ function postavPredmety(o, skupina, r) {
       const typ = typy[Math.floor(r() * typy.length)];
       if (h > 0.3 && h < 25 && PREDMETY[typ]) pridaj(typ, x, z);
     }
+    // `neskor`: predmety pridane po vydani ostrova - az na konci, aby sa neposunuli id uz zobratych veci v ulozeniach
+    for (const [typ, lx, lz] of def.neskor || []) if (PREDMETY[typ]) pridaj(typ, o.x + lx, o.z + lz);
     return;
   }
   const inland = { palmovy: ['palica', 'kamen', 'kokos'], atol: ['palica', 'kokos', 'kamen'], plytcina: ['palica', 'kokos'],

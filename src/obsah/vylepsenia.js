@@ -6,10 +6,11 @@
 // Polia navyse: ucinok = co to realne da (karta receptu), stupen = 2..4 v rade kanoe (kresli sa rada).
 // main.js po starte zavola nastavLodenicu({ lod, postav }).
 import { recept } from './recepty.js';
-import { DRUHY, SKLAD_PRIRASTOK } from '../kanoe.js';
+import { DRUHY, SKLAD_PRIRASTOK, maxTrup } from '../kanoe.js';
 import { ik } from '../ikony.js';
 
-let ctx = { lod: () => null, postav: () => false };   // lod() = najblizsia lod (alebo null), postav(druh) = false ked nie je miesto
+let ctx = { lod: () => null, kanoe: () => null, postav: () => false };   // lod() = najblizsia lod (alebo null), kanoe() = najblizsie kanoe, postav(druh) = false ked nie je miesto
+const oprav = l => { l.trup = maxTrup(l); };   // v lodenici sa trup zaroven opravi (inak by po zvyseni maxima zdrava lod zacala tiect)
 export const nastavLodenicu = c => { ctx = c; };
 export const lodPriLodenici = () => ctx.lod();
 
@@ -28,12 +29,12 @@ const STUPNE = [
   { na: 3, meno: 'Kanoe III – veľké kanoe', ikona: ik('wood-canoe', '#b07a45'), suroviny: [['drevo', 20], ['bambus', 10], ['vlakno', 12], ['list', 10], ['hlina', 6], ['zivica', 4]],
     popis: 'Väčší trup s plavákom, utesnený hlinou a živicou.', ucinok: ['Doplávaš do 3. pásma (Sopečné ostrovy)', 'Rýchlejšie a lepšie zatáča', 'Trup vydrží viac (70 → 90)'] },
   { na: 4, meno: 'Kanoe IV – dvojtrupová plachetnica', ikona: ik('sailboat', '#efe6cf'), suroviny: [['drevo', 40], ['bambus', 20], ['vlakno', 25], ['list', 20], ['zivica', 8], ['obsidian', 6]],
-    popis: 'Dva trupy vydlabané obsidiánom. V búrke sa neprevráti.', ucinok: ['Doplávaš do 4. pásma (Búrkové útesy) aj ďalej', 'Najrýchlejšie kanoe, drží rovno aj v búrke', 'Trup vydrží viac (90 → 110)'] },
+    popis: 'Dva trupy vydlabané obsidiánom. V búrke stiahni plachtu, inak sa prevráti aj ona.', ucinok: ['Doplávaš do 4. pásma (Búrkové útesy) aj ďalej', 'Najrýchlejšie kanoe, na vlnách najstabilnejšie', 'Trup vydrží viac (90 → 110)'] },
 ];
 for (const u of STUPNE) R({
   id: `kanoe_ur${u.na}`, skupina: 'Cesta ďalej', stupen: u.na, meno: u.meno, ikona: u.ikona, suroviny: u.suroviny, popis: u.popis, ucinok: u.ucinok,
-  podmienka: () => { const l = ctx.lod(); return l?.druh === 'kanoe' && l.uroven === u.na - 1; },
-  akcia: () => ctx.lod().nastavUroven(u.na),
+  podmienka: () => ctx.kanoe()?.uroven === u.na - 1,   // aj ked je blizsie ina lod
+  akcia: () => { const l = ctx.kanoe(); l.nastavUroven(u.na); oprav(l); },
 });
 
 // ---------- vylepsenia: 3 druhy po 3 stupne ----------
@@ -44,7 +45,7 @@ const VYL = [
     ucinok: ['Pádlo ťahá o 15 % viac', 'Plachta ťahá o 20 % viac', 'Loď zatáča o 15 % ostrejšie'],
     cena: [[['bambus', 4], ['vlakno', 6], ['list', 6]], [['drevo', 8], ['bambus', 8], ['vlakno', 10]], [['bambus', 10], ['vlakno', 14], ['musla', 6], ['zivica', 4]]] },
   { id: 'pevnost', kluce: () => ['trup'], meno: 'Pevný trup', ikona: ik('ship-bow', '#b07a45'), popis: 'Hladké vystužené dosky.',
-    ucinok: ['Trup vydrží o 20 % viac', 'Nateká menej vody', 'Loď ľahšie kĺže po vode'],
+    ucinok: ['Trup vydrží o 20 % viac a hneď sa opraví', 'Nateká menej vody', 'Loď ľahšie kĺže po vode'],
     cena: [[['drevo', 8], ['vlakno', 4]], [['drevo', 14], ['vlakno', 8], ['kamen', 4]], [['drevo', 20], ['kamen', 8], ['zivica', 4]]] },
   { id: 'sklad', kluce: () => ['sklad'], meno: 'Väčší sklad', ikona: ik('wooden-crate', '#a87340'), popis: 'Viac miesta na náklad (R pri lodi).',
     ucinok: [`+${SKLAD_PRIRASTOK} políčka v sklade lode`],
@@ -54,7 +55,7 @@ const stupen = (v, l) => Math.min(...v.kluce(l).map(k => l.vyl[k]));
 for (const v of VYL) v.cena.forEach((suroviny, i) => R({
   id: `lod_${v.id}_${i + 1}`, skupina: 'Vylepšenia', meno: `${v.meno} ${'I'.repeat(i + 1)}`, ikona: v.ikona, suroviny, popis: v.popis, ucinok: v.ucinok,
   podmienka: () => { const l = ctx.lod(); return !!l && stupen(v, l) === i; },
-  akcia: () => { const l = ctx.lod(); for (const k of v.kluce(l)) l.vylepsi(k, Math.max(l.vyl[k], i + 1)); },
+  akcia: () => { const l = ctx.lod(); for (const k of v.kluce(l)) l.vylepsi(k, Math.max(l.vyl[k], i + 1)); oprav(l); },
 }));
 
 // ---------- dalsie lode ----------

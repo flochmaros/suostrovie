@@ -322,9 +322,9 @@ hrac.priSplachu = sila => {
 
 // ---------- vstup, inventar ----------
 // ---------- lodenica a lode ----------
-const lodBlizko = (d = 30) => lode.reduce((n, l) => { const k = odTrupu(l, hrac.poz.x, hrac.poz.z); return k < d && (!n || k < n.k) ? { l, k } : n; }, null)?.l ?? null;
+const lodBlizko = (d = 30, zoz = lode) => zoz.reduce((n, l) => { const k = odTrupu(l, hrac.poz.x, hrac.poz.z); return k < d && (!n || k < n.k) ? { l, k } : n; }, null)?.l ?? null;
 nastavLodenicu({
-  lod: () => lodBlizko(),
+  lod: () => lodBlizko(), kanoe: () => lodBlizko(30, lode.filter(l => l.druh === 'kanoe')),
   postav(druh) {
     const L = najblizsiaLodenica(hrac.poz.x, hrac.poz.z, 14);
     if (!L) { oznam('Si ďaleko od lodenice'); return false; }
