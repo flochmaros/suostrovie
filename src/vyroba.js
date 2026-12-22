@@ -3,6 +3,8 @@
 // Suroviny sa z batohu odoberu az po dokonceni animacie (dovtedy su na podlozke len "naoko").
 import { PREDMETY } from './obsah/predmety.js';
 import { RECEPTY } from './obsah/recepty.js';
+import { RADA, lodPriLodenici } from './obsah/vylepsenia.js';
+import { DRUHY } from './kanoe.js';
 import { pocet, vyrob, mozeVyrobit, jeDostupny, obnov, STAVBA_SKUPINY } from './inventar.js';
 import { jeOdomknuty, jeStanicaBlizko, stanicaBezStrechy, menoReceptu, ikonaReceptu, napovedaReceptu, objavRecept, STANICE } from './recepty_odomknute.js';
 import * as P from './podlozka.js';
@@ -113,18 +115,25 @@ function zoznamHtml() {
   }).join('');
 }
 
+// rada kanoe I -> IV nad kartou: kde si a co otvori dalsi stupen
+const radaHtml = r => '<div class="lod-rada">' + RADA.map(s => `<span class="${s.n < r.stupen ? 'mam' : s.n === r.stupen ? 'dalsi' : ''}"><b>${s.rim}</b>${s.meno}<small>${s.kde}</small></span>`).join('<i>›</i>') + '</div>';
+
 function kartaHtml(r) {
   if (!r) return '<p class="popis">Klikni na recept – suroviny sa poskladajú samy.</p>';
   if (!jeOdomknuty(r)) return `<h3 class="tema-nadpis">???</h3><p class="popis">Tento recept ešte nepoznáš.</p><div class="napoveda-receptu">💡 ${napovedaReceptu(r)}</div>`;
   const p = r.vysledok ? PREDMETY[r.vysledok[0]] : null;
   const sur = [...potreby(r)].map(([id, c]) => `<div class="${pocet(id) >= c ? 'ma' : 'chyba'}"><span class="ikona">${ikona(id)}</span><b>${meno(id)}</b><span>${Math.min(pocet(id), 999)}/${c}</span></div>`).join('');
   const kde = r.lodenica ? 'Vyrába sa v lodenici' : r.stanica ? stanicaBezStrechy(r.stanica) ? `${STANICE[r.stanica]} musí stáť pod strechou – v daždi zmokne ☂ ✘` : `Treba: ${STANICE[r.stanica]} nablízku ${jeStanicaBlizko(r.stanica) ? '✔' : '✘'}` : 'Vyrobíš kdekoľvek';
-  return `<h3 class="tema-nadpis">${menoReceptu(r)}</h3><p class="popis">${r.popis ?? p?.popis ?? ''}</p><div class="suroviny">${sur}</div>`
+  return `<h3 class="tema-nadpis">${menoReceptu(r)}</h3><p class="popis">${r.popis ?? p?.popis ?? ''}</p>${r.stupen ? radaHtml(r) : ''}${r.ucinok ? `<ul class="ucinok">${r.ucinok.map(u => `<li>${u}</li>`).join('')}</ul>` : ''}<div class="suroviny">${sur}</div>`
     + `<div class="kde${r.stanica && !jeStanicaBlizko(r.stanica) ? ' chyba' : ''}">${kde}${p ? ` · v batohu ${pocet(p.id)}` : ''}</div>`;
 }
 
 function stanicaHtml(r) {
-  if (rezim === 'lodenica') return '<span class="vy-stanica pri">⚓ Lodenica</span>';
+  if (rezim === 'lodenica') {
+    const l = lodPriLodenici();
+    return l ? `<span class="vy-stanica pri">⚓ Pri lodenici: ${l.druh === 'kanoe' ? 'Kanoe ' + RADA[l.uroven - 1].rim : DRUHY[l.druh].nazov}</span>`
+      : '<span class="vy-stanica treba chyba">⚓ Priveď loď bližšie k lodenici (do 30 m) – potom ju môžeš vylepšiť</span>';
+  }
   return Object.entries(STANICE).map(([k, m]) => {
     const pri = jeStanicaBlizko(k);
     return `<span class="vy-stanica${pri ? ' pri' : ''}${r?.stanica === k ? (pri ? ' treba' : ' treba chyba') : ''}">${m}: ${pri ? 'si pri nej ✔' : stanicaBezStrechy(k) ? 'bez strechy ☂' : 'ďaleko'}</span>`;

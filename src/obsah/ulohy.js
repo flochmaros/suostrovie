@@ -1,11 +1,15 @@
 // Obsah Dennika uloh: kapitoly podla pasiem. Ulohy sa plnia same (logika v src/ulohy.js).
-// uloha = { id, text (kratky nadpis), tip (rucna poznamka v Denniku), typ, ciel, pocet, odmena: [[predmet, n], ...] }
+// uloha = { id, text (kratky nadpis), preco (naco to je), tip (ako na to), typ, ciel, pocet, odmena: [[predmet, n], ...] }
+//   kde (nepovinne) - kam ukazuje sipka v HUD: id ostrova (ostrovy/index.js), 'lodenica' (tvoja), 'dielna' (Dielna predkov);
+//                     majaky, strazcovia, flasa a typ 'blizko' maju miesto same (miestoUlohy v ulohy.js)
+//   ak (nepovinne)  - uloha pridana neskor: v starom ulozeni sa rata ako splnena, ak je splnena uloha s tymto id
 // typy:
 //   'mat'    - maj v batohu `pocet` kusov predmetu `ciel`
 //   'vyrob'  - vyrob predmet/recept `ciel` (id vysledku alebo receptu)
 //   'postav' - postav stavbu typu `ciel` (podlaha, stena, kamenna_pec...)
 //   'pasmo'  - dostan sa do pasma `ciel` (1..5)
-//   'lod'    - nejaka tvoja lod ma uroven >= `ciel`
+//   'lod'    - nejaka tvoja lod zvladne pasmo `ciel` (kanoe urovne N zvladne pasmo N)
+//   'lodenica' - poloz lodenicu
 //   'ohen'   - poloz taborak (pocet kusov)
 //   'upec'   - upec jedlo na ohni (pocet kusov)
 //   'zabi'   - poraz `pocet` nepriatelov druhu `ciel` (id z obsah/nepriatelia.js)
@@ -20,43 +24,58 @@
 // kapitola s `odhal: { x, z, r }` je skryta, kym hrac nepripava do r metrov od x, z
 // kapitola s `volna: true` je dostupna hned a netreba dokoncit predosle (Lovec bezi vedla hlavneho pribehu)
 // Nezname id predmetu v odmene sa preskoci (nespadne).
+// `ciel` kapitoly = jedna veta, naco to cele je (hore v Denniku aj v HUD). `preco` ulohy = naco ju hrac robi, `tip` = ako.
 export const KAPITOLY = [
-  { id: 'k1', meno: 'Stroskotanec', popis: 'Prežiť prvé dni na pustom ostrove.', ulohy: [
-    { id: 'k1_drevo', text: 'Nazbieraj 10 kusov dreva', tip: 'Udieraj do stromov.', typ: 'mat', ciel: 'drevo', pocet: 10, odmena: [['vlakno', 3]] },
-    { id: 'k1_kamen', text: 'Pozbieraj 5 kameňov', tip: 'Ležia na zemi alebo ich vysekáš z balvanov.', typ: 'mat', ciel: 'kamen', pocet: 5, odmena: [['palica', 2]] },
-    { id: 'k1_sekera', text: 'Vyrob si kamennú sekeru', tip: 'Tab → Nástroje.', typ: 'vyrob', ciel: 'kamenna_sekera', pocet: 1, odmena: [['drevo', 4]] },
-    { id: 'k1_ohen', text: 'Vyrob a polož táborák', tip: 'Vyber ho z lišty a stlač F.', typ: 'ohen', pocet: 1, odmena: [['drevo', 4]] },
-    { id: 'k1_upec', text: 'Upeč niečo na táboráku', tip: 'Surové jedlo polož na oheň (E), upečené zober tiež cez E.', typ: 'upec', pocet: 1, odmena: [['kokos', 2]] },
-    { id: 'k1_zjedz', text: 'Zjedz alebo vypi niečo', tip: 'Vyber jedlo a stlač F.', typ: 'zjedz', pocet: 1, odmena: [['banan', 2]] },
-    { id: 'k1_podlaha', text: 'Postav podlahu', tip: 'Stavebné menu otvoríš klávesom B.', typ: 'postav', ciel: 'podlaha', pocet: 1, odmena: [['list', 6]] },
-    { id: 'k1_bambus', text: 'Nazbieraj 10 bambusu', tip: 'Doplávaj na Šumivý háj (severovýchod) – inde bambus nerastie.', typ: 'mat', ciel: 'bambus', pocet: 10, odmena: [['vlakno', 4]] },
-    { id: 'k1_kanoe', text: 'Pridaj kanoe plachtu (úroveň 2)', tip: 'Vylepšenia lode nájdeš v lodenici.', typ: 'lod', ciel: 2, pocet: 1, odmena: [['vlakno', 6], ['musla', 2]] },
-    { id: 'k1_sprava', text: 'Nájdi a prečítaj fľašu so správou', tip: 'Hľadaj na pláži štartovacieho ostrova.', typ: 'sprava', pocet: 1, odmena: [['kokos', 2]] },
-    { id: 'k1_majak', text: 'Nájdi prvý maják', tip: 'Priplávaj do 30 m od neho. Smer je v správe z fľaše.', typ: 'majak_blizko', ciel: 1, pocet: 1, odmena: [['palica', 4]] },
-    { id: 'k1_krab', text: 'Poraz strážcu majáka – Obrovského kraba', tip: 'Uhýbaj pred nápřahom a pri dupote odstúp.', typ: 'zabi', ciel: 'obrovsky_krab', pocet: 1, odmena: [['banan', 4]] },
-    { id: 'k1_kyj', text: 'Vyrob Klepetový kyj', tip: 'Z trofejí strážcu: Tab → Nástroje. Krabiu prilbu nájdeš vo Výstroji.', typ: 'vyrob', ciel: 'klepetovy_kyj', pocet: 1, odmena: [['vlakno', 4], ['drevo', 4]] },
-    { id: 'k1_zapal', text: 'Zapáľ prvý maják', tip: 'E pri päte veže: vlož 20 dreva, 15 kameňa, 10 vlákna a srdce strážcu.', typ: 'majak', ciel: 1, pocet: 1, odmena: [['vlakno', 8], ['kamen', 8]] },
+  { id: 'k1', meno: 'Stroskotanec', ciel: 'Zapáľ prvý maják, aby sa more okolo domova upokojilo.',
+    popis: 'Búrka ti rozbila loď o útesy pustého ostrova. Zostalo ti len malé kanoe. Odkedy zhasli majáky, je more príliš divoké na cestu domov.', ulohy: [
+    { id: 'k1_sprava', text: 'Prečítaj list vo fľaši na pláži', preco: 'Niekto tu žil pred tebou. Možno vie, ako sa odtiaľto dostať.', tip: 'Choď za šípkou po pláži a pri fľaši stlač E.', typ: 'sprava', pocet: 1, odmena: [['kokos', 2]] },
+    { id: 'k1_kamen', text: 'Pozbieraj 5 kameňov', preco: 'Bez nástrojov tu neprežiješ. Z kameňa bude sekera aj ohnisko.', tip: 'Ležia na zemi po celom ostrove, zdvihneš ich klávesom E.', typ: 'mat', ciel: 'kamen', pocet: 5, odmena: [['palica', 2]] },
+    { id: 'k1_sekera', text: 'Vyrob si kamennú sekeru', preco: 'So sekerou zotneš strom oveľa rýchlejšie ako holými rukami.', tip: 'Tab → Výroba → Nástroje: 1 palica, 2 kamene, 2 vlákna. Vlákno natrháš z trávy a kríkov (E).', typ: 'vyrob', ciel: 'kamenna_sekera', pocet: 1, odmena: [['drevo', 4]] },
+    { id: 'k1_drevo', text: 'Nazbieraj 10 kusov dreva', preco: 'Drevo treba na oheň hneď a na lodenicu o chvíľu.', tip: 'Vezmi sekeru do ruky (1–8) a udieraj do paliem.', typ: 'mat', ciel: 'drevo', pocet: 10, odmena: [['vlakno', 3]] },
+    { id: 'k1_ohen', text: 'Vyrob a polož táborák', preco: 'Oheň ťa v noci zahreje, vysuší a upečie jedlo.', tip: 'Tab → Výroba → Tábor: 5 kameňov, 2 drevá, 2 palice. Potom ho vyber v lište a stlač F.', typ: 'ohen', pocet: 1, odmena: [['drevo', 4]] },
+    { id: 'k1_upec', text: 'Upeč niečo na táboráku', preco: 'Upečené jedlo zasýti viac ako surové.', tip: 'Chyť na pláži kraba (E), vezmi ho do ruky a polož na oheň (E). Upečené zober tiež cez E.', typ: 'upec', pocet: 1, odmena: [['kokos', 2]] },
+    { id: 'k1_zjedz', text: 'Najedz sa alebo sa napi', preco: 'Keď si sýty a napitý, zdravie sa ti samo dopĺňa.', tip: 'Vyber jedlo v lište a stlač F. Kokos zaženie aj smäd.', typ: 'zjedz', pocet: 1, odmena: [['banan', 2]] },
+    { id: 'k1_bambus', text: 'Dovez 12 bambusu zo Šumivého hája', preco: 'Z bambusu je lodenica aj sťažeň. Bez nich sa z domovských ostrovov nedostaneš a bambus inde nerastie.', tip: 'Kanoe čaká na vode pri štarte: E nastúpiš, W pádluješ, A a D zatáčaš. Bambus rež sekerou.', typ: 'mat', ciel: 'bambus', pocet: 12, kde: 'sumivy_haj', odmena: [['vlakno', 6], ['list', 6]] },
+    { id: 'k1_lodenica', text: 'Postav lodenicu', preco: 'Len v lodenici sa dajú lode vylepšovať a stavať.', tip: 'Tab → Výroba → Tábor. Vyber ju v lište a stlač F na suchej zemi pri vode. Môže stáť aj tu na háji.', typ: 'lodenica', pocet: 1, odmena: [['list', 6], ['drevo', 6]], ak: 'k1_kanoe' },
+    { id: 'k1_kanoe', text: 'Daj svojmu kanoe plachtu', preco: 'S plachtou ťa ťahá vietor a kanoe zvládne aj vlny v 2. pásme.', tip: 'Priveď kanoe k lodenici, stlač pri nej E a vyber Kanoe II. Plachtu na vode zdvihneš Shiftom.', typ: 'lod', ciel: 2, pocet: 1, kde: 'lodenica', odmena: [['vlakno', 6], ['musla', 2]] },
+    { id: 'k1_majak', text: 'Doplávaj k prvému majáku', preco: 'Maják kedysi krotil búrky. Ak ho opravíš, more sa v okolí upokojí.', tip: 'Stojí na Strážnej skale na východe. Vezmi si jedlo a zbraň.', typ: 'majak_blizko', ciel: 1, pocet: 1, odmena: [['palica', 4]] },
+    { id: 'k1_krab', text: 'Poraz Obrovského kraba', preco: 'Stráži maják a jeho srdce je jediné, čo dokáže zažať lampu.', tip: 'Keď zdvihne klepeto, uhni. Keď sa chystá dupnúť, odbehni ďalej.', typ: 'zabi', ciel: 'obrovsky_krab', pocet: 1, odmena: [['banan', 4]] },
+    { id: 'k1_zapal', text: 'Oprav a zapáľ prvý maják', preco: 'More sa upokojí a pri majáku sa zobudíš, keby si omdlel.', tip: 'E pri päte veže vloží 20 dreva, 15 kameňa, 10 vlákna a srdce strážcu.', typ: 'majak', ciel: 1, pocet: 1, odmena: [['vlakno', 8], ['kamen', 8]] },
   ] },
-  { id: 'k2', meno: 'Močiare predkov', popis: 'Maják svieti a more je pokojnejšie. Na západe a severe ležia mangrovové močiare a džungľa so starými ruinami.', ulohy: [
-    { id: 'k2_pasmo', text: 'Doplávaj do Mangrovových močiarov', tip: 'Asi 1200 m od štartu, na západ alebo sever.', typ: 'pasmo', ciel: 2, pocet: 1, odmena: [['vlakno', 6]] },
-    { id: 'k2_majak', text: 'Nájdi druhý maják', tip: 'Stojí v Krokodílom močiari na západe. Priplávaj do 30 m od neho.', typ: 'majak_blizko', ciel: 2, pocet: 1, odmena: [['banan', 4]] },
-    { id: 'k2_zivica', text: 'Získaj 5 kusov živice', tip: 'Dáva ju gumovník v Džungli predkov. Stopa je v liste pri zrúcanom majáku.', typ: 'mat', ciel: 'zivica', pocet: 5, odmena: [['kamen', 6]] },
-    { id: 'k2_hlina', text: 'Vykop 6 hliny', tip: 'Na Hlinisku, na juhu domovských ostrovov.', typ: 'mat', ciel: 'hlina', pocet: 6, odmena: [['kamen', 4]] },
-    { id: 'k2_pec', text: 'Postav kamennú pec', tip: 'Z kameňa a hliny, v stavebnom menu (B).', typ: 'postav', ciel: 'kamenna_pec', pocet: 1, odmena: [['drevo', 10]] },
-    { id: 'k2_upec', text: 'Upeč na ohni ďalšie 2 jedlá', tip: 'Počítadlo ráta aj tvoje prvé upečené jedlo.', typ: 'upec', pocet: 3, odmena: [['vlakno', 8]] },
-    { id: 'k2_krokodil', text: 'Poraz strážcu majáka – Prastarého krokodíla', tip: 'Pred jeho výpadom uhni do strany.', typ: 'zabi', ciel: 'obrovsky_krokodil', pocet: 1, odmena: [['vlakno', 6], ['drevo', 6]] },
-    { id: 'k2_zapal', text: 'Zapáľ druhý maják', tip: 'E pri päte veže: 30 dreva, 8 živice, 10 hliny a srdce strážcu.', typ: 'majak', ciel: 2, pocet: 1, odmena: [['vlakno', 8], ['kamen', 8]] },
+  { id: 'k2', meno: 'Močiare predkov', ciel: 'Zapáľ druhý maják a prestav kanoe na ďalekú cestu.',
+    popis: 'Maják svieti a more je pokojnejšie. Na západe a severe ležia mangrovové močiare a džungľa so starými ruinami. V kanáloch číha niečo väčšie ako krab.', ulohy: [
+    { id: 'k1_podlaha', text: 'Postav podlahu', preco: 'Je to základ prístrešku. Pracovný stôl pod strechou nezmokne.', tip: 'Stavebné menu otvoríš klávesom B. Na podlahu nadväzujú steny a strecha.', typ: 'postav', ciel: 'podlaha', pocet: 1, odmena: [['list', 6]] },
+    { id: 'k1_ponk', text: 'Postav ponk', preco: 'Pri pracovnom stole vyrobíš lepšie zbrane, aj z trofejí po krabovi.', tip: 'B → Tábor: 6 dreva, 3 kamene, 2 vlákna. V daždi funguje, len keď je pod strechou.', typ: 'postav', ciel: 'ponk', pocet: 1, odmena: [['kamen', 4]], ak: 'k1_kyj' },
+    { id: 'k1_kyj', text: 'Vyrob Klepetový kyj', preco: 'Krokodíl v močiari má hrubú kožu, so sekerou naňho nechoď.', tip: 'Pri ponku: Tab → Výroba → Nástroje. Klepeto a pancier máš z Obrovského kraba.', typ: 'vyrob', ciel: 'klepetovy_kyj', pocet: 1, odmena: [['vlakno', 4], ['drevo', 4]] },
+    { id: 'k2_pasmo', text: 'Doplávaj do Mangrovových močiarov', preco: 'Druhý maják stojí tam, za hranicou domovských ostrovov.', tip: 'Drž sa šípky na západ. Potrebuješ kanoe s plachtou, slabšie tam vlny zalejú.', typ: 'pasmo', ciel: 2, pocet: 1, kde: 'krokodili_mociar', odmena: [['vlakno', 6]] },
+    { id: 'k2_majak', text: 'Nájdi druhý maják', preco: 'Pozri sa, čo mu chýba. Pri veži leží ďalší list.', tip: 'Stojí v Krokodílom močiari. Pozor na strážcu.', typ: 'majak_blizko', ciel: 2, pocet: 1, odmena: [['banan', 4]] },
+    { id: 'k2_zivica', text: 'Získaj 5 kusov živice', preco: 'Živica drží trámy majáka a utesní trup väčšieho kanoe.', tip: 'Dáva ju gumovník v Džungli predkov na severe (E alebo sekera).', typ: 'mat', ciel: 'zivica', pocet: 5, kde: 'dzungla_predkov', odmena: [['kamen', 6]] },
+    { id: 'k2_hlina', text: 'Vykop 6 hliny', preco: 'Hlinu potrebuje maják, pec aj trup kanoe.', tip: 'Je na Hlinisku, na juhu domovských ostrovov. Cestou sa zastav doma.', typ: 'mat', ciel: 'hlina', pocet: 6, kde: 'hlinisko', odmena: [['kamen', 4]] },
+    { id: 'k2_pec', text: 'Postav kamennú pec', preco: 'Upečie viac jedla naraz a dážď ju neuhasí.', tip: 'B → Tábor: 10 kameňa, 6 hliny, 2 drevá.', typ: 'postav', ciel: 'kamenna_pec', pocet: 1, odmena: [['drevo', 10]] },
+    { id: 'k2_upec', text: 'Priprav si zásobu: upeč spolu 3 jedlá', preco: 'Súboj s krokodílom je dlhý a sýty sa hojíš rýchlejšie.', tip: 'Ráta sa aj to, čo si upiekol predtým.', typ: 'upec', pocet: 3, odmena: [['vlakno', 8]] },
+    { id: 'k2_krokodil', text: 'Poraz Prastarého krokodíla', preco: 'Bez jeho srdca druhá lampa nezažne.', tip: 'Pred jeho výpadom uhni do strany.', typ: 'zabi', ciel: 'obrovsky_krokodil', pocet: 1, odmena: [['vlakno', 6], ['drevo', 6]] },
+    { id: 'k2_zapal', text: 'Oprav a zapáľ druhý maják', preco: 'Upokojí sa aj more v močiaroch.', tip: 'E pri päte veže: 30 dreva, 8 živice, 10 hliny a srdce strážcu.', typ: 'majak', ciel: 2, pocet: 1, odmena: [['vlakno', 8], ['kamen', 8]] },
+    { id: 'k2_lod', text: 'Prestav kanoe na Veľké kanoe (III)', preco: 'K sopkám je ďaleko a vlny sú tam vyššie. Kanoe s jednou plachtou by zaliali.', tip: 'V lodenici (E): drevo, bambus, vlákno, list, 6 hliny a 4 živice.', typ: 'lod', ciel: 3, pocet: 1, kde: 'lodenica', odmena: [['kokos', 4]], ak: 'k3_pasmo' },
   ] },
-  { id: 'k3', meno: 'Ohnivé ostrovy', popis: 'Za močiarmi, ďaleko na východe, sa dymia sopky. Čierne sklo z nich ti dá ostrejšie nástroje.', ulohy: [
-    { id: 'k3_pasmo', text: 'Doplávaj na Sopečné ostrovy', tip: 'Asi 2400 m od štartu, na východ.', typ: 'pasmo', ciel: 3, pocet: 1, odmena: [['vlakno', 6]] },
-    { id: 'k2_obsidian', text: 'Získaj 5 kusov obsidiánu', tip: 'Čierne sopečné sklo.', typ: 'mat', ciel: 'obsidian', pocet: 5, odmena: [['kamen', 6]] },
-    { id: 'k3_dielna', text: 'Postav Kamennú dielňu', tip: 'Len v nej sa dá opracovať obsidián. Stavebné menu B.', typ: 'postav', ciel: 'kamenna_dielna', pocet: 1, odmena: [['drevo', 6]] },
-    { id: 'k2_mec', text: 'Vyrob obsidiánový meč', tip: '', typ: 'vyrob', ciel: 'obsidianovy_mec', pocet: 1, odmena: [['bambus', 6]] },
-    { id: 'k2_jastery', text: 'Poraz 3 lávové jaštery', tip: 'Uhýbaj počas ich nápřahu, meč pomôže.', typ: 'zabi', ciel: 'lavovy_jaster', pocet: 3, odmena: [['jasterie_supiny', 2], ['kamen', 4]] },
-    { id: 'k3_obor', text: 'Poraz strážcu – Pradávneho lávového jaštera', tip: 'Stráži maják na Ohnivej hore.', typ: 'zabi', ciel: 'lavovy_obr', pocet: 1, odmena: [['banan', 4]] },
-    { id: 'k3_zapal', text: 'Zapáľ tretí maják', tip: 'E pri päte veže: 20 obsidiánu, 20 kameňa, 10 síry a srdce strážcu.', typ: 'majak', ciel: 3, pocet: 1, odmena: [['vlakno', 8], ['kamen', 8]] },
+  { id: 'k3', meno: 'Ohnivé ostrovy', ciel: 'Zapáľ tretí maják a postav loď, ktorá zvládne búrky.',
+    popis: 'Ďaleko na východe dymia sopky. Čierne sklo z nich je ostrejšie ako čokoľvek, čo máš, a dá sa ním vydlabať poriadny trup.', ulohy: [
+    { id: 'k3_pasmo', text: 'Doplávaj k Ohnivej hore', preco: 'Pod sopkou stojí tretí maják.', tip: 'Plav na východ. Potrebuješ aspoň Veľké kanoe (III).', typ: 'pasmo', ciel: 3, pocet: 1, kde: 'ohniva_hora', odmena: [['vlakno', 6]] },
+    { id: 'k2_obsidian', text: 'Získaj 5 kusov obsidiánu', preco: 'Zo sopečného skla je najlepší meč. Treba ho aj na maják a na loď.', tip: 'Čierne lesklé kamene na Ohnivej hore rozbíjaj krompáčom.', typ: 'mat', ciel: 'obsidian', pocet: 5, kde: 'ohniva_hora', odmena: [['kamen', 6]] },
+    { id: 'k3_dielna', text: 'Postav kamennú dielňu', preco: 'Obsidián sa inde opracovať nedá.', tip: 'B → Tábor: 14 kameňa, 6 dreva, 4 vlákna.', typ: 'postav', ciel: 'kamenna_dielna', pocet: 1, odmena: [['drevo', 6]] },
+    { id: 'k2_mec', text: 'Vyrob obsidiánový meč', preco: 'Lávové jaštery majú tvrdé šupiny.', tip: 'Pri kamennej dielni polož na rohož 1 drevo, 5 obsidiánu a 3 vlákna.', typ: 'vyrob', ciel: 'obsidianovy_mec', pocet: 1, odmena: [['bambus', 6]] },
+    { id: 'k2_jastery', text: 'Poraz 3 lávové jaštery', preco: 'Vyskúšaj si meč, kým stretneš ich predka.', tip: 'Uhýbaj počas ich nápřahu.', typ: 'zabi', ciel: 'lavovy_jaster', pocet: 3, kde: 'ohniva_hora', odmena: [['jasterie_supiny', 2], ['kamen', 4]] },
+    { id: 'k3_obor', text: 'Poraz Pradávneho lávového jaštera', preco: 'Jeho srdce zažne maják a jeho žiar oživí dielňu predkov.', tip: 'Spí v láve na hornej terase Dielne predkov. Zobudí sa, keď prídeš hore.', typ: 'zabi', ciel: 'lavovy_obr', pocet: 1, kde: 'dielna', odmena: [['banan', 4]] },
+    { id: 'k3_zapal', text: 'Oprav a zapáľ tretí maják', preco: 'Upokojí more okolo sopiek.', tip: 'E pri päte veže: 20 obsidiánu, 20 kameňa, 10 síry a srdce strážcu. Síra je na Sírnych prameňoch neďaleko.', typ: 'majak', ciel: 3, pocet: 1, odmena: [['vlakno', 8], ['kamen', 8]] },
+    { id: 'k3_lod', text: 'Postav Dvojtrupovú plachetnicu (IV)', preco: 'Za sopkami sú Búrkové útesy. Kanoe s jedným trupom tam prevráti prvá búrka.', tip: 'V lodenici (E): drevo, bambus, vlákno, list, 8 živice a 6 obsidiánu.', typ: 'lod', ciel: 4, pocet: 1, kde: 'lodenica', odmena: [['kokos', 4]], ak: 'k7_pasmo' },
   ] },
-  { id: 'k4', meno: 'Lovec', volna: true, popis: 'Kameň, prak, luk a fúkačka – naučíš sa loviť zďaleka. Úlohy plníš popri príbehu, v ľubovoľnom poradí.', ulohy: [
+  { id: 'k7', meno: 'Búrkové útesy', ciel: 'Dostaň sa cez krakena k jedinej ceste von zo súostrovia.',
+    popis: 'Okolo celého súostrovia je bariéra útesov. Jediný prieliv von vedie cez Krakenov kotol a ten stráži kraken. Uviazli tu aj piráti, a tí majú loď s delami.', ulohy: [
+    { id: 'k7_pasmo', text: 'Doplávaj k Búrkovým útesom', preco: 'Jediná cesta domov vedie tadiaľto.', tip: 'Prístav stroskotancov na východe je bezpečné prvé pristátie. Daj pozor na skaly tesne pod hladinou.', typ: 'pasmo', ciel: 4, pocet: 1, kde: 'pristav_stroskotancov', odmena: [['kokos', 4]] },
+    { id: 'k7_zub', text: 'Nájdi pirátsku osadu Čierny zub', preco: 'Na krakena potrebuješ loď s delami a jediná kotví u pirátov.', tip: 'Dovnútra sa dá silou alebo v prestrojení. O prestrojení vie viac preživší na Slanom Brode, ďaleko na západe pásma.', typ: 'blizko', ciel: [5280, -780, 700], pocet: 1, odmena: [['sipka', 6]] },
+    { id: 'k7_kraken', text: 'Poraz krakena', preco: 'Stráži prieliv a jeho srdce patrí do štvrtého majáka.', tip: 'Spí v strede Krakenovho kotla. Najprv strieľaj na chápadlá, potom na hlavu.', typ: 'zabi', ciel: 'kraken', pocet: 1, kde: 'krakenov_kotol', odmena: [['zlata_minca', 5]] },
+    { id: 'k7_zapal', text: 'Oprav a zapáľ štvrtý maják', preco: 'Búrky zoslabnú a prieliv do Hmly bude voľný.', tip: 'E pri päte veže: 30 kameňa, 30 dreva, 5 perál a srdce strážcu. Perly sú v Perlovej lagúne.', typ: 'majak', ciel: 4, pocet: 1, odmena: [['zlata_minca', 10]] },
+  ] },
+  { id: 'k4', meno: 'Lovec', volna: true, ciel: 'Nauč sa loviť zďaleka.', popis: 'Kameň, prak, luk a fúkačka – naučíš sa loviť zďaleka. Úlohy plníš popri príbehu, v ľubovoľnom poradí.', ulohy: [
     { id: 'k4_kokos', text: 'Zhoď kokos z palmy kameňom', tip: 'Pravé tlačidlo mieri, ľavé nabíja hod. Trafíš trs kokosov a padnú.', typ: 'kokos_hod', pocet: 1, odmena: [['kamen', 4]] },
     { id: 'k4_prak', text: 'Vyrob si prak', tip: 'Tab → Nástroje: 2 palice, 3 vlákna, list. Munícia sú kamene z batohu.', typ: 'vyrob', ciel: 'prak', pocet: 1, odmena: [['kamen', 6]] },
     { id: 'k4_leguan', text: 'Ulov leguána', tip: 'Je malý a rýchly. Žije na Hlinisku a Strážnej skale.', typ: 'uloven', ciel: 'leguan', pocet: 1, odmena: [['vlakno', 4]] },
@@ -69,7 +88,7 @@ export const KAPITOLY = [
     { id: 'k4_harpuna', text: 'Harpúnou pritiahni sud alebo drevo z mora', tip: 'Lanová harpúna (železo z dielne predkov). Ľavé = navíjať, X = pustiť lano.', typ: 'harpuna_plav', pocet: 1, odmena: [['lano', 2]] },
   ] },
   // skryta kapitola: objavi sa v Denniku, az ked hrac priplava k Ciernemu zubu (`odhal` = stred a polomer v metroch)
-  { id: 'k5', meno: 'Pirátska pevnosť', volna: true, odhal: { x: 5280, z: -780, r: 950 },
+  { id: 'k5', meno: 'Pirátska pevnosť', volna: true, odhal: { x: 5280, z: -780, r: 950 }, ciel: 'Získaj pirátsku loď s delami a poraz s ňou krakena.',
     popis: 'Na Čiernom zube sedia piráti – lupiči vrakov. V prístave kotví ich veľká loď s delami a v klietkach držia zajatých námorníkov. ' +
       'S tou loďou a posádkou by sa dalo postaviť krakenovi.<br><br>' +
       '<b>Dve cesty dnu:</b><br>' +
@@ -87,7 +106,7 @@ export const KAPITOLY = [
 
   // Infiltracia Cierneho zuba (PLAN_INFILTRACIA.md): objavi sa na Slanom Brode (`odhal`). Ulohy plnia casti hry cez udalost
   // `lov` { typ: 'infiltracia', id } (viz hlas v ulohy.js): prezivsi, prevlek (B); brana (C); praca, krcma (D); sabotaz, noc (E); utek (F).
-  { id: 'k6', meno: 'Infiltrácia', volna: true, odhal: { x: -4490, z: 180, r: 900 },
+  { id: 'k6', meno: 'Infiltrácia', volna: true, odhal: { x: -4490, z: 180, r: 900 }, ciel: 'Dostaň sa medzi pirátov v prestrojení a zachráň zajatcov.',
     popis: 'Na Slanom Brode sa skrýva preživší z Lastovičky – lode, ktorú piráti zviedli falošným svetlom na útesy. Jeho kamaráti sedia v klietkach v Čiernom zube a piráti ich chcú pri splne nakŕmiť krakenovi.<br><br>' +
       'Hlavná zbraň tentoraz nie je šabľa: <b>prevlek mŕtveho piráta a jeho verbovací list</b> ťa dostanú cez bránu. V osade sa správaj ticho, robí si prácu a počúvaj v krčme – a keď príde noc pred obetou, vieš, čo robiť.',
     ulohy: [

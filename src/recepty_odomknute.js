@@ -15,7 +15,6 @@ export const NACRTY = {
   lastura: 'Lastúrové brnenie',
   pretekove: 'Pretekárske kanoe',
   barza: 'Barža',
-  plavak: 'Dvojtrupová plachetnica',
   katamaran: 'Katamarán',
 };
 export const STANICE = { ponk: 'Ponk', kamenna_dielna: 'Kamenná dielňa', tkacsky_stav: 'Tkáčsky stav', hrnciarsky_kruh: 'Hrnčiarsky kruh', vyhen: 'Výheň', zbrojnica: 'Zbrojnica' };
@@ -87,7 +86,7 @@ export function nacitajRecepty(data, stare) {
       if (!jeZamykatelny(r)) continue;
       const vysl = r.vysledok?.[0];
       if ((r.kluc && veci.has(r.kluc)) || (vysl && veci.has(vysl)) || (r.stavba && stavby.has(r.stavba)) || stavby.has(r.id)
-        || lode.some(l => r.id === `lod_${l.druh}` || (l.druh === 'kanoe' && /^kanoe_ur/.test(r.id) && +r.id.slice(8) <= l.uroven))) odomknute.add(r.id);
+        || lode.some(l => r.id === `lod_${l.druh}`)) odomknute.add(r.id);
     }
     // kto ma jeden kus sady z nacrtu, pozna celu sadu
     for (const k of Object.keys(NACRTY)) if (RECEPTY.some(r => r.nacrt === k && odomknute.has(r.id))) RECEPTY.forEach(r => { if (r.nacrt === k) odomknute.add(r.id); });

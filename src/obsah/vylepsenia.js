@@ -1,62 +1,70 @@
-// Lodenica: recepty s lodenica:true (vidno ich len v okne lodenice, viz inventar.js).
-//   - postavit novu lod (kanoe, pretekarske, barza, katamaran) - objavi sa na vode pri splave
-//   - vylepsit najblizsiu lod: uroven kanoe + vylepsenia (padlo, plachta, trup, kyl; 3 stupne)
+// Lodenica: recepty s lodenica:true (vidno ich len v okne lodenice, viz inventar.js). Tri zalozky:
+//   - Cesta ďalej:  jedna rada kanoe I -> II -> III -> IV. Kazdy stupen otvori dalsie pasmo mora (maxPasmo v kanoe.js)
+//                   a potrebuje surovinu z pasma, v ktorom hrac prave je (bambus -> zivica -> obsidian).
+//   - Vylepšenia:   rychlost, pevnost, sklad (po 3 stupne) pre hocijaku lod pri lodenici
+//   - Ďalšie lode:  nepovinne lode na nieco specialne (treba nacrt) + nahradne kanoe
+// Polia navyse: ucinok = co to realne da (karta receptu), stupen = 2..4 v rade kanoe (kresli sa rada).
 // main.js po starte zavola nastavLodenicu({ lod, postav }).
 import { recept } from './recepty.js';
-import { DRUHY } from '../kanoe.js';
+import { DRUHY, SKLAD_PRIRASTOK } from '../kanoe.js';
 import { ik } from '../ikony.js';
 
 let ctx = { lod: () => null, postav: () => false };   // lod() = najblizsia lod (alebo null), postav(druh) = false ked nie je miesto
 export const nastavLodenicu = c => { ctx = c; };
+export const lodPriLodenici = () => ctx.lod();
 
 const R = d => recept({ ...d, lodenica: true });   // lodenica: true = recept sa ukaze len v okne lodenice
 
-// ---------- nove lode ----------
-const LODE = [
-  { druh: 'kanoe', ikona: ik('wood-canoe', '#b07a45'), suroviny: [['drevo', 12], ['vlakno', 8], ['list', 4]], popis: 'Základné kanoe (6 políčok skladu)' },
-  { druh: 'pretekove', nacrt: 'pretekove', ikona: ik('canoe', '#d0643a'), suroviny: [['drevo', 20], ['bambus', 14], ['vlakno', 14], ['list', 10], ['musla', 6]], popis: 'rýchle, 4 políčka' },
-  { druh: 'barza', nacrt: 'barza', ikona: ik('raft', '#a87340'), suroviny: [['drevo', 40], ['bambus', 10], ['vlakno', 20], ['list', 8], ['kamen', 6]], popis: 'pomalá, 36 políčok' },
-  { druh: 'katamaran', nacrt: 'katamaran', ikona: ik('sailboat', '#efe6cf'), suroviny: [['drevo', 60], ['bambus', 30], ['vlakno', 40], ['list', 30], ['kamen', 12], ['musla', 12]], popis: 'veľká a rýchla, 40 políčok' },
+// ---------- hlavna rada ----------
+export const RADA = [
+  { n: 1, rim: 'I', meno: 'Kanoe', kde: 'domov' },
+  { n: 2, rim: 'II', meno: 'Plachta', kde: 'močiare' },
+  { n: 3, rim: 'III', meno: 'Veľké kanoe', kde: 'sopky' },
+  { n: 4, rim: 'IV', meno: 'Dvojtrup', kde: 'útesy' },
 ];
-for (const l of LODE) R({
-  id: `lod_${l.druh}`, skupina: 'Postaviť loď', meno: `${DRUHY[l.druh].nazov} – ${l.popis}`, ikona: l.ikona, suroviny: l.suroviny, nacrt: l.nacrt,
-  akcia: () => ctx.postav(l.druh),
-});
-
-// ---------- vylepsenia kanoe (urovne s plachtou a plavakom) ----------
-const UROVNE = [
-  { z: 1, na: 2, meno: 'Kanoe – plachta', ikona: ik('sail', '#efe6cf'), suroviny: [['drevo', 10], ['vlakno', 6], ['list', 8]] },
-  { z: 2, na: 3, kluc: 'hlina', meno: 'Kanoe – väčší trup a plavák (utesnený hlinou)', ikona: ik('wood-canoe', '#b07a45'), suroviny: [['drevo', 20], ['bambus', 10], ['vlakno', 12], ['list', 10], ['hlina', 6]] },
-  { z: 3, na: 4, nacrt: 'plavak', meno: 'Kanoe – dvojtrupová plachetnica', ikona: ik('sailboat', '#efe6cf'), suroviny: [['drevo', 40], ['bambus', 20], ['vlakno', 25], ['list', 20], ['kamen', 6], ['zivica', 8]] },
+const STUPNE = [
+  { na: 2, meno: 'Kanoe II – plachta', ikona: ik('sail', '#efe6cf'), suroviny: [['drevo', 10], ['bambus', 4], ['vlakno', 6], ['list', 8]],
+    popis: 'Bambusový sťažeň a plachta z listov.', ucinok: ['Doplávaš do 2. pásma (Mangrovové močiare)', 'Plachta: Shift, ťahá ťa vietor', 'Trup vydrží viac (50 → 70)'] },
+  { na: 3, meno: 'Kanoe III – veľké kanoe', ikona: ik('wood-canoe', '#b07a45'), suroviny: [['drevo', 20], ['bambus', 10], ['vlakno', 12], ['list', 10], ['hlina', 6], ['zivica', 4]],
+    popis: 'Väčší trup s plavákom, utesnený hlinou a živicou.', ucinok: ['Doplávaš do 3. pásma (Sopečné ostrovy)', 'Rýchlejšie a lepšie zatáča', 'Trup vydrží viac (70 → 90)'] },
+  { na: 4, meno: 'Kanoe IV – dvojtrupová plachetnica', ikona: ik('sailboat', '#efe6cf'), suroviny: [['drevo', 40], ['bambus', 20], ['vlakno', 25], ['list', 20], ['zivica', 8], ['obsidian', 6]],
+    popis: 'Dva trupy vydlabané obsidiánom. V búrke sa neprevráti.', ucinok: ['Doplávaš do 4. pásma (Búrkové útesy) aj ďalej', 'Najrýchlejšie kanoe, drží rovno aj v búrke', 'Trup vydrží viac (90 → 110)'] },
 ];
-for (const u of UROVNE) R({
-  id: `kanoe_ur${u.na}`, skupina: 'Vylepšiť najbližšiu loď', meno: u.meno, ikona: u.ikona, suroviny: u.suroviny, kluc: u.kluc, nacrt: u.nacrt,
-  podmienka: () => { const l = ctx.lod(); return l?.druh === 'kanoe' && l.uroven === u.z; },
+for (const u of STUPNE) R({
+  id: `kanoe_ur${u.na}`, skupina: 'Cesta ďalej', stupen: u.na, meno: u.meno, ikona: u.ikona, suroviny: u.suroviny, popis: u.popis, ucinok: u.ucinok,
+  podmienka: () => { const l = ctx.lod(); return l?.druh === 'kanoe' && l.uroven === u.na - 1; },
   akcia: () => ctx.lod().nastavUroven(u.na),
 });
 
-// ---------- vylepsenia rychlosti a obratnosti (3 stupne, kazdy drahsi) ----------
+// ---------- vylepsenia: 3 druhy po 3 stupne ----------
+// kluce = polia lod.vyl v kanoe.js (ukladaju sa po starom, preto stare ulozenia sedia); stupen = najnizsie z nich
+const S_VLASTNYM = ['pretekove', 'barza', 'katamaran'];   // tieto lode maju aj vyl.tr (vacsia plachta na modeli)
 const VYL = [
-  { kluc: 'pad', meno: 'Silnejšie pádlo / vesla', ikona: ik('paddles', '#c9a06a'), cena: [[['bambus', 4], ['vlakno', 4]], [['bambus', 8], ['vlakno', 8], ['kamen', 3]], [['drevo', 10], ['bambus', 12], ['vlakno', 12], ['musla', 6]]] },
-  { kluc: 'plachta', meno: 'Lepšia plachta', ikona: ik('sail', '#efe6cf'), plachta: true, cena: [[['list', 8], ['vlakno', 8]], [['list', 14], ['vlakno', 14], ['bambus', 4]], [['list', 22], ['vlakno', 22], ['bambus', 8], ['musla', 6]]] },
-  { kluc: 'trup', meno: 'Hladší trup (menší odpor vody)', ikona: ik('ship-bow', '#b07a45'), cena: [[['drevo', 6], ['vlakno', 4]], [['drevo', 12], ['vlakno', 8], ['kamen', 4]], [['drevo', 20], ['vlakno', 14], ['kamen', 8], ['musla', 6]]] },
-  { kluc: 'sklad', meno: 'Väčší sklad (+4 políčka)', ikona: ik('wooden-crate', '#a87340'), cena: [[['drevo', 6], ['vlakno', 6]], [['drevo', 12], ['vlakno', 10], ['bambus', 6]], [['drevo', 20], ['vlakno', 16], ['bambus', 10], ['kamen', 4]]] },
-  { kluc: 'kyl', meno: 'Väčší kýl (obratnosť)', ikona: ik('kyl', '#b07a45'), cena: [[['drevo', 5], ['kamen', 2]], [['drevo', 10], ['kamen', 5], ['vlakno', 6]], [['drevo', 16], ['kamen', 8], ['vlakno', 12], ['bambus', 6]]] },
+  { id: 'rychlost', kluce: l => ['pad', 'plachta', 'kyl', ...(S_VLASTNYM.includes(l.druh) ? ['tr'] : [])], meno: 'Rýchlosť', ikona: ik('paddles', '#c9a06a'), popis: 'Lepšie pádla, plachta a kormidlo.',
+    ucinok: ['Pádlo ťahá o 15 % viac', 'Plachta ťahá o 20 % viac', 'Loď zatáča o 15 % ostrejšie'],
+    cena: [[['bambus', 4], ['vlakno', 6], ['list', 6]], [['drevo', 8], ['bambus', 8], ['vlakno', 10]], [['bambus', 10], ['vlakno', 14], ['musla', 6], ['zivica', 4]]] },
+  { id: 'pevnost', kluce: () => ['trup'], meno: 'Pevný trup', ikona: ik('ship-bow', '#b07a45'), popis: 'Hladké vystužené dosky.',
+    ucinok: ['Trup vydrží o 20 % viac', 'Nateká menej vody', 'Loď ľahšie kĺže po vode'],
+    cena: [[['drevo', 8], ['vlakno', 4]], [['drevo', 14], ['vlakno', 8], ['kamen', 4]], [['drevo', 20], ['kamen', 8], ['zivica', 4]]] },
+  { id: 'sklad', kluce: () => ['sklad'], meno: 'Väčší sklad', ikona: ik('wooden-crate', '#a87340'), popis: 'Viac miesta na náklad (R pri lodi).',
+    ucinok: [`+${SKLAD_PRIRASTOK} políčka v sklade lode`],
+    cena: [[['drevo', 6], ['vlakno', 6]], [['drevo', 12], ['vlakno', 10], ['bambus', 6]], [['drevo', 20], ['vlakno', 16], ['bambus', 10], ['kamen', 4]]] },
 ];
+const stupen = (v, l) => Math.min(...v.kluce(l).map(k => l.vyl[k]));
 for (const v of VYL) v.cena.forEach((suroviny, i) => R({
-  id: `lod_${v.kluc}_${i + 1}`, skupina: 'Vylepšiť najbližšiu loď', meno: `${v.meno} ${'I'.repeat(i + 1)}`, ikona: v.ikona, suroviny,
-  podmienka: () => { const l = ctx.lod(); return !!l && l.vyl[v.kluc] === i && (!v.plachta || !!l.plachta); },
-  akcia: () => ctx.lod().vylepsi(v.kluc, i + 1),
+  id: `lod_${v.id}_${i + 1}`, skupina: 'Vylepšenia', meno: `${v.meno} ${'I'.repeat(i + 1)}`, ikona: v.ikona, suroviny, popis: v.popis, ucinok: v.ucinok,
+  podmienka: () => { const l = ctx.lod(); return !!l && stupen(v, l) === i; },
+  akcia: () => { const l = ctx.lod(); for (const k of v.kluce(l)) l.vylepsi(k, Math.max(l.vyl[k], i + 1)); },
 }));
 
-// ---------- vylepsenia konkretnej lode (3 stupne; kanoe ma svoje urovne vyssie): vacsia plachta, pevnejsi trup, rychlejsie padlo/vesla ----------
-const LOD_VYL = {
-  pretekove: [['Dlhší bambusový sťažeň', ik('sail', '#efe6cf'), [['bambus', 10], ['vlakno', 8], ['list', 6]]], ['Vystužený trup', ik('ship-bow', '#d0643a'), [['drevo', 10], ['bambus', 12], ['vlakno', 10], ['musla', 4]]], ['Ľahké plaváky', ik('wood-canoe', '#d0643a'), [['bambus', 20], ['vlakno', 16], ['kamen', 6], ['musla', 8]]]],
-  barza: [['Väčšia štvorcová plachta', ik('sail', '#efe6cf'), [['list', 14], ['vlakno', 12], ['drevo', 8]]], ['Vystužené klady', ik('packed-planks', '#b88a56'), [['drevo', 24], ['vlakno', 14], ['kamen', 6]]], ['Dlhé kormidlové veslo', ik('paddles', '#c9a06a'), [['drevo', 30], ['bambus', 14], ['vlakno', 18], ['musla', 6]]]],
-  katamaran: [['Génua (predná plachta)', ik('sail', '#efe6cf'), [['list', 24], ['vlakno', 18], ['bambus', 10]]], ['Vystužené trupy', ik('ship-bow', '#b07a45'), [['drevo', 36], ['vlakno', 22], ['kamen', 10]]], ['Navigačné lano a kormidlo', ik('rope-coil', '#c9a36a'), [['drevo', 40], ['bambus', 20], ['vlakno', 30], ['kamen', 12], ['musla', 10]]]],
-};
-for (const [druh, stupne] of Object.entries(LOD_VYL)) stupne.forEach(([meno, ikona, suroviny], i) => R({
-  id: `lod_${druh}_tr${i + 1}`, skupina: 'Vylepšiť najbližšiu loď', meno: `${DRUHY[druh].nazov}: ${meno}`, ikona, suroviny,
-  podmienka: () => { const l = ctx.lod(); return l?.druh === druh && l.vyl.tr === i; },
-  akcia: () => ctx.lod().vylepsi('tr', i + 1),
-}));
+// ---------- dalsie lode ----------
+const LODE = [
+  { druh: 'kanoe', ikona: ik('wood-canoe', '#b07a45'), suroviny: [['drevo', 12], ['vlakno', 8], ['list', 4]], popis: 'Náhradné kanoe, keby si o svoje prišiel.', ucinok: ['Len pre 1. pásmo, začína bez plachty', 'Sklad: 6 políčok'] },
+  { druh: 'pretekove', nacrt: 'pretekove', ikona: ik('canoe', '#d0643a'), suroviny: [['drevo', 20], ['bambus', 14], ['vlakno', 14], ['list', 10], ['musla', 6]], popis: 'Úzke a veľmi rýchle, na krátke cesty naľahko.', ucinok: ['Najrýchlejšie pádlovanie', 'Zvládne 1. a 2. pásmo', 'Sklad: len 4 políčka'] },
+  { druh: 'barza', nacrt: 'barza', ikona: ik('raft', '#a87340'), suroviny: [['drevo', 40], ['bambus', 10], ['vlakno', 20], ['list', 8], ['kamen', 6]], popis: 'Pomalá pltť na zvážanie materiálu.', ucinok: ['Sklad: 36 políčok', 'Zvládne 1. a 2. pásmo', 'Pevný trup, dá sa po nej chodiť'] },
+  { druh: 'katamaran', nacrt: 'katamaran', ikona: ik('sailboat', '#efe6cf'), suroviny: [['drevo', 60], ['bambus', 30], ['vlakno', 40], ['list', 30], ['kamen', 12], ['musla', 12]], popis: 'Veľká loď na dlhé výpravy.', ucinok: ['Zvládne všetky pásma', 'Sklad: 40 políčok', 'Najsilnejšia plachta, dá sa po nej chodiť'] },
+];
+for (const l of LODE) R({
+  id: `lod_${l.druh}`, skupina: 'Ďalšie lode', meno: DRUHY[l.druh].nazov, ikona: l.ikona, suroviny: l.suroviny, nacrt: l.nacrt, popis: l.popis, ucinok: l.ucinok,
+  akcia: () => ctx.postav(l.druh),
+});
