@@ -1,16 +1,17 @@
 # 🧭 STAV projektu Súostrovie
-*Nástenka. Vedie ju Veliteľ, robotníci ju upravujú na konci svojej práce. Pravidlá: `CLAUDE.md` → „Organizácia sessions“.*
-*Naposledy upravené: 17. 12. 2026*
+*Nástenka. Vedie ju Veliteľ, robotníci ju upravujú na konci svojej práce. Pravidlá: `CLAUDE.md` → „Organizácia práce“.*
+*Naposledy upravené: 22. 12. 2026*
 
 ## 🧭 Kam písať
-Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ**. Do robotníkov (🔨) píš, len keď sa ťa niečo pýtajú.
+Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ**. Robotníci bežia skryto pod ním.
 
 ## ⚙️ Beží teraz (max 3)
 | Robotník | Čo robí | Vetva |
 |---|---|---|
-| 🔨 Svet · Úvod, Denník a postup lodí (Opus) | príbehová kapitola 1, „prečo“ pri úlohách, smer k cieľu, jedna rada lodí | `uvod-dennik-lode` |
+| — | | |
 
 ## 👉 Čaká na teba
+- **Vyskúšaj v hre:** nový úvod, Denník a lode. Najlepšie **nová hra v prázdnom slote** (stará hra ide ďalej tiež). Sleduj, či vždy vieš, čo robiť, prečo a kam. V lodenici (E) si pozri Cesta ďalej a Vylepšenia. Zlúčené 22. 12.
 - **Vyskúšaj v hre:** Infiltrácia F – útek a hľadanosť. Konzola `hra.infiltracia().skok('nahanacka')` (ukradnutá loď, 3 hviezdy, člny za tebou; skús zísť od kormidla k hlavnému stožiaru a drž **E** = obchodná vlajka, z diaľky ťa nespoznajú), `'kotol'` (kraken + kapitán v člne; `hra.kraken().zabi()` = kapitán uteká), `'utek'` na novej hre (laná a kotva pri móle). Zlúčené 17. 12.
 - **Vyskúšaj v hre:** s nenabitou pištoľou pri lodi stlač **R** (nabije; po nabití R otvorí sklad). Polož vec (**Z**) pred dvere a stlač **E** – najprv ju zdvihne, druhé E otvorí dvere. Zlúčené 17. 12.
 - **Vyskúšaj v hre:** Infiltrácia E – sabotáže (drž **E**: prášok do rumu v krčme, vedro zo studne do sudov s prachom, zakliniť delo, lampa na brehu pri ústí kanála) a noc obety na spln (čln so zajatcom: drž E pri ňom = záchrana). Konzola `hra.infiltracia().skok('sabotaz')`, `'prach'`, `'svetlo'`, `'obeta'`, `'noc'`. Zlúčené 17. 12.
@@ -25,9 +26,6 @@ Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ*
 - **Vyskúšaj v hre:** novú oblohu (hviezdy, večernica, tieň Zeme, mesiac podľa fázy, červánky). Zlúčené 16. 12.
 
 ## 📋 Ďalej v pláne (Veliteľ spúšťa po jednom, max 3 naraz)
-**!! Z tvojho hrania 17. 12. (nový save bez konzoly):**
-- **Úvod a Denník** (Opus): kapitola 1 je zoznam bez dôvodu („10 dreva“ – načo?), fľaša so správou je až 10. úloha, nevieš, kam ísť ani prečo bambus. Nové: príbeh hneď na začiatku, každá úloha povie *prečo*, hore v Denníku cieľ kapitoly, značka/smer k cieľu (dá sa vziať zo starej vetvy `claude/panel-uloh-93e43b`).
-- **Lode – nový postup** (Opus, spolu s úvodom): dnes 3 prekrývajúce sa systémy (úrovne kanoe 1–4 + 15 vylepšení pádlo/plachta/trup/sklad/kýl + 3 stupne pre každú loď + 4 druhy lodí), všetko z tých istých surovín. Lodenica potrebuje bambus z Šumivého hája, a to hra nevysvetlí. Nové: jedna jasná rada, kde každý stupeň lode otvára ďalšie pásmo (dosah, vlny, útesy).
 0. **Dohrávací týždeň** (nástroj `hra.foto` je hotový): jeden robotník prejde hru od štartu po maják 4 ako hráč a opraví, čo nájde. Žiadne nové funkcie.
    Už vidno na záberoch: zvislý šev v búrkovej stene na západe (`pocasie.js`, `atan` v oblakoch) · pruhy peny na prúde sú veľmi široké s ostrými hranami · vnútra domov v Čiernom zube sú bledé a ploché · osada má najmenej FPS (34 v paneli).
    Neoverené po vlne 3: výstrel z dela do člna, streľba posádky a mokrý prach v boji (E).
@@ -38,11 +36,12 @@ Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ*
 5. **Osada – drobnosti** (jeden robotník, po nábytku): sieť pirátov hlási 67 zlých hrán (`hra.pirati().siet()`) · nikto nevyskúšal paľbu z fortu na loď · kamenné cesty z diaľky miznú. Odovzdania O/A–E sú v shared notes session Piráti 2.0.
 
 ## 💤 Odložené (nezlúčené staré vetvy, nič sa nestratilo)
-- `claude/panel-uloh-93e43b` (11. 12.): panel úloh s tipom, smerom a vzdialenosťou
+- `claude/panel-uloh-93e43b` (11. 12.): panel so šípkou je už v hre; ostali nepoužité nápovedy krokov pri dielni, bossoch a krakenovi (`napoveda_miest.js`)
 - `claude/relaxed-hawking-f11873` (2. 12.): vodopád zo Záhrady strážcov z Blenderu
 - `claude/zbrojnica-sklad-aac28c` (1. 12.): starší pokus o Zbrojnicu (zrejme nahradený tým, čo je v main)
 
 ## ✅ Hotové posledné dni
+- 22. 12.: Nový úvod, Denník s dôvodmi a šípkou, kapitola Búrkové útesy, jedna rada lodí v lodenici
 - 17. 12.: Infiltrácia F – hľadanosť, naháňačka hliadkovými člnmi, vlajka, kapitán pri krakenovi
 - 17. 12.: Klávesy – nenabitá zbraň si R berie na nabitie, jedno E spraví jednu vec, v dielni Q mení len formu
 - 17. 12.: Infiltrácia E – sabotáže, noc obety s krakenom, noc útoku podľa prípravy
