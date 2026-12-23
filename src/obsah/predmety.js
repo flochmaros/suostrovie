@@ -123,11 +123,11 @@ predmet('nacrt', { meno: 'Starý náčrt', ikona: ik('spiral-shell', '#e8d6a8'),
 
 // ---- tabor ----
 // polozit: 'taborak' = klavesa F polozi predmet pred postavu (spracuva main.js + ohen.js)
-predmet('taborak', { meno: 'Táborák', ikona: ik('campfire', '#ef7a2f'), kopa: 5, polozit: 'taborak', popis: 'Kruh kameňov s drevom. Polož (F), prikladaj drevo (E), pečie jedlo a hreje.',
+predmet('taborak', { meno: 'Táborák', ikona: ik('campfire', '#ef7a2f'), kopa: 5, polozit: 'taborak', popis: 'Kruh kameňov s drevom. Prikladaj drevo (E), pečie jedlo a hreje.',
   model: modelTaborak() });
 
 // ---- lodenica (polozit: 'lodenica' = klavesa F polozi lodenicu pri brehu, spracuva main.js + lodenica.js) ----
-predmet('lodenica', { meno: 'Lodenica', ikona: ik('wood-canoe', '#b07a45', ['claw-hammer', '#b8b2a6', .55, 250, -20]), kopa: 2, polozit: 'lodenica', popis: 'Stavba pri vode. Polož (F) na breh do 40 m od vody; v nej staviaš a vylepšuješ lode (E).',
+predmet('lodenica', { meno: 'Lodenica', ikona: ik('wood-canoe', '#b07a45', ['claw-hammer', '#b8b2a6', .55, 250, -20]), kopa: 2, polozit: 'lodenica', popis: 'Stavba pri vode, na brehu do 40 m od hlbokej vody; v nej staviaš a vylepšuješ lode (E).',
   model: modelLodenica() });
 
 // ---- infiltracia Cierneho zuba (PLAN_INFILTRACIA.md, cast B): rum, verbovaci list, uspavaci prasok ----

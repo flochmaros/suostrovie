@@ -65,6 +65,7 @@ function bez(s, otoc = null) {
 }
 function tah(txt) {
   const [co, n] = txt.split(/\s+/), c = Math.min(MAX, parseFloat((n || '').replace(',', '.')) || 0);
+  if (parseFloat(n) > MAX && !/^(VPRAVO|VLAVO|HORE|DOLE)$/.test(co)) ulovene.push(`(jeden ťah trvá najviac ${MAX} s)`);
   if (/^CAKAJ$/.test(co)) return bez(c || 1);
   const o = { VPRAVO: [1, 0], VLAVO: [-1, 0], HORE: [0, -1], DOLE: [0, 1] }[co];
   if (o) { const st = Math.min(180, parseFloat(n) || 30) * Math.PI / 180 / (CITLIVOST * nastavenia.citlivost); return bez(0.25, o.map(v => v * st)); }

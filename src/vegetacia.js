@@ -199,7 +199,7 @@ export function postavVegetaciu(o, skupina, r, h, zobrate) {
       return;
     }
     if (druh === 'kamienky') {
-      if (b.y > -3) pridaj(druhB(b), 0, b.x, b.y - 0.05, b.z, 0.12 + r() * 0.35, 0.1, null, 1);
+      if (b.y > -3) pridaj(druhB(b), 0, b.x, b.y - 0.03, b.z, 0.05 + r() * 0.1, 0.1, null, 1);   // len strk: vacsie vyzerali ako kamen na zbieranie
       return;
     }
     if (druh === 'balvan') {

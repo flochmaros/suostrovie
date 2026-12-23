@@ -107,12 +107,15 @@ const najblizsie = (body, p) => body.reduce((n, b) => { const d = Math.hypot(b.x
 const ostrov = id => MENOVANE_OSTROVY.find(o => o.id === id);
 // bod vo svete, kam uloha posiela (null = da sa splnit hocikde)
 function miestoUlohy(u) {
+  for (const [id, n] of u.treba || []) if (pocet(id) < n) {          // sipka k najblizsej chybajucej surovine na zemi
+    const m = ctx.naZemi(id);
+    if (m) return { x: m.position.x, z: m.position.z, meno: PREDMETY[id].meno, blizko: 2 };
+  }
   if (u.kde === 'lodenica') { const l = najblizsie(ctx.lodenice(), ctx.poz()); return l && { ...l, meno: 'Lodenica', blizko: 12 }; }
   if (u.kde === 'dielna') { const o = ostrov('ohniva_hora'), b = zDielne(0, 91); return o && { x: o.x + b[0], z: o.z + b[1], meno: 'Dielňa predkov' }; }
   if (u.kde) { const o = ostrov(u.kde); return o && { x: o.x, z: o.z, meno: o.meno, blizko: o.R }; }
   switch (u.typ) {
     case 'sprava': { const f = polohaFlase(0) || polohaFlase(1); return f && { x: f.x, z: f.z, blizko: 6 }; }
-    case 'mat': { const m = u.naZemi && ctx.naZemi(u.ciel); return m ? { x: m.position.x, z: m.position.z, meno: 'najbližší', blizko: 2 } : null; }   // sipka k najblizsiemu kusu na zemi
     case 'blizko': return { x: u.ciel[0], z: u.ciel[1] };
     case 'majak_blizko': case 'majak': { const m = polohaMajaka(u.ciel); return m && { x: m.x, z: m.z, meno: m.ostrov?.meno }; }
     case 'zabi': { const m = majaky.find(m => m.def.strazca === u.ciel); return m ? { x: m.x, z: m.z, meno: m.ostrov?.meno } : null; }
