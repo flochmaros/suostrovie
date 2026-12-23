@@ -7,6 +7,7 @@
 //       initSkalyMore(scena, utesy)    modely (instancing po sektoroch) + pena; utesy = zoznam podvodnych utesov (dostanu penu)
 //       aktualizujSkalyMore(dt, t, x, z)  viditelnost sektorov a animacia peny
 //       stavSkal()                     pre konzolu hra.skaly()
+import { uNoc } from './ocean.js';
 import * as THREE from 'three';
 import { pasmo, vzdialenostOdStartu, polomerRetaze, POCET_RETAZI, MENOVANE_OSTROVY, ostrovVBunke, vyskaTerenu, SEED, BUNKA } from './svet.js';
 import { VRSTVA_VODA } from './grafika.js';
@@ -151,7 +152,7 @@ function texturaPeny() {
 
 const SEKTORY = 32, DOHLAD = { balvan: 1500, stlp: 2600, platna: 1100, pena: 2400 };
 const sektory = [];     // { im, druh, zhluky, kruh }
-const uT = { value: 0 };
+const uT = { value: 0 }; let matPena = null;
 let zapnute = true, vsetky = [], polePocet = 0, scenaRef = null;
 
 export function initSkalyMore(scena, utesy) {
@@ -178,7 +179,7 @@ export function initSkalyMore(scena, utesy) {
     im.computeBoundingSphere(); im.visible = false; im.userData.cast = 'skaly'; sektory.push({ im, druh }); scena.add(im);
   }
   // pena
-  const penaMat = new THREE.MeshBasicMaterial({ map: texturaPeny(), transparent: true, depthWrite: false, opacity: 1.0, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const penaMat = matPena = new THREE.MeshBasicMaterial({ map: texturaPeny(), transparent: true, depthWrite: false, opacity: 1.0, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   penaMat.onBeforeCompile = sh => {
     sh.uniforms.uT = uT;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT; varying float vPulz;')
@@ -200,7 +201,7 @@ export function initSkalyMore(scena, utesy) {
 }
 
 export function aktualizujSkalyMore(dt, t, x, z) {
-  uT.value = t;
+  uT.value = t; matPena?.color.setScalar(1 - 0.86 * uNoc.value);      // pena nema svetla zo sceny: v noci by svietila
   for (const s of sektory) { const k = s.im.boundingSphere; s.im.visible = zapnute && Math.hypot(k.center.x - x, k.center.z - z) < k.radius + DOHLAD[s.druh]; }
 }
 

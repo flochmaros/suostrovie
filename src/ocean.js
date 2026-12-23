@@ -66,6 +66,7 @@ export const VODA = { u: null };           // uniformy materialu vody (plni sa v
 export const uPriliv = { value: 0 };
 // noc 0..1 (nastavuje pocasie.js) - svietiaci plankton, meduzy
 export const uNoc = { value: 0 };
+export const uKaust = { value: 1 };               // svetelna siet na dne: 1 = slnko vysoko, 0 = pri obzore, pod mrakmi a v noci (nastavuje pocasie.js)
 export const uFaklaPoz = { value: new THREE.Vector3() };     // nastavuje fakla.js
 export const uFaklaFarba = { value: new THREE.Color(0, 0, 0) };
 // poruchy hladiny pre plankton: (x, z, cas vzniku, polomer) - kruhovy zasobnik, plni aktualizuj()

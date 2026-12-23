@@ -16,7 +16,7 @@
 // (dazd, vlny, narazy, blesky) hlboky ~1500 m a potom sa vyjasni.
 import * as THREE from 'three';
 import { SLNKO, FARBA_HMLY } from './grafika.js';
-import { VODA, uNoc, upokojenePasma, burkaVlny } from './ocean.js';
+import { VODA, uNoc, uKaust, upokojenePasma, burkaVlny } from './ocean.js';
 import { initNoc, aktualizujNoc } from './noc.js';
 import { pasmoPlynule } from './svet.js';
 import { dazd as zvukDazd, noc as zvukNoc, hrom } from './zvuk.js';
@@ -758,7 +758,7 @@ export function aktualizujPocasie(dt, cas, stred) {
   zvukDazd(dazd, pod);
   zvukNoc(noc * (1 - dazd), pod);
   // noc: farebne ladenie obrazu, svietiaci plankton + meduzy, svetlusky
-  uNoc.value = noc;
+  uNoc.value = noc; uKaust.value = 0.06 + 0.94 * svetlo;
   if (g.uNocGrad) g.uNocGrad.value = noc * (1 - flash);
   aktualizujNoc(cas, noc, dazd, stred);
 

@@ -244,7 +244,7 @@ export default {
     s.kvader(K.tmavy, Math.hypot(B[0] - A[0], B[1] - A[1]), 0.5, 1.9, (A[0] + B[0]) / 2, MESTO.y + 8.5, (A[1] + B[1]) / 2, ang);
     s.kvader(0x45f0d4, Math.hypot(B[0] - A[0], B[1] - A[1]) - 1, 0.1, 0.6, (A[0] + B[0]) / 2, MESTO.y + 8.8, (A[1] + B[1]) / 2, ang);
     s.jazierko(BAZEN[0], BAZEN[1], 11, Q.vyska(...BAZEN) + 0.35);
-    for (let i = 0; i < 22; i++) { const a = i / 22 * 6.283; s.kamen(i % 2 ? 0x7f90a4 : 0x99a8b6, 0.9 + r() * 0.7, BAZEN[0] + Math.cos(a) * 12, Q.vyska(...BAZEN) + 0.2, BAZEN[1] + Math.sin(a) * 12, 0.8); }
+    for (let i = 0; i < 22; i++) { const a = i / 22 * 6.283; s.kamen(i % 2 ? 0x65727f : 0x76828c, 0.9 + r() * 0.7, BAZEN[0] + Math.cos(a) * 12, Q.vyska(...BAZEN) + 0.2, BAZEN[1] + Math.sin(a) * 12, 0.8); }
     s.hlava(BAZEN[0] - 4, Q.vyska(BAZEN[0] - 4, BAZEN[1] + 13) - 0.4, BAZEN[1] + 14, Math.PI - 0.3, 1.6);
 
     // ---------- svatyna na zapadnom stite (vyhliadka) ----------

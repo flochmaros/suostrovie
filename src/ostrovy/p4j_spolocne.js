@@ -54,7 +54,7 @@ export function ruzovyPiesok(f, k) { if (k > 0) primiesaj(f.piesok, KORALOVE, k)
 // ---------- stavebnica ruin ----------
 export const K = {
   kamen: 0x98977f, tmavy: 0x74796a, svetly: 0xb4ae92, mokry: 0x55695c, mach: 0x66b53c, mach2: 0x4e9a34,
-  skala: 0x7f90a4, skala2: 0x687a90, skala3: 0x99a8b6, cierna: 0x45424c,
+  skala: 0x65727f, skala2: 0x55626f, skala3: 0x76828c, cierna: 0x45424c,
   drevo: 0x7a5a38, hlinene: 0xb96f45, zlato: 0xf2c040, trava: 0x7cc93e,
   runa: 0x45f0d4, plamen: 0x7affc8,
 };
