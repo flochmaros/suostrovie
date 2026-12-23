@@ -101,7 +101,7 @@ export const KAPITOLY = [
     { id: 'k5_dnu', text: 'Dostaň sa do pevnosti', tip: 'Útokom cez bránu z mora, alebo v noci potichu cez Pašerácku jaskyňu na severe ostrova (vplávaš kanoe).', typ: 'pevnost', ciel: 'dnu', pocet: 1, odmena: [['sipka', 6]] },
     { id: 'k5_namornici', text: 'Osloboď zajatých námorníkov', tip: 'Klietky sú vo väzení vzadu na nádvorí. Kľúč nosí kapitán: potichu mu ho vezmi, keď spí alebo je uspaný (E), alebo ho porazíš a vzdá sa. Zámok sa dá aj vypáčiť (drž E) – ale robí to hluk.', typ: 'pevnost', ciel: 'oslobod', pocet: 2, odmena: [['delova_gula', 6]] },
     { id: 'k5_lod', text: 'Ukradni pirátsku loď', tip: 'Oslobodení námorníci bežia k móle. Keď sú pri lodi aspoň dvaja, nastúp na palubu.', typ: 'pevnost', ciel: 'lod', pocet: 1, odmena: [['delova_gula', 10], ['zlata_minca', 5]] },
-    { id: 'k5_kotol', text: 'Vyplávaj do Krakenovho kotla', tip: 'Laguna asi 1,6 km južne od pevnosti. Kraken spí v jej strede.', typ: 'blizko', ciel: [5450, 800, 350], pocet: 1, odmena: [['delova_gula', 6]] },
+    { id: 'k5_kotol', text: 'Vyplávaj do Krakenovho kotla', tip: 'Laguna asi 1,6 km južne od pevnosti. Kraken spí v jej strede. Najprv loď oprav (G) a vezmi si aspoň 20 dreva a 10 vlákna, trup budeš opravovať aj počas boja.', typ: 'blizko', ciel: [5450, 800, 350], pocet: 1, odmena: [['delova_gula', 6]] },
     { id: 'k5_kraken', text: 'Poraz krakena', tip: 'Posádka obsluhuje delá: najprv chápadlá, potom hlava. Pri víre drž loď mimo stredu.', typ: 'zabi', ciel: 'kraken', pocet: 1, odmena: [['zlata_minca', 15]] },
   ] },
 

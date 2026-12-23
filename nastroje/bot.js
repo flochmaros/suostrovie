@@ -301,9 +301,10 @@ export function trasa(x, z, R = 0) {
 export async function plavTrasou(x, z, o = {}) {
   const t0 = simulovane, T = trasa(x, z), stop = o.stop; const trat = [];
   for (let i = 0; i < T.body.length; i++) {
-    const [bx, bz] = T.body[i], posl = i === T.body.length - 1;
+    const [bx, bz] = T.body[i], posl = i === T.body.length - 1; const [nx, nz] = T.body[i + 1] ?? [bx, bz], usek = Math.hypot(nx - bx, nz - bz), prejdeny = () => !posl && vzd(nx, nz) < usek - 25 && !utesPod(bx, bz, 40);   // prúd ho uniesol za bod
     while (true) {
-      const r = plav(bx, bz, { ...o, tol: posl ? 14 : utesPod(bx, bz, 40) ? 7 : 16, max: 25, pristan: 0, plachta: o.plachta, stop, volne: true });
+      const r = plav(bx, bz, { ...o, tol: posl ? 14 : utesPod(bx, bz, 40) ? 7 : 16, max: 25, pristan: 0, plachta: o.plachta, stop: () => stop?.() || (prejdeny() && 'prejdeny'), volne: true });
+      if (r.s === 'prejdeny') break;
       if (Math.min(zdr.hlad, zdr.smad) < 45) najedz(75);
       if (r.r === true) break; if (r.r !== false) return { ...r, t: Math.round(simulovane - t0), trat };
       if (simulovane - t0 > (o.max ?? 1200)) return { r: false, t: Math.round(simulovane - t0), kde: poz(), ciel: [bx, bz], i, trat };
@@ -391,4 +392,72 @@ export async function bojPirati({ r = 9, max = 40, zbran: zb = 'klepetovy_kyj', 
     await new Promise(r => setTimeout(r, 0));
   }
   return blizki().length;
+}
+// suboj s krakenom z lode: kruzi okolo stredu laguny (R m) a pali tym bokom, na ktorom je ciel; voda V, trup G
+export async function bojKraken({ max = 240, R = 95, doTrup = 60 } = {}) {
+  const t0 = simulovane, L = []; let tl = 0, tg = 0, posledne = ''; hra.kanoe.maxTrup0 = hra.kanoe.stat.trup ?? 420;
+  while (simulovane - t0 < max) {
+    const k = hra.kanoe, s = hra.kraken();
+    if (zdr.mrtvy || !hra.vKanoe || s.vyhra || s.mrtvy || k.trup < doTrup) break;
+    const [cx, cz] = s.stred, dx = k.poz.x - cx, dz = k.poz.y - cz, r = Math.hypot(dx, dz), a = Math.atan2(dx, dz);
+    const vp = a + (r > R ? 0.12 : 0.35), rr = R, ciel = smerK(cx + Math.sin(vp + 0.35) * rr, cz + Math.cos(vp + 0.35) * rr);
+    const od = Math.atan2(Math.sin(ciel - k.smer), Math.cos(ciel - k.smer)), kl = ['KeyW'];
+    if (od > 0.08) kl.push('KeyA'); else if (od < -0.08) kl.push('KeyD'); if (k.voda > 0.1) kl.push('KeyV');
+    if (k.trup < 0.62 * k.maxTrup0 && INV.pocet('drevo') >= 2 && INV.pocet('vlakno') >= 1 && simulovane - tg > 1) { tg = simulovane; krok(0.05, [], ['KeyG']); }
+    // ciele: chapadla v dostrele boku, inak hlava
+    const T = s.chapPoz.map(q => [q[0], q[1] || 3, q[2]]); if (s.faza >= 2 && !s.nepristupny && s.poz) T.push([s.poz[0] + cx, 6, s.poz[1] + cz]);
+    const rx = Math.cos(k.smer), rz = -Math.sin(k.smer), fx = -Math.sin(k.smer), fz = -Math.cos(k.smer), n = k.nabijanie ?? {}; let stlac = [];
+    for (const [x, y, z] of T.sort((p, q) => vzd(p[0], p[2]) - vzd(q[0], q[2]))) {
+      const ex = x - k.poz.x, ez = z - k.poz.y, D = Math.hypot(ex, ez), bok = (ex * rx + ez * rz) / D, st = bok > 0 ? 1 : -1;
+      if (Math.abs(Math.atan2(ex * fx + ez * fz, Math.abs(ex * rx + ez * rz))) > 0.5 || n[st] > 0 || D > 160) continue;
+      const el = D < 20 ? Math.atan2(y - 3, D) : 0.5 * Math.asin(Math.min(1, 9.81 * D / 3025)) + (y - 3) / D;
+      hra.otoc(Math.atan2(-ex, -ez), 0.3 - (Math.max(-0.04, Math.min(0.42, el)) - 0.15) / 0.6); stlac = ['Mys0']; break;
+    }
+    if (zdr.zdravie < 55 || zdr.hlad < 50) najedz(80);
+    krok(0.15, kl.concat(stlac), stlac);
+    const st = s.faza + ' ' + s.hlava + ' ch' + s.chapadla.length; if (st !== posledne && simulovane - tl > 4) { tl = simulovane; posledne = st; L.push([Math.round(simulovane - t0), st, s.hpPercent, Math.round(k.trup), Math.round(zdr.zdravie), Math.round(r), s.odsekle]); }
+    if (Math.random() < 0.1) await new Promise(r => setTimeout(r, 0));
+  }
+  const s = hra.kraken(), k = hra.kanoe; return { t: Math.round(simulovane - t0), hp: s.hpPercent, faza: s.faza, vyhra: s.vyhra, odsekle: s.odsekle, trup: Math.round(k.trup), voda: +k.voda.toFixed(2), zdr: Math.round(zdr.zdravie), L };
+}
+// potopi hliadkove clny, co po nas idu: natoci sa k nim bokom a pali salvy
+export async function potopClny({ max = 90, dosah = 170 } = {}) {
+  const t0 = simulovane, zive = () => hra.pirati().clny.filter(c => c.hp > 0 && c.model && vzd(c.x, c.z) < dosah).sort((a, b) => vzd(a.x, a.z) - vzd(b.x, b.z));
+  let bez = 0;
+  while (simulovane - t0 < max && hra.vKanoe && !zdr.mrtvy) {
+    const c = zive()[0], k = hra.kanoe; if (!c) { if ((bez += 1) > 3) break; krok(0.5); continue; } bez = 0;
+    const ex = c.x - k.poz.x, ez = c.z - k.poz.y, D = Math.hypot(ex, ez), kC = Math.atan2(-ex, -ez);
+    const st = Math.sin(kC - k.smer) > 0 ? -1 : 1, od = Math.atan2(Math.sin(kC + st * Math.PI / 2 - k.smer), Math.cos(kC + st * Math.PI / 2 - k.smer));   // chcem mat clna na boku
+    const kl = k.rychlost() < 3 ? ['KeyW'] : []; if (od > 0.06) kl.push('KeyA'); else if (od < -0.06) kl.push('KeyD'); if (k.voda > 0.1) kl.push('KeyV');
+    let s = []; if (Math.abs(od) < 0.3 && !((k.nabijanie ?? {})[st] > 0)) { const el = 0.5 * Math.asin(Math.min(1, 9.81 * D / 3025)) - 2 / D; hra.otoc(kC, 0.3 - (Math.max(-0.04, Math.min(0.42, el)) - 0.15) / 0.6); s = ['Mys0']; }
+    krok(0.15, kl.concat(s), s);
+    if (Math.random() < 0.1) await new Promise(r => setTimeout(r, 0));
+  }
+  return { t: Math.round(simulovane - t0), ostali: zive().map(c => [Math.round(vzd(c.x, c.z)), c.hp]), trup: Math.round(hra.kanoe.trup) };
+}
+// faza 1 krakena z paluby: uhyba z kruhu / pasu a seka chapadla, co su na dosah
+export async function krakenPaluba({ max = 150, zb = 'klepetovy_kyj' } = {}) {
+  const t0 = simulovane, L = []; let tl = -9, tg = 0; hra.kanoe.maxTrup0 = hra.kanoe.stat.trup ?? 420;
+  if (hra.vKanoe) { krok(1 / 60, ['KeyE'], ['KeyE']); krok(0.3); } doRuky(zb);
+  const k = hra.kanoe, os = () => [Math.sin(k.smer), Math.cos(k.smer)];                       // +  = ku korme
+  const lok = (x, z) => { const [ax, az] = os(), dx = x - k.poz.x, dz = z - k.poz.y; return [dx * az - dz * ax, dx * ax + dz * az]; };
+  const svet = (lx, lz) => { const [ax, az] = os(); return [k.poz.x + lx * az + lz * ax, k.poz.y - lx * ax + lz * az]; };
+  const idz = (lx, lz, t = 0.3) => { const [x, z] = svet(Math.max(-1.8, Math.min(1.8, lx)), Math.max(-7, Math.min(6, lz))); const t1 = simulovane; chod(x, z, { tol: 0.5, max: t }); if (simulovane === t1) krok(0.1); };
+  let uhol = 0;
+  while (simulovane - t0 < max && !zdr.mrtvy && !hra.vKanoe) {
+    const s = hra.kraken(); if (s.faza !== 1 || s.hlava === 'start' && s.hpPercent <= 60 || k.trup < 40) break;
+    const [mx, mz] = lok(h.poz.x, h.poz.z), nap = s.chapadla.find(c => /^(napriah|utok):(slam|sweep)/.test(c));
+    if (nap && !uhol) uhol = mz > 0 ? -1 : 1; if (!nap) uhol = 0;
+    if (nap) idz(1.3 * (mx > 0 ? 1 : -1), mz + uhol * 4.5, 0.25);
+    else {
+      const c = s.chapPoz.filter(q => q[1] < h.poz.y + 5).map(q => [...lok(q[0], q[2]), q]).sort((a, b) => Math.hypot(a[0] - mx, a[1] - mz) - Math.hypot(b[0] - mx, b[1] - mz))[0];
+      if (!c) krok(0.2); else if (Math.hypot(c[0] - mx, c[1] - mz) > 2) idz(c[0], c[1], 0.3);
+      if (c) { hra.otoc(Math.atan2(h.poz.x - c[2][0], h.poz.z - c[2][2]), 0); klik(0.05); krok(0.2); }
+    }
+    if (k.trup < 0.6 * k.maxTrup0 && INV.pocet('drevo') >= 2 && INV.pocet('vlakno') && simulovane - tg > 1) { tg = simulovane; krok(0.05, [], ['KeyG']); }
+    if (zdr.zdravie < 60) najedz(85);
+    if (simulovane - tl > 8) { tl = simulovane; L.push([Math.round(simulovane - t0), s.hpPercent, Math.round(k.trup), Math.round(zdr.zdravie), s.chapadla.join(' ')]); }
+    if (Math.random() < 0.1) await new Promise(r => setTimeout(r, 0));
+  }
+  const s = hra.kraken(); return { t: Math.round(simulovane - t0), hp: s.hpPercent, faza: s.faza, odsekle: s.odsekle, trup: Math.round(k.trup), zdr: Math.round(zdr.zdravie), vKanoe: hra.vKanoe, L };
 }
