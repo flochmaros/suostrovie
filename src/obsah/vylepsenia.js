@@ -25,7 +25,7 @@ export const RADA = [
 ];
 const STUPNE = [
   { na: 2, meno: 'Kanoe II – plachta', ikona: ik('sail', '#efe6cf'), suroviny: [['drevo', 10], ['bambus', 4], ['vlakno', 6], ['list', 8]],
-    popis: 'Bambusový sťažeň a plachta z listov.', ucinok: ['Doplávaš do 2. pásma (Mangrovové močiare)', 'Plachta: Shift, ťahá ťa vietor', 'Trup vydrží viac (50 → 70)'] },
+    popis: 'Bambusový sťažeň a plachta z listov.', ucinok: ['Doplávaš do 2. pásma (Mangrovové močiare)', 'Plachta: drž Shift, ťahá ťa vietor', 'Trup vydrží viac (50 → 70)'] },
   { na: 3, meno: 'Kanoe III – veľké kanoe', ikona: ik('wood-canoe', '#b07a45'), suroviny: [['drevo', 20], ['bambus', 10], ['vlakno', 12], ['list', 10], ['hlina', 6], ['zivica', 4]],
     popis: 'Väčší trup s plavákom, utesnený hlinou a živicou.', ucinok: ['Doplávaš do 3. pásma (Sopečné ostrovy)', 'Rýchlejšie a lepšie zatáča', 'Trup vydrží viac (70 → 90)'] },
   { na: 4, meno: 'Kanoe IV – dvojtrupová plachetnica', ikona: ik('sailboat', '#efe6cf'), suroviny: [['drevo', 40], ['bambus', 20], ['vlakno', 25], ['list', 20], ['zivica', 8], ['obsidian', 6]],
