@@ -126,6 +126,7 @@ export function vytvorHraca(scena) {
       // zakradanie (C): drep, predklon
       if (h.plizi && (stav === 'stoj' || stav === 'chodza')) { t.ty -= 0.24; t.chx -= 0.32; t.hx += 0.28; t.sL += 0.65; t.sP += 0.65; t.kL -= 1.15; t.kP -= 1.15; }
       // fakla: prava ruka ju drzi zdvihnutu pred telom (utoky a zdvihanie nizsie tuto pozu prepisu)
+      J.drziak.visible = stav !== 'plavanie' || !!h.mierenie || !!h.utok;      // kraul s polenom v ruke vyzeral smiesne
       if (vRuke && h.nesieFaklu && stav !== 'plavanie' && stav !== 'potapanie' && stav !== 'sedi') {
         t.rP = 0.72 + (stav === 'chodza' ? s * 0.07 : Math.sin(cas * 1.6) * 0.015); t.lP = 0.96; t.rPz = 0.55;
       }
