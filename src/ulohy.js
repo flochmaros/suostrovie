@@ -7,6 +7,7 @@ import { diely } from './stavba.js';
 import { pasmo, MENOVANE_OSTROVY } from './svet.js';
 import { polohaMajaka, jeZapaleny, precitane, textSpravy, polohaFlase, majaky } from './majak.js';
 import { PEVNOST } from './pevnost.js';
+import { pocetOhnov } from './ohen.js';
 import { zDielne } from './ostrovy/ohniva_hora.js';
 import { SPRAVY } from './obsah/spravy.js';
 
@@ -32,6 +33,7 @@ function postup(u) {
     case 'pasmo': { const p = ctx.poz(); return [pasmo(p.x, p.z) >= u.ciel ? 1 : 0, 1]; }
     case 'lod': return [ctx.lodUroven() >= u.ciel ? 1 : 0, 1];
     case 'lodenica': return [ctx.lodenice().length, n];
+    case 'ohen': return [Math.max(udal.ohen || 0, pocetOhnov()), n];   // taborak sa da postavit cez B aj polozit z listy (F)
     case 'sprava': return [precitane.size, n];
     case 'majak_blizko': { const m = polohaMajaka(u.ciel), p = ctx.poz(); return [m && Math.hypot(m.x - p.x, m.z - p.z) < 30 ? 1 : 0, 1]; }
     case 'majak': return [jeZapaleny(u.ciel) ? 1 : 0, 1];

@@ -5,7 +5,7 @@
 import { klavesy, mys, koniecSnimku } from './vstup.js';
 import { CITLIVOST } from './kamera.js';
 import { nastavenia } from './nastavenia.js';
-import { jePauza } from './pauza.js';
+import { jePauza, pocitaj } from './pauza.js';
 import { stav as stavPreziti } from './preziti.js';
 
 const MAX = 60, KUS = 0.25;           // najdlhsi jeden tah (s) a ako casto sa kontroluje prerusenie
@@ -56,7 +56,7 @@ function bez(s, otoc = null) {
     if (jePauza()) { koniecSnimku(); return 'hra je v menu'; }
     const z = !!zamok, d = Math.min(KUS, s - t);
     if (otoc) { mys.dx += otoc[0] * d / s; mys.dy += otoc[1] * d / s; }
-    hra.sim(d);
+    hra.sim(d); pocitaj('hrane', d);
     if (stavPreziti.mrtvy) return 'omdlel si';
     if (stavPreziti.zdravie < zdravie - 5) return 'niečo ťa zranilo';
     if (z && !zamok) return 'otvorilo sa okno';

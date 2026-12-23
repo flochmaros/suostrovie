@@ -7,6 +7,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { vyskaTerenu, podlahaOstrova } from './svet.js';
 import { vyskaVody } from './ocean.js';
 import { RECEPTY, recept } from './obsah/recepty.js';
+import { PREDMETY } from './obsah/predmety.js';
 import { STAVBY } from './obsah/stavby.js';
 import { pocet, odober, vykresli as vykresliInventar } from './inventar.js';
 import { mys, stlacene } from './vstup.js';
@@ -244,11 +245,11 @@ export function aktualizujStavby(o) {
       else if (zaplat(rezim.rec)) {
         if (!s.specialne) poloz(p);
         sluzby.pad?.();
-        if (!mozeZaplatit(rezim.rec) || s.specialne) { sluzby.oznam?.(`${rezim.rec.ikona ?? ''} Postavené: ${rezim.rec.meno ?? rezim.typ}`); zrusStavanie(); return ''; }
+        if (!mozeZaplatit(rezim.rec) || s.specialne) { sluzby.oznam?.(`${rezim.rec.ikona ?? ''} Postavené: ${rezim.rec.meno ?? PREDMETY[rezim.rec.vysledok?.[0]]?.meno ?? rezim.typ}`); zrusStavanie(); return ''; }
       }
     }
   }
-  const meno = (rezim.rec.meno ?? rezim.typ).toLowerCase();
+  const meno = (rezim.rec.meno ?? PREDMETY[rezim.rec.vysledok?.[0]]?.meno ?? rezim.typ).toLowerCase();
   const ot = s.prichyt === 'podlaha' || s.specialne ? '' : ' · <kbd>koliesko</kbd>/<kbd>Q</kbd> otočiť';
   const bezStrechy = p.ok && s.strecha && !podStrechou(p.x, p.z, p.y ?? 0);
   return `Staviaš: ${meno}${p.ok ? '' : ` – <span style="color:#ff8a7a">${p.dovod}</span>`}${bezStrechy ? ' – <span style="color:#ffd35a">potrebuje strechu ☂</span>' : ''} · <kbd>klik</kbd> postaviť${ot} · <kbd>pravý klik</kbd> zrušiť`;

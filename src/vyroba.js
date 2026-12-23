@@ -160,7 +160,10 @@ function kresli() {
     stav = v.blizke.slice(0, 2).map(i => `<div>Pre <b>${menoReceptu(RECEPTY[i])}</b> pridaj: ${zoznamVeci(chybaDo(RECEPTY[i]))}</div>`).join('') + (v.tusim ? '<div class="vy-tip">💡 Možno z toho bude aj niečo nové…</div>' : '');
   } else if (v.stav === 'tusim') { stav = '💡 Zdá sa, že z tohto niečo bude… skús pridať ďalšie kusy.'; trieda = 'tip'; }
   else if (v.stav === 'tajne') { stav = '📜 Táto kombinácia niečo skrýva, ale chýba ti nákres.'; trieda = 'tip'; }
-  else if (v.stav === 'nic') { stav = 'Z tejto kombinácie nič nebude. Skús niečo ubrať (klik na kus).'; trieda = 'zle'; }
+  else if (v.stav === 'nic') {
+    const b = RECEPTY.find(r => jeStavebny(r) && jeOdomknuty(r) && potreby(r).size === podlozka.size && [...potreby(r)].every(([id, n]) => podlozka.get(id) === n));   // presne suroviny na stavbu
+    stav = b ? `Toto sa nevyrába tu: <b>${menoReceptu(b)}</b> postavíš v stavebnom menu <kbd>B</kbd> → ${b.skupina}.` : 'Z tejto kombinácie nič nebude. Skús niečo ubrať (klik na kus).'; trieda = b ? 'tip' : 'zle';
+  }
   else if (v.stav === 'prazdna') stav = 'Klikni alebo potiahni surovinu na rohož. <kbd>Shift</kbd>+klik položí všetko.';
   else { stav = 'Vyrábam…'; trieda = 'dobre'; hlava = $('vy-nazov').innerHTML; }
   if (sprava && performance.now() < sprava.do && v.stav === 'prazdna') { stav = sprava.text; trieda = sprava.trieda; }
