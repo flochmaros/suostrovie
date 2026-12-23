@@ -9,7 +9,7 @@ import { recept } from './recepty.js';
 import { DRUHY, SKLAD_PRIRASTOK, maxTrup } from '../kanoe.js';
 import { ik } from '../ikony.js';
 
-let ctx = { lod: () => null, kanoe: () => null, postav: () => false };   // lod() = najblizsia lod (alebo null), kanoe() = najblizsie kanoe, postav(druh) = false ked nie je miesto
+let ctx = { lod: () => null, kanoe: () => null, hocikde: () => null, postav: () => false };   // lod() = najblizsia lod (alebo null), kanoe() = najblizsie kanoe, postav(druh) = false ked nie je miesto
 const oprav = l => { l.trup = maxTrup(l); l.voda = 0; };   // v lodenici sa trup zaroven opravi (inak by po zvyseni maxima zdrava lod zacala tiect)
 export const nastavLodenicu = c => { ctx = c; };
 export const lodPriLodenici = () => ctx.lod();
@@ -33,7 +33,8 @@ const STUPNE = [
 ];
 for (const u of STUPNE) R({
   id: `kanoe_ur${u.na}`, skupina: 'Cesta ďalej', stupen: u.na, meno: u.meno, ikona: u.ikona, suroviny: u.suroviny, popis: u.popis, ucinok: u.ucinok,
-  podmienka: () => ctx.kanoe()?.uroven === u.na - 1,   // aj ked je blizsie ina lod
+  podmienka: () => (ctx.kanoe() ?? ctx.hocikde())?.uroven === u.na - 1,   // cenu vidno, aj ked je kanoe daleko (alebo je blizsie ina lod)
+  caka: () => (ctx.kanoe() ? '' : 'Najprv priveď kanoe k lodenici (do 30 m)'),
   akcia: () => { const l = ctx.kanoe(); l.nastavUroven(u.na); oprav(l); },
 });
 

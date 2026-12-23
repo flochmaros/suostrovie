@@ -23,7 +23,7 @@ import { precitajSpravu, initMajaky, aktualizujMajak, ulozMajaky, nacitajMajaky,
 import { initKraken, aktualizujKraken, stavKraken } from './kraken_suboj.js';
 import { initNepriatelia, aktualizujNepriatelov, udalosti as nepUdalosti, zoznamNepriatelov, spawnPriHracovi } from './nepriatelia.js';
 import { nastavLodenicu } from './obsah/vylepsenia.js';
-import { initLodenice, polozLodenicu, najblizsiaLodenica, miestoSpustenia, ulozLodenice, nacitajLodenice } from './lodenica.js';
+import { initLodenice, polozLodenicu, najblizsiaLodenica, miestoSpustenia, ulozLodenice, nacitajLodenice, podLodenicou } from './lodenica.js';
 import { initZivocichy, aktualizujZivocichy, najdiUlovok, udalosti } from './zivocichy.js';
 import './obsah/jedlo.js';
 import './obsah/mapy.js';
@@ -339,7 +339,7 @@ hrac.priSplachu = sila => {
 // ---------- lodenica a lode ----------
 const lodBlizko = (d = 30, zoz = lode) => zoz.reduce((n, l) => { const k = odTrupu(l, hrac.poz.x, hrac.poz.z); return k < d && (!n || k < n.k) ? { l, k } : n; }, null)?.l ?? null;
 nastavLodenicu({
-  lod: () => lodBlizko(), kanoe: () => lodBlizko(30, lode.filter(l => l.druh === 'kanoe')),
+  lod: () => lodBlizko(), kanoe: () => lodBlizko(30, lode.filter(l => l.druh === 'kanoe')), hocikde: () => lodBlizko(1e9, lode.filter(l => l.druh === 'kanoe')),
   postav(druh) {
     const L = najblizsiaLodenica(hrac.poz.x, hrac.poz.z, 14);
     if (!L) { oznam('Si ďaleko od lodenice'); return false; }
@@ -573,7 +573,7 @@ function hud(dt, p) {
     const tr = Math.round(kanoe.trup / maxTrup(kanoe) * 100), vo = Math.round(kanoe.voda * 100);
     const f = (txt, zle) => zle ? `<b style="color:#ff8a6a">${txt}</b>` : txt;
     const kt = kanoe.kotva ? `<br><b style="color:#ffd76a">⚓ ${{ spusta: 'Spúšťam kotvu…', dole: 'Na kotve', dviha: 'Dvíham kotvu…' }[kanoe.kotva.stav]}</b>` : '';
-    return `<br>${f(`Trup ${tr} %`, tr < 30)} · ${f(`Voda v lodi ${vo} %`, vo > 50)}${vo > 5 ? ' <span style="opacity:.7">(drž V)</span>' : ''}${tr < 70 ? ' <span style="opacity:.7">(oprava G)</span>' : ''}${kt}`;
+    return `<br>${f(`Trup ${tr} %`, tr < 30)} · ${f(`Voda v lodi ${vo} %`, vo > 50)}${vo > 5 ? ' <span style="opacity:.7">(drž V)</span>' : ''}${tr < 70 ? ' <span style="opacity:.7">(oprava G: 2 drevo, 1 vlákno)</span>' : ''}${kt}`;
   })() : '';
   $('info').innerHTML = `<b>${o ? menoOstrova(o) : 'Otvorené more'}</b> <span style="opacity:.75">· pásmo ${pasmoAkt}</span><br>${stav}${lodStav}<br>Objavené ostrovy: ${objavene.size}`;
   $('dych').style.display = hrac.dych < 1 && !vKanoe ? 'block' : 'none';
@@ -647,7 +647,7 @@ function aktualizuj(dt) {
   if (stlacene('KeyG') && !stavPreziti.mrtvy && (vKanoe || naPalube || priLodi())) {   // oprava trupu
     if (kanoe.trup >= maxTrup(kanoe)) oznam('Trup je v poriadku');
     else if (pocet('drevo') < 2 || pocet('vlakno') < 1) oznam(`Na opravu treba 2 ${PREDMETY.drevo.ikona} drevo a 1 ${PREDMETY.vlakno.ikona} vlákno`);
-    else { kanoe.opravTrup(); odober('drevo', 2); odober('vlakno', 1); vykresliInventar(); zvuky.uder('drevo'); oznam(`🔨 Trup opravený: ${Math.round(kanoe.trup / maxTrup(kanoe) * 100)} %`); }
+    else { kanoe.opravTrup(); odober('drevo', 2); odober('vlakno', 1); vykresliInventar(); zvuky.uder('drevo'); oznam(`🔨 Trup opravený: ${Math.round(kanoe.trup / maxTrup(kanoe) * 100)} % · −2 ${PREDMETY.drevo.ikona} drevo, −1 ${PREDMETY.vlakno.ikona} vlákno`); }
   }
   if (stlacene('KeyK') && !stavPreziti.mrtvy && !jeOtvoreny() && (vKanoe || naPalube)) {   // kotva
     const h = prepniKotvu(kanoe, prudKrakenBoj ? '⚓ Kraken trhá lano – kotva tu nedrží' : null, zvuky);
@@ -863,7 +863,7 @@ function aktualizuj(dt) {
   aktualizujUlohy(dt);
   ohne.uvarene.forEach(uvarene);
   aktualizujVarenie({ ohen: !vKanoe && !naPalube && !jeOtvoreny() && najblizsiOhen(hrac.poz.x, hrac.poz.z, 5), kamera });
-  const podStrechouHrac = !vKanoe && !naPalube && (podStrechou(hrac.poz.x, hrac.poz.z, hrac.poz.y + 1.8) || podStrechouZbrojnice(hrac.poz) || podStrechouOsady(hrac.poz));   // ukryt pred dazdom (src/ukryt.js)
+  const podStrechouHrac = !vKanoe && !naPalube && (podStrechou(hrac.poz.x, hrac.poz.z, hrac.poz.y + 1.8) || podStrechouZbrojnice(hrac.poz) || podStrechouOsady(hrac.poz) || podLodenicou(hrac.poz, kamera));   // ukryt pred dazdom (src/ukryt.js)
   const hh = hodinaHry();
   if (hh < 17) vecer = false;
   else if (!vecer && hh > 17.4 && hh < 20) {            // prve tri vecery: co s nocou

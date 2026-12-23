@@ -655,10 +655,10 @@ export function aktualizujPocasie(dt, cas, stred) {
     vu.uZenit.value.setRGB(...K.zen).lerp(ZEN_SEDA_K.copy(ZEN_SEDA).multiplyScalar(0.2 + 0.8 * den2), cover * 0.8).multiplyScalar(1 + flash);
     const k = e > -0.1 ? intenzita / 3.2 : intenzita / 3.2 * 0.5 * (0.25 + 0.75 * mm);   // mesacna cesticka na vode len ked mesiac svieti
     // odraz oblohy na vode: za novu skoro cierny
-    const obl = lerp(1, 0.18 + 1.0 * mm + 2.5 * jas, noc);
+    const obl = lerp(1, 0.75 + 0.8 * mm + 2.5 * jas, noc);
     vu.uObzor.value.multiplyScalar(obl); vu.uZenit.value.multiplyScalar(obl);
     vu.uSlnkoFarba.value.copy(farbaSvetla).multiplyScalar(k);
-    vu.uSvetlo.value = lerp(lerp(0.07, 1, den2 * (1 - 0.45 * cover)), 0.004 + 0.036 * mm + 0.09 * jas, noc) + flash * 0.5;
+    vu.uSvetlo.value = lerp(lerp(0.07, 1, den2 * (1 - 0.45 * cover)), 0.045 + 0.03 * mm + 0.09 * jas, noc) + flash * 0.5;
   }
 
   // --- oblaky ---

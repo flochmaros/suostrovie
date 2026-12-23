@@ -9,6 +9,7 @@ import { vyskaTerenu, ostrovVBunke, ostrovPri, BUNKA, PASMA, polomerPasma, vzdia
 import { zoznamUtesov } from './utesy.js';
 import * as THREE from 'three';
 import { znacky, TYPY, navi, ciel, kresliZnacku, menoOstrova, jePomenovany, pomenujOstrov, upravZnacku, dialogOtvoreny } from './znacky.js';
+import { lodenice } from './lodenica.js';
 import { cielUlohy } from './ulohy.js';
 import { HB, poleHmly, nieceOdkryte, jeOdkryte, jeNavstiveny, verzia } from './hmla.js';
 import { dev, teleport } from './dev.js';
@@ -414,6 +415,10 @@ function kresliMinimapu(hra) {
     const dx = (o.x - p.x) * m, dy = (o.z - p.z) * m;
     if (Math.hypot(dx, dy) < r - 14) kresliZnacku(c, r + dx, r + dy, 'domov', 9, false);
   }
+  for (const l of lodenice) {
+    const dx = (l.x - p.x) * m, dy = (l.z - p.z) * m;
+    if (Math.hypot(dx, dy) < r - 14) kresliZnacku(c, r + dx, r + dy, 'lodenica', 10, false);
+  }
   // lode
   for (const l of hra.lode) {
     const aktivna = l === hra.kanoe;
@@ -567,6 +572,7 @@ function kresliMapu(hra) {
     if (z === cl) { const d = vzdialenost(Math.hypot(z.x - pp.x, z.z - pp.z)); c.strokeText(d, sx, sy + 47); c.fillStyle = '#7a2b1a'; c.fillText(d, sx, sy + 47); }
   }
   for (const o of zoznamOhnov()) kresliZnacku(c, X(o.x), Z(o.z), 'domov', 12, false);   // taboraky
+  for (const l of lodenice) kresliZnacku(c, X(l.x), Z(l.z), 'lodenica', 13, false);
   // lode a hrac
   for (const l of hra.lode) {
     if (l === hra.kanoe && hra.vKanoe) continue;

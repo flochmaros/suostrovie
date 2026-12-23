@@ -832,14 +832,15 @@ function gumovnik(seed) {
 }
 
 // ---------- materialy s vetrom ----------
+export const uClonaHrac = { value: new THREE.Vector2() };   // x, z hraca
 export const uClona = { value: 0 };   // vzdialenost kamera -> hrac: rastliny pred nim sa rozplynu, aby ho nezakryli (nastavuje kamera.js)
 function material(vietor, opts = {}) {
-  const { zar, gradH = 2.5, ...mo } = opts;   // zar = [r,g,b] nocna biolumin. farba, gradH = vyska farebneho prechodu
+  const { zar, gradH = 2.5, cely = false, ...mo } = opts;   // cely = strom, ktory stoji medzi kamerou a hracom, zmizne naraz cely   // zar = [r,g,b] nocna biolumin. farba, gradH = vyska farebneho prechodu
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, envMapIntensity: 0.4, side: THREE.DoubleSide, ...mo });
   if (!vietor) return m;
   m.onBeforeCompile = sh => {
-    sh.uniforms.uCas = uCas; sh.uniforms.uNoc = uNoc; sh.uniforms.uClona = uClona;
-    sh.vertexShader = 'uniform float uCas;\nvarying float vVyska;\n' + sh.vertexShader.replace('#include <begin_vertex>', `
+    sh.uniforms.uCas = uCas; sh.uniforms.uNoc = uNoc; sh.uniforms.uClona = uClona; sh.uniforms.uClonaHrac = uClonaHrac;
+    sh.vertexShader = 'uniform float uCas;\nuniform float uClona;\nuniform vec2 uClonaHrac;\nvarying float vVyska;\nvarying float vCely;\n' + sh.vertexShader.replace('#include <begin_vertex>', `
       vec3 transformed = vec3(position);
       #ifdef USE_INSTANCING
         vec2 ip = vec2(instanceMatrix[3][0], instanceMatrix[3][2]);
@@ -847,28 +848,31 @@ function material(vietor, opts = {}) {
         vec2 ip = vec2(0.0);
       #endif
       float vy = max(position.y, 0.0);
+      vCely = 0.0;
+      ${cely ? `if (uClona > 0.5) { vec2 k0 = cameraPosition.xz, kd = uClonaHrac - k0; float kt = dot(ip - k0, kd) / max(dot(kd, kd), 0.01);
+        vCely = (1.0 - smoothstep(0.75, 1.0, length(ip - k0 - kd * clamp(kt, 0.0, 1.0)))) * step(kt, 0.97); }` : ''}
       vVyska = clamp(position.y / ${gradH.toFixed(3)}, 0.0, 1.0);
       float w = sin(uCas * 1.1 + ip.x * 0.05 + ip.y * 0.07) * 0.7 + sin(uCas * 2.7 + ip.x * 0.31 + ip.y * 0.17) * 0.3;
       transformed.xz += vec2(w, w * 0.6) * ${vietor.toFixed(5)} * vy * vy;`);
-    sh.fragmentShader = 'uniform float uClona;\nuniform float uNoc;\nuniform float uCas;\nvarying float vVyska;\n' + sh.fragmentShader
+    sh.fragmentShader = 'uniform float uClona;\nuniform float uNoc;\nuniform float uCas;\nvarying float vVyska;\nvarying float vCely;\n' + sh.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
         float klon = 1.0 - smoothstep(uClona - 1.6, uClona - 0.6, 1.0 / gl_FragCoord.w);
         klon *= max(1.0 - smoothstep(0.22, 0.42, length(vViewPosition.xy) / max(vViewPosition.z, 0.01)), 1.0 - smoothstep(2.2, 3.0, 1.0 / gl_FragCoord.w));   // len okolo stredu obrazu, tesne pri kamere vsade
-        klon = smoothstep(0.3, 0.55, klon);                // zmizne cela, bodky su len na uzkom okraji
+        klon = max(smoothstep(0.3, 0.55, klon), vCely);                // zmizne cela, bodky su len na uzkom okraji
         if (klon * 1.01 > fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))))) discard;
         diffuseColor.rgb *= mix(vec3(0.5, 0.66, 0.7), vec3(1.12, 1.1, 0.8), vVyska);   // dole chladnejsie a tmavsie, hore zltozelene
         diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.333))), diffuseColor.rgb, 1.08);   // sytejsie`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         ${zar ? `totalEmissiveRadiance += vec3(${zar.map(v => v.toFixed(3)).join(',')}) * uNoc * 0.12 * smoothstep(0.25, 1.0, vVyska) * (0.7 + 0.3 * sin(uCas * 1.3 + vVyska * 6.0));` : ''}`);
   };
-  m.customProgramCacheKey = () => 'vietor' + vietor + (zar ? zar.join() : '') + gradH;
+  m.customProgramCacheKey = () => 'vietor' + vietor + (zar ? zar.join() : '') + gradH + cely;
   return m;
 }
 const FS = { side: THREE.FrontSide };
 export const M = {
-  strom: material(0.0012, { gradH: 7 }),                 // kmen + koruna + plody stromov (rovnaky vietor, aby plody neodbiehali)
-  banan: material(0.012),
-  bambus: material(0.004),
+  strom: material(0.0012, { gradH: 7, cely: true }),                 // kmen + koruna + plody stromov (rovnaky vietor, aby plody neodbiehali)
+  banan: material(0.012, { cely: true }),
+  bambus: material(0.004, { cely: true }),
   trstina: material(0.02),
   ker: material(0.05, { gradH: 1.5, zar: [0.0, 0.5, 0.45] }),
   papradie: material(0.08, { gradH: 1.2, zar: [0.1, 0.55, 0.6] }),

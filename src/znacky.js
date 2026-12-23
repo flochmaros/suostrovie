@@ -6,6 +6,7 @@ import { ik } from './ikony.js';
 export const TYPY = {
   bod: { meno: 'Bod', tvar: 'flying-flag', farba: '#e8473c' },
   domov: { meno: 'Tábor', tvar: 'campfire', farba: '#ef7a2f' },
+  lodenica: { meno: 'Lodenica', tvar: 'sailboat', farba: '#5cc6e8' },
   stavba: { meno: 'Stavba', tvar: 'hut', farba: '#c9a06a' },
   hlina: { meno: 'Hlina', tvar: 'rock', farba: '#b5703a' },
   kamen: { meno: 'Kameň', tvar: 'rock', farba: '#a8a39a' },

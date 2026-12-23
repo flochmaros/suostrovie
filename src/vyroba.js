@@ -123,7 +123,7 @@ function kartaHtml(r) {
   if (!jeOdomknuty(r)) return `<h3 class="tema-nadpis">???</h3><p class="popis">Tento recept ešte nepoznáš.</p><div class="napoveda-receptu">💡 ${napovedaReceptu(r)}</div>`;
   const p = r.vysledok ? PREDMETY[r.vysledok[0]] : null;
   const sur = [...potreby(r)].map(([id, c]) => `<div class="${pocet(id) >= c ? 'ma' : 'chyba'}"><span class="ikona">${ikona(id)}</span><b>${meno(id)}</b><span>${Math.min(pocet(id), 999)}/${c}</span></div>`).join('');
-  const kde = r.lodenica ? 'Vyrába sa v lodenici' : r.stanica ? stanicaBezStrechy(r.stanica) ? `${STANICE[r.stanica]} musí stáť pod strechou – v daždi zmokne ☂ ✘` : `Treba: ${STANICE[r.stanica]} nablízku ${jeStanicaBlizko(r.stanica) ? '✔' : '✘'}` : 'Vyrobíš kdekoľvek';
+  const kde = r.lodenica ? r.caka?.() || 'Vyrába sa v lodenici' : r.stanica ? stanicaBezStrechy(r.stanica) ? `${STANICE[r.stanica]} musí stáť pod strechou – v daždi zmokne ☂ ✘` : `Treba: ${STANICE[r.stanica]} nablízku ${jeStanicaBlizko(r.stanica) ? '✔' : '✘'}` : 'Vyrobíš kdekoľvek';
   return `<h3 class="tema-nadpis">${menoReceptu(r)}</h3><p class="popis">${r.popis ?? p?.popis ?? ''}</p>${r.stupen ? radaHtml(r) : ''}${r.ucinok ? `<ul class="ucinok">${r.ucinok.map(u => `<li>${u}</li>`).join('')}</ul>` : ''}<div class="suroviny">${sur}</div>`
     + `<div class="kde${r.stanica && !jeStanicaBlizko(r.stanica) ? ' chyba' : ''}">${kde}${p ? ` · v batohu ${pocet(p.id)}` : ''}</div>`;
 }
@@ -153,6 +153,7 @@ function kresli() {
     const n = r.vysledok?.[1] ?? 1;
     hlava = `<b class="tema-nadpis">${menoReceptu(r)}${n > 1 ? ` ×${n}` : ''}</b>` + (r.vysledok && PREDMETY[r.vysledok[0]]?.model ? '' : `<span class="ikona vy-duch-ikona">${ikonaReceptu(r)}</span>`);
     if (r.stanica && stanicaBezStrechy(r.stanica)) { stav = `☂ <b>${STANICE[r.stanica]}</b> musí stáť pod strechou – v daždi zmokne. Postav nad ňu strechu.`; trieda = 'zle'; }
+    else if (r.caka?.()) { stav = `⚓ ${r.caka()}.`; trieda = 'zle'; }
     else if (r.stanica && !jeStanicaBlizko(r.stanica)) { stav = `🔨 Na toto musíš stáť pri stavbe <b>${STANICE[r.stanica]}</b>. Postavíš ju v stavebnom menu <kbd>B</kbd> → Tábor.`; trieda = 'zle'; }
     else { stav = 'Sedí to! Podrž tlačidlo <b>Vyrobiť</b>.'; trieda = 'dobre'; }
     if (v.dalsie.length > 1) stav += '<div class="vy-volby">' + v.dalsie.map(i => `<span class="vy-volba${i === v.i ? ' aktivna' : ''}" data-volba="${i}">${menoReceptu(RECEPTY[i])}</span>`).join('') + '</div>';
@@ -188,6 +189,7 @@ function kresli() {
 export function vykresliVyrobu(novyRezim, indexy) {
   if (rezim !== novyRezim) { zavriVyrobu(); rezim = novyRezim; vybrany = null; }
   recepty = indexy;
+  if (rezim === 'lodenica' && !indexy.includes(vybrany)) vybrany = indexy.find(i => jeOdomknuty(RECEPTY[i])) ?? null;   // cenu vidno hned po otvoreni
   P.otvorPodlozku($('vy-platno'));
   if (!P.jeAnimacia()) for (const [id, n] of podlozka) {        // keby surovin v batohu medzitym ubudlo
     const m = Math.min(n, pocet(id));

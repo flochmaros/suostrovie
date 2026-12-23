@@ -57,7 +57,7 @@ export function odober(id, n) {
 }
 // recept je viditelny, ked nema podmienku alebo ju splna
 export const jeDostupny = r => !r.podmienka || !!r.podmienka();
-export const mozeVyrobit = r => jeDostupny(r) && (!r.id || (jeOdomknuty(r) && jeStanicaBlizko(r.stanica))) && r.suroviny.every(([id, n]) => pocet(id) >= n);
+export const mozeVyrobit = r => jeDostupny(r) && !r.caka?.() && (!r.id || (jeOdomknuty(r) && jeStanicaBlizko(r.stanica))) && r.suroviny.every(([id, n]) => pocet(id) >= n);
 // vyrobi recept (prida vysledok, alebo zavola akcia); ak sa vysledok nezmesti / akcia vrati false, nic sa nezmeni
 export function vyrob(r) {
   if (!mozeVyrobit(r)) return false;
@@ -157,8 +157,9 @@ function receptySkupiny() {
   for (const z of skupiny.values()) z.sort((a, b) => jeOdomknuty(RECEPTY[b]) - jeOdomknuty(RECEPTY[a]) || a - b);
   return rezim === 'stavba' ? new Map([...skupiny].sort((a, b) => STAVBA_SKUPINY.indexOf(a[0]) - STAVBA_SKUPINY.indexOf(b[0]))) : skupiny;
 }
+let vybral = false;                               // klikol hrac na zalozku? inak lodenica zacina na „Cesta ďalej“
 function zalozkyHtml(skupiny) {
-  if (!skupiny.has(zalozka[rezim])) zalozka[rezim] = [...skupiny.keys()][0];
+  if (!skupiny.has(zalozka[rezim]) || (rezim === 'lodenica' && !vybral && skupiny.has('Cesta ďalej'))) zalozka[rezim] = [...skupiny.keys()][0];
   return [...skupiny].map(([k, z]) => `<span class="zalozka${k === zalozka[rezim] ? ' aktivna' : ''}" data-zalozka="${k}">${k}<small>${z.filter(i => jeOdomknuty(RECEPTY[i])).length}/${z.length}</small></span>`).join('');
 }
 
@@ -168,7 +169,8 @@ const stavHtml = r => {
   if (r.vysledok && pocet(r.vysledok[0])) return '<div class="stav">Kliknutím umiestniš (z batohu)</div>';
   if (mozeVyrobit(r)) return '<div class="stav">Kliknutím umiestniš</div>';
   const chyba = r.suroviny.filter(([id, n]) => pocet(id) < n);
-  return chyba.length ? `<div class="stav chybaj">Chýba: ${chyba.map(([id, c]) => `${c - pocet(id)}× ${menoPredmetu(id)}`).join(', ')}</div>` : '';
+  return chyba.length ? `<div class="stav chybaj">Chýba: ${chyba.map(([id, c]) => `${c - pocet(id)}× ${menoPredmetu(id)}`).join(', ')}</div>`
+    : r.stanica && !jeStanicaBlizko(r.stanica) ? `<div class="stav chybaj">Treba: ${STANICE[r.stanica]} nablízku</div>` : '';
 };
 function karty(zoznam) {
   return zoznam.map(i => {
@@ -181,7 +183,7 @@ function karty(zoznam) {
 }
 
 const stavStanic = () => Object.keys(STANICE).map(k => +jeStanicaBlizko(k)).join('');
-let poslStanice = '';
+let poslStanice = '', poslZoznam = '';
 export function vykresli() {
   skontrolujRecepty(sloty);                       // nove suroviny -> nove recepty (nacrt sa pritom spotrebuje)
   $('lista').innerHTML = sloty.slice(0, 8).map((s, i) => policko(s, i)).join('');
@@ -193,7 +195,7 @@ export function vykresli() {
   ukazTip(null);
   document.body.classList.toggle('v-okne', otvoreny);   // minimapa sa pod oknom schova
   if (!otvoreny || rezim === 'stavba' || (rezim === 'batoh' && karta !== 'vyroba') || rezim === 'sklad') zavriVyrobu();
-  if (!otvoreny) return;
+  if (!otvoreny) { poslZoznam = ''; vybral = false; return; }
   if (rezim === 'stavba') {
     const sk = receptySkupiny();
     $('stavba-tabs').innerHTML = zalozkyHtml(sk);
@@ -212,6 +214,8 @@ export function vykresli() {
     const sk = receptySkupiny();
     $('vyroba-tabs').innerHTML = zalozkyHtml(sk);
     vykresliVyrobu(pohlad, sk.get(zalozka[rezim]) ?? []);
+    const kde = pohlad + zalozka[rezim];
+    if (kde !== poslZoznam) { poslZoznam = kde; $('vyroba').scrollTop = 0; }        // novy zoznam vzdy od zaciatku
   }
 }
 
@@ -313,7 +317,7 @@ export function initInventar(onZmena) {
     const k = e.target.closest('#batoh-karty [data-karta]');
     if (k) { prepniKartu(k.dataset.karta); return; }
     const z = e.target.closest('.zalozka[data-zalozka]');
-    if (z) { zalozka[rezim] = z.dataset.zalozka; vykresli(); return; }
+    if (z) { zalozka[rezim] = z.dataset.zalozka; vybral = true; vykresli(); return; }
     const r = e.target.closest('.karta[data-r]');
     if (!r || rezim !== 'stavba') return;
     const rec = RECEPTY[+r.dataset.r];

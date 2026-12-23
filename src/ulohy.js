@@ -1,4 +1,5 @@
 // Dennik uloh: sleduje postup, ukladanie, oznamenie, HUD panel (vpravo hore) a okno Dennika (J).
+import { RECEPTY } from './obsah/recepty.js';
 import { UI } from './ikony.js';
 import { KAPITOLY } from './obsah/ulohy.js';
 import { pocet, pridaj, vykresli as vykresliInventar } from './inventar.js';
@@ -113,7 +114,7 @@ function miestoUlohy(u) {
   }
   if (u.kde === 'ohen') { const p = ctx.poz(), dal = o => Math.hypot(o.x - p.x, o.z - p.z), o = [...zoznamOhnov()].sort((a, b) => dal(a) - dal(b))[0]; return o && { x: o.x, z: o.z, meno: hori(o) ? 'Táborák' : 'Vyhasnutý táborák', blizko: 3 }; }
   if (u.kde === 'lodenica') { const l = najblizsie(ctx.lodenice(), ctx.poz()), k = ctx.lod();
-    if (l && u.typ === 'lod' && !ctx.lodenice().some(b => Math.hypot(b.x - k.x, b.z - k.z) < 30)) return { ...k, meno: 'Tvoja loď', blizko: 4 };   /* najprv dovez lod */ return l && { ...l, meno: 'Lodenica', blizko: 12 }; }
+    if (l && u.typ === 'lod' && Math.hypot(k.x - ctx.poz().x, k.z - ctx.poz().z) > 5 && !ctx.lodenice().some(b => Math.hypot(b.x - k.x, b.z - k.z) < 30)) return { ...k, meno: 'Tvoja loď', blizko: 4 };   /* najprv dovez lod */ return l && { ...l, meno: 'Lodenica', blizko: 12 }; }
   if (u.kde === 'dielna') { const o = ostrov('ohniva_hora'), b = zDielne(0, 91); return o && { x: o.x + b[0], z: o.z + b[1], meno: 'Dielňa predkov' }; }
   if (u.kde) { const o = ostrov(u.kde); return o && { x: o.x, z: o.z, meno: o.meno, blizko: o.R }; }
   switch (u.typ) {
@@ -126,12 +127,14 @@ function miestoUlohy(u) {
   }
 }
 
-// maják: kolko z ktorej suroviny uz je (vlozene + v batohu)
+// maják, lodenica a prestavba kanoe: kolko z ktorej suroviny uz je (vlozene + v batohu)
 function zasoby(u) {
   const m = u.typ === 'majak' && polohaMajaka(u.ciel);
-  if (!m) return '';
-  return `<div class="u-tip u-zasoby">${m.def.potreby.map(([id, n]) => {
-    const x = Math.min(n, (m.vlozene[id] || 0) + pocet(id));
+  const r = u.typ === 'lod' ? RECEPTY.find(q => q.id === 'kanoe_ur' + u.ciel) : u.typ === 'lodenica' ? RECEPTY.find(q => q.id === 'lodenica') : null;
+  const treba = m ? m.def.potreby : r?.suroviny;
+  if (!treba) return '';
+  return `<div class="u-tip u-zasoby">${treba.map(([id, n]) => {
+    const x = Math.min(n, (m ? m.vlozene[id] || 0 : 0) + pocet(id));
     return `<span style="white-space:nowrap;opacity:${x >= n ? 0.65 : 1}">${x >= n ? '✔' : PREDMETY[id].ikona} ${PREDMETY[id].meno} <b>${x}/${n}</b></span>`;
   }).join(' · ')}</div>`;
 }

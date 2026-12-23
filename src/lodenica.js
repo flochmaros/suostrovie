@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { vyskaTerenu } from './svet.js';
 import { trup, texturaTrupu } from './kanoe.js';
 
-const lodenice = [];                 // { x, z, smer (uhol k vode), model }
+export const lodenice = [];                 // { x, z, smer (uhol k vode), model }
 let scena = null;
 export const initLodenice = s => { scena = s; };
 
@@ -25,7 +25,7 @@ function model() {
     const s = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.13, 3.2, 6), TMAVE); s.position.set(x, 1.6, z); s.castShadow = true; g.add(s);
   }
   const strecha = new THREE.Mesh(new THREE.PlaneGeometry(5.8, 5.6, 4, 4).rotateX(-Math.PI / 2), LISTY);
-  strecha.position.set(0, 3.25, 0.8); strecha.rotation.x = 0.06; strecha.castShadow = true; g.add(strecha);
+  strecha.name = 'strecha'; strecha.position.set(0, 3.25, 0.8); strecha.rotation.x = 0.06; strecha.castShadow = true; g.add(strecha);
   g.add(box(1.8, 0.8, 0.7, DREVO, -3.4, 0.4, -0.5), box(1.9, 0.08, 0.8, TMAVE, -3.4, 0.84, -0.5));  // dielnicky stol
   for (let i = 0; i < 5; i++) g.add(box(2.2, 0.07, 0.35, i % 2 ? DREVO : TMAVE, 3.5, 0.1 + i * 0.08, -1.2));   // kopa dosiek
   return g;
@@ -55,6 +55,22 @@ export function polozLodenicu(x, z, smer = null) {
   scena.add(m);
   lodenice.push({ x, z, smer, model: m });
   return true;
+}
+
+// stoji p pod strechou lodenice? zaroven: ked je kamera nad strechou, strecha spriehladnie, aby nezakryla hraca
+const PRIEHLADNE = LISTY.clone(); PRIEHLADNE.transparent = true; PRIEHLADNE.opacity = 0.16; PRIEHLADNE.depthWrite = false;
+export function podLodenicou(p, kamera) {
+  let pod = false;
+  for (const l of lodenice) {
+    const dx = p.x - l.x, dz = p.z - l.z;
+    if (dx * dx + dz * dz > 400) continue;
+    const c = Math.cos(l.smer), s = Math.sin(l.smer), lx = dx * c - dz * s, lz = dx * s + dz * c, y = l.model.position.y;
+    const tu = Math.abs(lx) < 2.9 && Math.abs(lz - 0.8) < 2.8 && p.y < y + 3;
+    pod ||= tu;
+    const st = l.model.getObjectByName('strecha'), blizko = Math.abs(lx) < 5 && Math.abs(lz - 0.8) < 5;
+    if (st) st.material = blizko && kamera.position.y > y + 2.6 ? PRIEHLADNE : LISTY;
+  }
+  return pod;
 }
 
 export function najblizsiaLodenica(x, z, d = 8) {
