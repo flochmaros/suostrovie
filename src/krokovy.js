@@ -58,7 +58,7 @@ function bez(s, otoc = null) {
     if (otoc) { mys.dx += otoc[0] * d / s; mys.dy += otoc[1] * d / s; }
     hra.sim(d); pocitaj('hrane', d);
     if (stavPreziti.mrtvy) return 'omdlel si';
-    if (stavPreziti.zdravie < zdravie - 5) return 'niečo ťa zranilo';
+    if (stavPreziti.zdravie < zdravie - 5) return `zranilo ťa: ${stavPreziti.zranil || 'neznáme'}`;
     if (z && !zamok) return 'otvorilo sa okno';
   }
   return null;

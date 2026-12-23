@@ -115,16 +115,16 @@ let ubudaDo = 0;          // aby hrac vedel, preco mu ubuda (raz za 25 s hry)
 function zranTichy(n, pricina) {
   if (cheat.nesmrtelny) return;
   if (UBUDA[pricina] && (ubudaDo -= n) <= 0) { ubudaDo = n * 60 * 25; udalosti.priVarovani?.(UBUDA[pricina]); }
-  stav.zdravie = clamp(stav.zdravie - n);
+  stav.zdravie = clamp(stav.zdravie - n); stav.zranil = PRICINY[pricina] || pricina;
   if (stav.zdravie <= 0) umri(pricina);
 }
 
 const PRICINY = { hlad: 'od hladu', smad: 'od smädu', chlad: 'od zimy', lava: 'v láve', jed: 'od jedu', nepriatel: 'v boji', bledy: 'v tme' };   // aby hrac vedel, preco
-function umri(pricina) {
+function umri(pricina, kto = '') {
   if (stav.mrtvy) return;
   stav.zdravie = 0;
   stav.mrtvy = true;
-  const t = document.getElementById('smrt-text'); if (t) t.textContent = `Omdlel si ${PRICINY[pricina] ?? 'od zranení'}…`;
+  const t = document.getElementById('smrt-text'); if (t) t.textContent = `Omdlel si ${PRICINY[pricina] ?? 'od zranení'}${kto ? ` (${kto})` : ''}…`;
   if (udalosti.priSmrti) udalosti.priSmrti(pricina);
 }
 
@@ -132,14 +132,15 @@ function umri(pricina) {
 // vystroj (src/vystroj.js): prilba = -25 % poskodenia, plast = lava nepali, cizmy = +25 % v mociari (mociar nastavuje vystroj.js), amulet = dych (hrac.js)
 export const vystroj = { obrana: 0, odolnostLavy: 0, plast: false, cizmy: false, amulet: false, mociar: false };   // obrana 0-1 = sucet kusov brnenia (src/vystroj.js)
 export const cheat = { nesmrtelny: false };   // dev panel: ziadne poskodenie, hlad ani smad
-export function zran(n, pricina = 'zranenie') {
+export function zran(n, pricina = 'zranenie', kto = '') {   // kto = meno utocnika (do textu)
   if (stav.mrtvy || n <= 0 || cheat.nesmrtelny) return;
   if (vystroj.plast && pricina === 'lava') return;    // ohnivzdorny plast
   n *= 1 - vystroj.obrana;                              // nasadene brnenie
   if (pricina === 'lava') n *= 1 - vystroj.odolnostLavy;   // cela zelezna sada
   stav.zdravie = clamp(stav.zdravie - n);
   blesk = Math.min(1, blesk + 0.4 + n / 40);
-  if (stav.zdravie <= 0) umri(pricina);
+  stav.zranil = kto || PRICINY[pricina] || pricina;
+  if (stav.zdravie <= 0) umri(pricina, kto);
 }
 
 // zjedenie/vypitie predmetu; vrati true ak sa zjedol (main potom odober 1)
@@ -180,7 +181,7 @@ export function rozmazanie() {
 
 // po smrti: bezpecne hodnoty (inventar sa nemeni)
 export function oziv() {
-  stav.hlad = 50; stav.smad = 50; stav.zdravie = 60; stav.mrtvy = false;
+  stav.hlad = Math.max(stav.hlad, 35); stav.smad = Math.max(stav.smad, 35); stav.zdravie = 60; stav.mrtvy = false;   // omdletie nesmie byt lacnejsie nez sa najest a napit
   for (const k in efekty) delete efekty[k];
   blesk = 0; casVarovania = 5; posHlad = 50; posSmad = 50;
   stav.mokrota = 0; oddych.zostava = 0;

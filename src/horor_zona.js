@@ -132,7 +132,7 @@ export function aktualizujHororovuZonu(cas, { scena, kamera, g, stred, podVodou 
     scena.fog.color.lerp(NOCNA, noc * (0.3 + 0.4 * les));
     scena.fog.near = THREE.MathUtils.lerp(scena.fog.near, THREE.MathUtils.lerp(30, 6, les), noc);
     scena.fog.far = THREE.MathUtils.lerp(scena.fog.far, THREE.MathUtils.lerp(300, 85, les), noc);
-    g.hemi.intensity *= 1 - 0.38 * noc;
+    g.hemi.intensity *= 1 - 0.72 * noc;   // tu ma byt noc temnejsia nez inde
     g.slnko.intensity *= 1 - 0.3 * noc;
     g.renderer.toneMappingExposure *= 1 - 0.14 * noc;
   }

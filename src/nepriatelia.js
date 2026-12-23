@@ -424,7 +424,7 @@ export function aktualizujNepriatelov(dt, cas, hrac, { pesi = true, noc = false 
           const dup = e.typ === 'dupot' ? def.dupot : null, dosah = dup ? dup.dosah : def.utok + 0.5;
           if (dup) { pustCastice(e.x, e.g.position.y + 0.3, e.z, 0xd8c8a0, 60, 8); zvuky.pad(); e.otras = 0.5; }
           if (zivy && nezranitelny <= 0 && (dup ? d : du) < dosah && !(dup && hrac.poz.y > e.g.position.y + 1.6) && !(e.arena && Math.abs(hrac.poz.y - e.g.position.y) > 4)) {   // arena: cez mur terasy nezasiahne       // kto sa pocas napriahnutia odtiahol (alebo na dupot vyskocil), uhol
-            zran(dup ? dup.dmg : def.dmg, 'nepriatel');
+            zran(dup ? dup.dmg : def.dmg, 'nepriatel', def.meno);
             nezranitelny = 0.8;
             const kn = dup ? dup.knock : def.knock;
             kHrac.x = dx / d * kn; kHrac.z = dz / d * kn;

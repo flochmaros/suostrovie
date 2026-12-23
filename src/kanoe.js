@@ -574,6 +574,11 @@ export function vytvorKanoe(scena, x, z, { pena, zvuky }, druh = 'kanoe') {
         if (Math.abs(vf) > 2.5) poskod((Math.abs(vf) - 2.5) * VODA.narazBreh, 'Trup narazil do brehu!');
         k.rych.multiplyScalar(-0.15);
       } else k.poz.set(nx, nz);
+      // padluje dopredu a nehybe sa: poradit cuvanie
+      const vz = k._viazne ||= { x: k.poz.x, z: k.poz.y, cas: 0, naraz: 9, ticho: 0 };
+      vz.naraz = narazil ? 0 : vz.naraz + dt; vz.ticho -= dt; vz.cas += dt;
+      if (!k.posadka || k.kotva || !klavesy.has('KeyW') || vz.naraz > 1 || Math.hypot(k.poz.x - vz.x, k.poz.y - vz.z) > 1) { vz.x = k.poz.x; vz.z = k.poz.y; vz.cas = 0; }
+      else if (vz.cas > 2 && vz.ticho <= 0) { vz.ticho = 15; k.hlaska = 'Loď uviazla – cúvni (S) a potom zatoč, alebo tu vystúp (E)'; k.hlaskaCas = Math.max(k.hlaskaCas, 5); }
       for (const [cx, cz, r] of kruhy(k, S)) for (const u of uzlyPri(cx, cz)) {     // stromy a balvany v plytkej vode
         if (!u.rKolizia || u.zniceny) continue;
         const dx = cx - u.x, dz = cz - u.z, d = Math.hypot(dx, dz), min = u.rKolizia + r;

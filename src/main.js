@@ -411,7 +411,15 @@ function otvorOkno(rezim, pole, nazov) { prepniBatoh(true, rezim, pole, nazov); 
 const platno = g.renderer.domElement;
 const zamkni = () => platno.requestPointerLock()?.catch?.(() => {});
 initVstup(platno, zamknuta => { if (!zamknuta) zatvorTahak(); $('start').style.display = zamknuta || jeOtvoreny() || jeDennik() || jeHrniec() || dialogOtvoreny() || jeNpcMenu() || jeDialogPrezivsi() || jeDialogInf() || jeDialogPrace() || dev.zapnuty || stavPreziti.mrtvy ? 'none' : 'flex'; });
-udalostiPreziti.priVarovani = t => oznam(t);
+udalostiPreziti.priVarovani = t => oznam(/smäd|napit/.test(t) ? t + kuKokosom() : t);
+function kuKokosom() {                       // smadny: kam po kokos
+  if (stavPreziti.smad > 60) return '';
+  if (pocet('kokos') || pocet('kokosova_voda')) return ' – kokos máš v batohu (F)';
+  const p = hrac.poz, dal = u => Math.hypot(u.x - p.x, u.z - p.z);
+  const u = uzlyPri(p.x, p.z).filter(u => u.typ === 'palma' && u.zber && !u.zniceny && !u.skryty).sort((a, b) => dal(a) - dal(b))[0];
+  if (!u || dal(u) > 300) return '';
+  return `. Najbližšie kokosy: ${Math.round(dal(u))} m, ${['sever', 'severovýchod', 'východ', 'juhovýchod', 'juh', 'juhozápad', 'západ', 'severozápad'][Math.round(((Math.atan2(u.x - p.x, p.z - u.z) * 4 / Math.PI) + 8)) % 8]} (E pri palme)`;
+}
 udalostiOhna.priDohoreni = () => oznam(`${UI.ohen} Táborák dohorel – prilož drevo (E) a znova ho zapáliš`);
 const DOMOV = MENOVANE_OSTROVY.find(o => o.id === 'domov') || MENOVANE_OSTROVY[0];
 udalostiPreziti.priSmrti = () => document.exitPointerLock();

@@ -509,6 +509,8 @@ const AMB_DEN = new THREE.Color(0.5, 0.56, 0.66), AMB_NOC = new THREE.Color(0.01
 const ZEN_DEN = new THREE.Color(0.16, 0.38, 0.72), ZEN_NOC = new THREE.Color(0.004, 0.008, 0.025), ZEN_SUM = new THREE.Color(0.25, 0.22, 0.42), ZEN_SEDA = new THREE.Color(0.28, 0.31, 0.35);
 const OB_DEN = new THREE.Color(0.62, 0.78, 0.9), OB_NOC = new THREE.Color(0.01, 0.015, 0.035), OB_SUM = new THREE.Color(0.9, 0.5, 0.35), OB_SEDA = new THREE.Color(0.4, 0.43, 0.47);
 const SLF = new THREE.Color(), AMB = new THREE.Color(), HS_SEDA_K = new THREE.Color(), OB_SEDA_K = new THREE.Color(), ZEN_SEDA_K = new THREE.Color();
+// najtmavsia noc: tolko svetla, aby hrac bez fakle videl zem, stromy a nepriatelov par metrov pred sebou
+const ZAKLAD_NOCI = 0.9, HS_ZAKLAD = new THREE.Color(0.2, 0.3, 0.52);
 let expo = -1, expoSnap = false;      // expozicia (oko) dobieha cieľ pomaly
 
 // ---------- hlavna aktualizacia ----------
@@ -609,8 +611,9 @@ export function aktualizujPocasie(dt, cas, stred) {
   // v noci (noc -> 1) prejdu farby aj sila na nocne hodnoty podla mesiaca; cez den sa nic nemeni
   NOC_HS.copy(HS_NOV).lerp(HS_SPLN, mm).lerp(HS_JAS, jas);
   NOC_HZ.copy(HZ_NOV).lerp(HZ_SPLN, mm).lerp(HS_JAS, jas * 0.5);
+  NOC_HS.lerp(HS_ZAKLAD, 1 - mm); NOC_HZ.lerp(HS_ZAKLAD, 0.5 * (1 - mm));
   hs.color.lerp(NOC_HS, noc); hs.groundColor.lerp(NOC_HZ, noc);
-  const hemiNoc = lerp(0.05, 0.3, mm) * (1 - 0.5 * zatah) + 0.55 * jas;
+  const hemiNoc = Math.max(0, lerp(0.05, 0.3, mm) * (1 - 0.5 * zatah) + 0.55 * jas - ZAKLAD_NOCI) + ZAKLAD_NOCI * lerp(2.5, 1.7, mm);   // zaklad svieti vzdy, aj bez mesiaca a pod mrakmi
   hs.intensity = lerp(K.hi * (1 - 0.2 * cover), hemiNoc, noc) + flash * 2.5;
   // oko sa prispôsobuje pomaly (tau ~3 s), blesk je okamzity
   const expoCiel = lerp(K.ex, 0.72 * (1 + 0.5 * jas), noc);

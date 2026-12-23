@@ -551,7 +551,7 @@ function aiPrasa(e, dt, d, hrac, mozeUtocit) {
       if (Math.random() < dt * 25) pustCastice(e.x - Math.sin(a) * 0.5, e.g.position.y + 0.05, e.z - Math.cos(a) * 0.5, 0x7a6040, 2, 1.4, 0.5);
       const hlavaX = e.x + Math.sin(e.hd) * 0.55, hlavaZ = e.z + Math.cos(e.hd) * 0.55;
       if (!e.trafil && Math.hypot(hx - hlavaX, hz - hlavaZ) < 0.9 && Math.abs(hrac.y - e.g.position.y) < 1.5) {
-        e.trafil = true; zran(def.dmg * (e.rozbeh < 1.2 ? 0.5 : 1), 'nepriatel');          // bez rozbehu boli menej
+        e.trafil = true; zran(def.dmg * (e.rozbeh < 1.2 ? 0.5 : 1), 'nepriatel', def.meno);          // bez rozbehu boli menej
         const l = Math.hypot(hx - e.x, hz - e.z) || 1;
         e.odhod = { x: (hx - e.x) / l * def.knock, z: (hz - e.z) / l * def.knock, t: 0.3 };
         pustCastice(hx, hrac.y + 0.9, hz, 0xd04030, 10, 2.5);
