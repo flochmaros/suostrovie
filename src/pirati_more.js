@@ -16,6 +16,7 @@ import { vytvorCastice } from './castice.js';
 import { zvuky } from './zvuk.js';
 import { HLADANOST, MUSKETA, VLAJKA } from './obsah/hladanost.js';   // F: naháňačka
 import { DELA, CLNY } from './obsah/pirati.js';
+import { akoPirat } from './infiltracia.js';
 import { sabZlyhaDelo, sabCvak } from './osada_sabotaz.js';   // E: mokrý prach
 import { initPevnostDela, aktualizujDelaModely, mierDela, ustieDela, napalDelo, spatnyRazDela, hracObsluhuje, interakciaDela, varovanieLode } from './pevnost_dela.js';
 
@@ -229,7 +230,8 @@ function aktualizujCln(c, dt, cas, ciel, o) {
       dosah = VLAJKA.spoznaju * (1 - 0.4 * tmaNoci());
       if (d < dosah) hl2.spoznaj(); else { c.hon = false; c.lov = false; }
     }
-    if (!c.hon && d < dosah) { c.hon = true; if (!o.alarm) S.oznam('⚓ Pirátsky hliadkový čln ťa zbadal!'); o.zbadany(c); }
+    if (!o.alarm && !o.ukradnuta && !hl2?.u && akoPirat()) c.hon = false;   // prevlek
+    else if (!c.hon && d < dosah) { c.hon = true; if (!o.alarm) S.oznam('⚓ Pirátsky hliadkový čln ťa zbadal!'); o.zbadany(c); }
     if (d > (c.lov ? HLADANOST.stratia : 450)) c.hon = false;
   } else c.hon = c.lov = false;
   if (c.hon && ciel) {

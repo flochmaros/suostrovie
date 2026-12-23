@@ -138,10 +138,12 @@ export function infVidi(p, v) {
   if (PEVNOST.poplach || h.nesieTelo) return 1;                      // pri poplachu je každá neznáma tvár podozrivá
   const z = st.zona;
   if (z === 'citadela' || z === 'kasaren' || zakazane(z)) return 1; // cudzinec za bránou citadely
-  if (zbranVRuke()) return 0.6;
+  if (zbranVRuke() && !h.vLodi) return 0.6;   // v lodi zbran nevidno (drzis padlo)
   if (S.noc() && Math.hypot(p.x - h.poz.x, p.z - h.poz.z) < 12) return 0.35;   // v noci sa nováčik nemá čo motať
   return 0;
 }
+// celý prevlek (alebo prijatý nováčik) bez poplachu: aj delá a hliadkové člny ho berú za svojho
+export const akoPirat = () => !!S && !PEVNOST.poplach && (INF.rezim === 'naborar' || (INF.rezim === 'cudzinec' && prevlek() >= KRYT.prevlekPlny));
 // má sa ignorovať hluk krokov (prevlečený hráč chodí po osade ako ostatní)
 export const tichoKroky = () => INF.rezim === 'naborar' || (INF.rezim === 'cudzinec' && prevlek() >= KRYT.prevlekPlny && !PEVNOST.poplach);
 

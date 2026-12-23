@@ -69,7 +69,7 @@ export const PIRAT_PREVLEK = ['pirat_satka', 'pirat_vesta', 'pirat_nohavice'];
 [['pirat_satka', 'hlava', 'Pirátska šatka', 'pirat_satka', 'Vyblednutá červená šatka s bielymi bodkami, uviazaná vzadu na uzol.'],
  ['pirat_vesta', 'telo', 'Pirátska vesta', 'pirat_vesta', 'Ošúchaná kožená vesta cez ľanovú košeľu. Smrdí rumom a morom.'],
  ['pirat_nohavice', 'nohy', 'Pirátske nohavice', 'pirat_nohavice', 'Zaplátané nohavice po kolená, previazané povrazom.']].forEach(([id, slot, meno, ikona, popis]) => {
-  VYBAVA[id] = { slot, obrana: 0, tier: 'pirat', efekt: 'v osade ťa berú za pirát' };
+  VYBAVA[id] = { slot, obrana: 0, tier: 'pirat', efekt: 'v osade ťa berú za piráta' };
   predmet(id, { meno, kopa: 1, vybava: true, ikona: ik(ikona, '#' + TIERY.pirat.f.toString(16).padStart(6, '0')), model: modelKusu(slot, 'pirat'),
     popis: `${popis} Pirátsky prevlek (3 kusy): s ním ťa v Čiernom zube nepokladajú hneď za votrelca. Nasadíš ho v batohu (Tab), pravý klik.` });
 });

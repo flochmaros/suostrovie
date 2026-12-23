@@ -473,7 +473,7 @@ function zmysli(p, dt) {
   const spi = p.stav === 'pokoj' && uloha(p).co === 'spi';
   const v = spi ? 0 : Math.min(1, viditelnost(p) * (nesenePirat() ? TELA.vidiNesenie : 1));
   p.vidi = v > 0;
-  const cudzi = v > 0 && !S.lod ? infVidi(p, v) : 1;              // C: prevlek / nováčik s Krytom (0 = berie ťa ako svojho)
+  const cudzi = v > 0 ? infVidi(p, v) : 1;   // C (aj v lodi): prevlek / nováčik s Krytom (0 = berie ťa ako svojho)
   if (v > 0 && cudzi <= 0) p.meter = Math.max(0, p.meter - dt * ZMYSLY.zabudanie);
   else if (v > 0) {
     p.videl = { x: S.hrac.poz.x, y: S.hrac.poz.y, z: S.hrac.poz.z };

@@ -21,6 +21,7 @@ import { pocet, odober, vykresli } from './inventar.js';
 import { vytvorCastice } from './castice.js';
 import { dev } from './dev.js';
 import { DELA } from './obsah/pirati.js';
+import { akoPirat } from './infiltracia.js';
 
 const V3 = THREE.Vector3;
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -146,6 +147,7 @@ export function spatnyRazDela(i) { if (scena) modelDela(i).rv = 1; }
 
 // ---------- varovanie lode ----------
 // lod = hracova lod { poz{x,y}, y, rych, smer }; plati len ked pevnost este nema poplach
+let zamavali = false;
 export function varovanieLode(dt, cas, o, dela, aktivne) {
   const lod = o.zivy ? o.lod : null;
   if (!lod || o.alarm || o.ukradnuta) { varov = { t: Math.max(0, varov.t - dt * 2), faza: 0, t2: 0, napalene: false }; return; }
@@ -157,6 +159,7 @@ export function varovanieLode(dt, cas, o, dela, aktivne) {
     if (d < nd && d < DELA.varuj && d > DELA.min && Math.abs(zalom(Math.atan2(-(bod.x - k.d.x), -(bod.z - k.d.z)) - k.d.smer)) < DELA.oblok) { nd = d; naj = k; }
   }
   if (!naj) { varov.t = Math.max(0, varov.t - dt * 0.7); if (varov.t === 0) { varov.faza = 0; varov.t2 = 0; } return; }
+  if (varov.faza === 0 && akoPirat()) { if (!zamavali) { zamavali = true; S.oznam('🏴‍☠️ Z pevnosti ti zamávali. V prevleku ťa majú za svojho.'); } varov.t = 0; return; }
   const [c1, c2] = DELA.varCas;
   if (varov.faza === 0) {
     varov.t += dt;
