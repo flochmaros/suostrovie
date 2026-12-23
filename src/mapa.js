@@ -13,6 +13,7 @@ import { HB, poleHmly, nieceOdkryte, jeOdkryte, jeNavstiveny, verzia } from './h
 import { dev, teleport } from './dev.js';
 import { kresliPrudyNaMape, prepniPrudyNaMape, prudyNaMape } from './prudy.js';
 import { ik } from './ikony.js';
+import { zoznamOhnov } from './ohen.js';
 
 const RES = 96;                 // pixelov na dlazdicu (5.4 m na pixel)
 const MAX_DLAZDIC = 700;        // limit cache (cca 37 kB na dlazdicu)
@@ -408,6 +409,10 @@ function kresliMinimapu(hra) {
     if (dl > r - 14) { if (!jeCiel) continue; dx *= (r - 14) / dl; dy *= (r - 14) / dl; }
     kresliZnacku(c, r + dx, r + dy, z.t, jeCiel ? 12 : 9, jeCiel);
   }
+  for (const o of zoznamOhnov()) {                      // taboraky
+    const dx = (o.x - p.x) * m, dy = (o.z - p.z) * m;
+    if (Math.hypot(dx, dy) < r - 14) kresliZnacku(c, r + dx, r + dy, 'domov', 9, false);
+  }
   // lode
   for (const l of hra.lode) {
     const aktivna = l === hra.kanoe;
@@ -552,6 +557,7 @@ function kresliMapu(hra) {
     c.fillStyle = '#3f2b14'; c.fillText(z.n, sx, sy + 32);
     if (z === cl) { const d = vzdialenost(Math.hypot(z.x - pp.x, z.z - pp.z)); c.strokeText(d, sx, sy + 47); c.fillStyle = '#7a2b1a'; c.fillText(d, sx, sy + 47); }
   }
+  for (const o of zoznamOhnov()) kresliZnacku(c, X(o.x), Z(o.z), 'domov', 12, false);   // taboraky
   // lode a hrac
   for (const l of hra.lode) {
     if (l === hra.kanoe && hra.vKanoe) continue;

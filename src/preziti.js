@@ -106,8 +106,11 @@ export function aktualizujPreziti(dt, { beh = false, plava = false, vKanoe = fal
 }
 
 // tiche poskodenie (bez blesku) pre hlad/smad
+const UBUDA = { hlad: 'Zdravie ti klesá od hladu – najedz sa', smad: 'Zdravie ti klesá od smädu – napi sa (kokos)', chlad: 'Si premočený a je ti zima – zdravie klesá. Choď k ohňu alebo pod strechu', jed: 'Zdravie ti klesá od jedu' };
+let ubudaDo = 0;          // aby hrac vedel, preco mu ubuda (raz za 25 s hry)
 function zranTichy(n, pricina) {
   if (cheat.nesmrtelny) return;
+  if (UBUDA[pricina] && (ubudaDo -= n) <= 0) { ubudaDo = n * 60 * 25; udalosti.priVarovani?.(UBUDA[pricina]); }
   stav.zdravie = clamp(stav.zdravie - n);
   if (stav.zdravie <= 0) umri(pricina);
 }

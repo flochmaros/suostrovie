@@ -5,7 +5,7 @@ import { PREDMETY } from './obsah/predmety.js';
 import { CASY, VARENIE, SKUPINY_SUROVIN, EFEKTY, coSaUvari, stavPecenia } from './obsah/jedlo.js';
 import { ik, UI } from './ikony.js';
 import { recept } from './obsah/recepty.js';
-import { pocet, pridaj, odober, vykresli as vykresliInventar, vybranyPredmet } from './inventar.js';
+import { pocet, pridaj, odober, vykresli as vykresliInventar, vybranyPredmet, sloty } from './inventar.js';
 import { hori, pec, daSaUpiect, prilozDrevo, zapalFaklou, kusNaZobratie, vysledokKusu, zoberKus, dajHrniec, zoberHrniec, zacniVarit, CAS_VARENIA } from './ohen.js';
 import { horiVRuke, minHorenie } from './fakla.js';
 import { hlas } from './ulohy.js';
@@ -46,12 +46,14 @@ export function obsluhaOhna(o) {
     hrac.zdvihni(); vykresliInventar();
   };
   const textZober = () => E(`zobrať: ${PREDMETY[kus.typ].ikona} ${NAZVY[stavPecenia(kus.t)]}`);
+  // co polozit na ohen: to, co je v ruke, inak prve surove jedlo z batohu (netreba ho najprv davat do listy)
+  const surove = d && daSaUpiect(d.id) ? d : PREDMETY[sloty.find(s => s && daSaUpiect(s.typ))?.typ];
   let text, akcia;
   if (d?.id === 'drevo') { text = E(hori(o) ? 'priložiť drevo' : 'zapáliť (drevo)'); akcia = priloz; }
   else if (kus) { text = textZober(); akcia = zober; }
-  else if (hori(o) && d && daSaUpiect(d.id) && !o.hrniec && o.pecie.length < 3) {
-    text = E(`upiecť: ${d.ikona} ${d.meno}`);
-    akcia = () => { if (pec(o, d.id)) { odober(d.id, 1); vykresliInventar(); zvuky.syc(); } };
+  else if (hori(o) && surove && d?.id !== 'hrniec' && !o.hrniec && o.pecie.length < 3) {
+    text = E(`upiecť: ${surove.ikona} ${surove.meno}`);
+    akcia = () => { if (pec(o, surove.id)) { odober(surove.id, 1); vykresliInventar(); zvuky.syc(); } };
   } else if (o.hrniec && (hori(o) || o.hrniec.hotove || !pocet('drevo'))) { text = E(o.hrniec.hotove ? `hrniec – hotovo: ${nazov(o.hrniec.hotove)}` : 'variť v hrnci'); akcia = () => otvorHrniec(o); }
   else if (hori(o) && d?.id === 'hrniec' && !o.pecie.length) {
     text = E('postaviť hrniec na oheň');

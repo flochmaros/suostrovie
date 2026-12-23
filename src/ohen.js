@@ -86,7 +86,7 @@ export function initOhen(s) {
 }
 
 // polozi ohen; vrati true ak sa podarilo
-export const udalostiOhna = { priZapaleni: null };   // (x, z) - zapalenie ohna je pocut (bledi.js)
+export const udalostiOhna = { priZapaleni: null, priDohoreni: null };   // (x, z) - zapalenie ohna je pocut (bledi.js)
 export function polozOhen(x, z, palivo = PALIVO_START) {
   if (ohne.some(o => Math.hypot(o.x - x, o.z - z) < 1.8)) return false;
   const o = { x, y: vyskaTerenu(x, z), z, palivo, pecie: [], hrniec: null, dym: 0, faza: Math.random() * 100 };
@@ -216,7 +216,7 @@ export function aktualizujOhne(dt, cas, hrac, vietor = { smer: 0, sila: 0 }) {
     o.d = d;
     const bolo = o.palivo > 0;
     o.palivo = Math.max(0, o.palivo - dt);
-    if (bolo && !o.palivo) o.dym = 40;                       // dohorel: este chvilu dymi
+    if (bolo && !o.palivo) { o.dym = 40; if (d < 120) udalostiOhna.priDohoreni?.(o); }                       // dohorel: este chvilu dymi
     const sila = hori(o) ? THREE.MathUtils.clamp(o.palivo / 45, 0.3, 1) : 0;
     o.sila = sila;
     if (sila && d < 4.2) priOhni = true;
@@ -325,3 +325,4 @@ export function nacitajOhne(data) {
   }
 }
 export const pocetOhnov = () => ohne.length;
+export const zoznamOhnov = () => ohne;

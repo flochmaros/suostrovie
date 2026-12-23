@@ -454,7 +454,7 @@ export function aktualizujZivocichy(dt, cas, hracPoz, kanoePoz, vKanoe) {
 export function najdiUlovok(x, z) {
   const ch = najdiChytenie(x, z);                     // spiace zviera alebo zabka v ruke (zivocichy_lov.js)
   if (ch) return ch;
-  let best = -1, bd = 1.8 * 1.8;
+  let best = -1, bd = 2.5 * 2.5;
   for (let i = 0; i < kraby.length; i++) {
     if (kraby[i].mrtvy) continue;
     const d = dist2(kraby[i].x, kraby[i].z, x, z);

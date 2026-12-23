@@ -45,7 +45,8 @@ import { M as vykonM, zacniBody, bod, konzolaVykonu } from './vykon.js';
 import { foto, vytvorFoto } from './foto.js';
 import { jeBujny } from './vegetacia.js';
 import { initZvuk, aktualizujZvuk, zvuky } from './zvuk.js';
-import { initOhen, polozOhen, najblizsiOhen, aktualizujOhne, ulozOhne, nacitajOhne } from './ohen.js';
+import { initOhen, polozOhen, najblizsiOhen, aktualizujOhne, ulozOhne, nacitajOhne, udalostiOhna } from './ohen.js';
+import { OHEN as STARE_OHNISKO } from './ostrovy/domov.js';
 import { initVarenie, obsluhaOhna, aktualizujVarenie, uvarene, jeHrniec, zavriHrniec, ulozVarenie, nacitajVarenie } from './varenie.js';
 import { initFakla, aktualizujFaklu, skusZapalit, zapichni, najblizsiaFakla, zoberFaklu, horiVRuke, horiaceFakle, minHorenie, ulozFakle, nacitajFakle } from './fakla.js';
 import { aktualizujStrach, nastavStrach, pridajStrach, nastavZonu, hororZvuk, skusZvuk, stavStrachu, diagnostika as strachStav } from './strach.js';
@@ -401,6 +402,8 @@ const platno = g.renderer.domElement;
 const zamkni = () => platno.requestPointerLock()?.catch?.(() => {});
 initVstup(platno, zamknuta => { if (!zamknuta) zatvorTahak(); $('start').style.display = zamknuta || jeOtvoreny() || jeDennik() || jeHrniec() || dialogOtvoreny() || jeNpcMenu() || jeDialogPrezivsi() || jeDialogInf() || jeDialogPrace() || dev.zapnuty || stavPreziti.mrtvy ? 'none' : 'flex'; });
 udalostiPreziti.priVarovani = t => oznam(t);
+udalostiOhna.priDohoreni = () => oznam(`${UI.ohen} Táborák dohorel – prilož drevo (E) a znova ho zapáliš`);
+const DOMOV = MENOVANE_OSTROVY.find(o => o.id === 'domov') || MENOVANE_OSTROVY[0];
 udalostiPreziti.priSmrti = () => document.exitPointerLock();
 // sucho pri najblizsej priviazanej / zakotvenej lodi do `max` m od hraca
 function brehPriLodi(max) {
@@ -713,10 +716,11 @@ function aktualizuj(dt) {
     const predmet = !blizko && (najblizsiPredmet(hrac.poz.x, hrac.poz.z) || najdiPolozene(hrac.poz.x, hrac.poz.z));   // predmet na zemi / vyhodeny z batohu
     const ohen = !blizko && !predmet && najblizsiOhen(hrac.poz.x, hrac.poz.z);   // taborak ma prednost pred zberom
     const stojaca = !blizko && !predmet && !ohen && najblizsiaFakla(hrac.poz.x, hrac.poz.z);   // zapichnuta fakla
-    const funk = !blizko && !predmet && !ohen && !stojaca && najdiFunkcnu(hrac.poz.x, hrac.poz.z, -Math.sin(hrac.smer), -Math.cos(hrac.smer));   // truhlica, pec, hamaka...
+    const stare = !blizko && !predmet && !ohen && Math.hypot(hrac.poz.x - DOMOV.x - STARE_OHNISKO[0], hrac.poz.z - DOMOV.z - STARE_OHNISKO[1]) < 2.4;   // kamenny kruh pri vraku = hotove ohnisko
+    const funk = !blizko && !predmet && !ohen && !stare && !stojaca && najdiFunkcnu(hrac.poz.x, hrac.poz.z, -Math.sin(hrac.smer), -Math.cos(hrac.smer));   // truhlica, pec, hamaka...
     const obs = funk && obsluha(funk, sluzbyStavieb());
-    const ulovok = !blizko && !predmet && !ohen && !stojaca && !funk && najdiUlovok(hrac.poz.x, hrac.poz.z);
-    const zber = !blizko && !predmet && !ohen && !stojaca && !funk && !ulovok && najdiZber(hrac.poz.x, hrac.poz.z, -Math.sin(hrac.smer), -Math.cos(hrac.smer));
+    const ulovok = !blizko && !predmet && !ohen && !stare && !stojaca && !funk && najdiUlovok(hrac.poz.x, hrac.poz.z);
+    const zber = !blizko && !predmet && !ohen && !stare && !stojaca && !funk && !ulovok && najdiZber(hrac.poz.x, hrac.poz.z, -Math.sin(hrac.smer), -Math.cos(hrac.smer));
     const more = !blizko && !predmet && !ohen && !stojaca && !funk && !ulovok && !zber && najdiMorskyZber(hrac.poz.x, hrac.poz.y, hrac.poz.z);
     const kal = zivy && !blizko && !predmet && !ohen && !funk && !ulovok && !zber && ponukaKalenia(hrac);   // teply pramen (termal.js)
     const lezi = zivy && !blizko && najdiLeziace(hrac.poz.x, hrac.poz.y, hrac.poz.z);   // hodeny ostep / kamen na zemi (strely.js)
@@ -726,6 +730,10 @@ function aktualizuj(dt) {
       const ob = obsluhaOhna(ohen);
       napoveda = ob.text;
       if (stlacene('KeyE')) ob.akcia();
+    } else if (stare) {
+      const ma = pocet('drevo') >= 2;
+      napoveda = ma ? '<kbd>E</kbd> zapáliť staré ohnisko (2 drevá)' : 'Staré ohnisko – na zapálenie treba 2 drevá';
+      if (ma && stlacene('KeyE') && polozOhen(DOMOV.x + STARE_OHNISKO[0], DOMOV.z + STARE_OHNISKO[1])) { odober('drevo', 2); vykresliInventar(); hrac.zdvihni(); zvuky.pad(); oznam(`${UI.ohen} Ohnisko horí – prikladaj drevo (E)`); }
     } else if (vybranyPredmet()?.polozit === 'taborak') napoveda = '<kbd>F</kbd> položiť táborák';
     const lodUk = !blizko && !predmet && !ohen && !stojaca && !funk && !ulovok && !zber && !more && najblizsiaLodenica(hrac.poz.x, hrac.poz.z, 7);
     if (blizko) napoveda = `<kbd>E</kbd> nastúpiť: ${kanoe.stat.nazov} · <kbd>R</kbd> sklad`;

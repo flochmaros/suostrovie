@@ -8,7 +8,7 @@ const KOSA = [-92, -8, -188, -46];       // piesocna kosa: od korena po spicku
 const VYBEZOK = [-20, -70, -42, -128];   // skalny vybezok na severe
 const VRAK = [104, -34];                 // utes pri starte (vrak na nom lezi)
 const VRAK_X = 118, VRAK_Z = -36, VRAK_UHOL = Math.PI - 0.45;   // stred vraku a otocenie (provou k plazi na zapad)
-const OHEN = [88, -2];                   // kamenny kruh na ohnisko
+export const OHEN = [88, -2];                   // kamenny kruh na ohnisko
 
 export default {
   meno: 'Ostrov Stroskotanca', podnadpis: 'Pláž stroskotanca', biom: 'palmovy', R: 110, ext: 240, H: 15, seed: 5110,

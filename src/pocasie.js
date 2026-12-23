@@ -575,7 +575,7 @@ export function aktualizujPocasie(dt, cas, stred) {
   const oblacnost = sm(0.2, 0.95, cover);                       // jasno 0 .. zatiahnute 1
   const mm = svit * mesHore * (1 - 0.85 * oblacnost) * (1 - 0.6 * burkaF);   // "mesacne svetlo na zemi" 0..1
   const zatah = Math.max(oblacnost * 0.7, burkaF);              // oblaky pohltia aj zvysok svetla hviezd
-  const jas = clamp01(nastavenia.jasNoci ?? 0);                 // posuvnik "Jas noci"
+  const jas = 0.25 + 0.75 * clamp01(nastavenia.jasNoci ?? 0);   // 0.25 = aj pri nove vidno zem pod nohami (slepe hranie 23. 12.)                 // posuvnik "Jas noci"
   tma = noc * clamp01(1 - 0.55 * mm + 0.1 * zatah);
 
   // --- obloha (Sky) ---

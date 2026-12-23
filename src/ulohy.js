@@ -7,7 +7,7 @@ import { diely } from './stavba.js';
 import { pasmo, MENOVANE_OSTROVY } from './svet.js';
 import { polohaMajaka, jeZapaleny, precitane, textSpravy, polohaFlase, majaky } from './majak.js';
 import { PEVNOST } from './pevnost.js';
-import { pocetOhnov } from './ohen.js';
+import { pocetOhnov, zoznamOhnov, hori } from './ohen.js';
 import { zDielne } from './ostrovy/ohniva_hora.js';
 import { SPRAVY } from './obsah/spravy.js';
 
@@ -111,6 +111,7 @@ function miestoUlohy(u) {
     const m = ctx.naZemi(id);
     if (m) return { x: m.position.x, z: m.position.z, meno: PREDMETY[id].meno, blizko: 2 };
   }
+  if (u.kde === 'ohen') { const p = ctx.poz(), dal = o => Math.hypot(o.x - p.x, o.z - p.z), o = [...zoznamOhnov()].sort((a, b) => dal(a) - dal(b))[0]; return o && { x: o.x, z: o.z, meno: hori(o) ? 'Táborák' : 'Vyhasnutý táborák', blizko: 3 }; }
   if (u.kde === 'lodenica') { const l = najblizsie(ctx.lodenice(), ctx.poz()); return l && { ...l, meno: 'Lodenica', blizko: 12 }; }
   if (u.kde === 'dielna') { const o = ostrov('ohniva_hora'), b = zDielne(0, 91); return o && { x: o.x + b[0], z: o.z + b[1], meno: 'Dielňa predkov' }; }
   if (u.kde) { const o = ostrov(u.kde); return o && { x: o.x, z: o.z, meno: o.meno, blizko: o.R }; }
