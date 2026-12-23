@@ -356,3 +356,27 @@ export async function taz(id_, typ, nastroj, kolko, { max = 12, dosah = 400 } = 
 
 export function pripraveny() { zdr.zdravie = 100; zdr.hlad = zdr.smad = 95; zdr.mokrota = 0; }      // najedeny a zdravy hrac (preskoci dlhe cakanie)
 export function oblec(id_) { const i = INV.sloty.findIndex(s => s?.typ === id_); if (i < 0) return 'nemam'; INV.prepniBatoh(true, 'batoh'); const el = document.querySelector(`#batoh .slot[data-i="${i}"]`); el?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, button: 2 })); el?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 2 })); INV.prepniBatoh(false); return INV.pocet(id_) === 0; }
+// chodza po osade: graf uzlov pirátov (PEVNOST.uzly/hrany) + dvere na E
+export async function osadou(x, y, z, { tol = 1.2, stop = null, beh = false } = {}) {
+  const { PEVNOST: P } = await import('/src/pevnost.js'), U = P.uzly.pevnost, H = P.hrany.pevnost, bl = [];
+  const d3 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z) + Math.abs(a.y - b.y) * 3, p0 = { x: h.poz.x, y: h.poz.y, z: h.poz.z };
+  const naj = c => U.reduce((m, u, i) => { const d = d3(u, c); return d < m[0] ? [d, i] : m; }, [1e9, -1])[1];
+  const ciel = naj({ x, y, z });
+  for (let pokus = 0; pokus < 8; pokus++) {
+    const p = { x: h.poz.x, y: h.poz.y, z: h.poz.z }, s = naj(p), D = U.map(() => 1e9), O = {}, Q = new Set([s]); D[s] = 0;
+    while (Q.size) { const i = [...Q].reduce((a, b) => D[b] < D[a] ? b : a); Q.delete(i); for (const [a, b] of H) { const j = a === i ? b : b === i ? a : -1; if (j < 0 || bl.includes(i + '-' + j)) continue; const n = D[i] + d3(U[i], U[j]); if (n < D[j]) { D[j] = n; O[j] = i; Q.add(j); } } }
+    if (D[ciel] === 1e9) return { nejde: 'graf', bl, od: s, ciel };
+    const T = [ciel]; while (T[0] !== s) T.unshift(O[T[0]]);
+    let zle = null;
+    for (let k = 0; k < T.length && !zle; k++) {
+      const u = U[T[k]]; let r = false;
+      for (let i = 0; i < 4 && r !== true; i++) { if (/otvoriť/.test(napoveda()) && !/poklop|truhl/.test(napoveda())) E(/otvoriť/); r = chod(u.x, u.z, { tol: 0.9, beh, max: 14, stop: () => (stop && stop()) || (/otvoriť dvere|otvoriť bránu/.test(napoveda())) }); if (stop && stop()) return 'stop'; }
+      if (vzd(u.x, u.z) > 1.4 || Math.abs(h.poz.y - u.y) > 1.8) zle = [T[k - 1] ?? s, T[k]];
+      await new Promise(r => setTimeout(r, 0));
+    }
+    if (!zle) { chod(x, z, { tol, beh, max: 12 }); return vzd(x, z) < tol + 1.5 ? true : { blizko: vzd(x, z), y: h.poz.y }; }
+    bl.push(zle.join('-'));
+  }
+  return { nejde: bl, kde: co().poz, y: h.poz.y, od: p0 };
+}
+export const tl = (okno, re) => { const b = [...document.querySelectorAll('#' + okno + ' button')].find(b => re.test(b.textContent)); b?.click(); krok(0.2); return b?.textContent ?? null; };   // tlacidlo v rozhovore

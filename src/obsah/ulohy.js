@@ -117,7 +117,7 @@ export const KAPITOLY = [
     { id: 'k6_brana', text: 'Dostaň sa do osady ako nováčik', tip: 'Strážca pri bráne chce vidieť verbovací list. Bez prevleku ťa nepustí.', typ: 'infiltracia', ciel: 'brana', pocet: 1, odmena: [['zlata_minca', 2]] },
     { id: 'k6_praca', text: 'Odpracuj prácu pre pirátov', tip: 'Sudy do skladu, hliadka na hradbe, jedlo pre väzňov… každá práca zvýši tvoj Kryt.', typ: 'infiltracia', ciel: 'praca', pocet: 1, odmena: [['zlata_minca', 2]] },
     { id: 'k6_obeta', text: 'Zisti, kedy je obeta krakenovi', tip: 'Večer sa v krčme rozpráva všeličo.', typ: 'infiltracia', ciel: 'obeta', pocet: 1, odmena: [['zlata_minca', 2]] },
-    { id: 'k6_sabotaz', text: 'Priprav aspoň jednu sabotáž', tip: 'Uspávací prášok do rumu, mokrý prach v zbrojnici, zaklinené delo… viac príprav = ľahšia noc.', typ: 'infiltracia', ciel: 'sabotaz', pocet: 1, odmena: [['zlata_minca', 3]] },
+    { id: 'k6_sabotaz', text: 'Priprav aspoň jednu sabotáž', tip: 'Rob to, keď sa nikto nedíva (krčmár ide spať okolo tretej v noci). Uspávací prášok do rumu, mokrý prach v zbrojnici, zaklinené delo… viac príprav = ľahšia noc.', typ: 'infiltracia', ciel: 'sabotaz', pocet: 1, odmena: [['zlata_minca', 3]] },
     { id: 'k6_noc', text: 'Prežiješ noc pred obetou', tip: 'Zaútoč skôr, než piráti odvedú zajatcov k Kotlu.', typ: 'infiltracia', ciel: 'noc', pocet: 1, odmena: [['zlata_minca', 5]] },
     { id: 'k6_utek', text: 'Uteč z pásma Čierneho zuba živý', tip: 'Jediná cesta von vedie cez Krakenov kotol.', typ: 'infiltracia', ciel: 'utek', pocet: 1, odmena: [['zlata_minca', 5]] },
   ] },

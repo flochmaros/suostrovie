@@ -347,6 +347,7 @@ const JSON_FORT = JSON_OSADY ? await fetch(new URL('../../modely/osada/fort.json
 if (JSON_OSADY && JSON_FORT) JSON_OSADY.fort = JSON_FORT;
 export const FORT_Z_MODELU = !!JSON_FORT;
 export const OSADA_Z_MODELU = !!JSON_OSADY;
+export const ROZMERY_OSADY = Object.fromEntries(Object.entries(JSON_OSADY?.budovy ?? {}).map(([id, b]) => [id, b.rozmer]));   // [šírka x, hĺbka z, výška]
 export const ZONY = { pevnost: postavOsadu(zona, JSON_OSADY, ZARIADENIE_OSADY.ZARIADENIE, ZARIADENIE_OSADY.PODLAZIA), veza: postavVezu(), jaskyna: postavJaskynu() };
 
 

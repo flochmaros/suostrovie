@@ -64,7 +64,7 @@ import { nastavOddych, nastavMokrotu } from './preziti.js';
 import { initVystroj } from './vystroj.js';
 import { aktualizujRuiny } from './ruiny_zona.js';
 import { initPoklad, aktualizujPoklad, ulozPoklad, nacitajPoklad } from './jaskyna_poklad.js';
-import { initPevnost, aktualizujPevnost, atmosferaPevnosti, ulozPevnost, nacitajPevnost, PEVNOST } from './pevnost.js';
+import { initPevnost, aktualizujPevnost, atmosferaPevnosti, ulozPevnost, nacitajPevnost, podStrechouOsady, PEVNOST } from './pevnost.js';
 import { hracObsluhuje } from './pevnost_dela.js';
 import { konzolaInf, jeDialogInf } from './infiltracia.js';   // infiltrácia (C): Kryt, brána
 import { initPirati, aktualizujPirati, ulozPirati, nacitajPirati, konzolaPiratov, jeNpcMenu, jeDialogPrace, konzolaPrace } from './pirati.js';
@@ -829,7 +829,7 @@ function aktualizuj(dt) {
   aktualizujUlohy(dt);
   ohne.uvarene.forEach(uvarene);
   aktualizujVarenie({ ohen: !vKanoe && !naPalube && !jeOtvoreny() && najblizsiOhen(hrac.poz.x, hrac.poz.z, 5), kamera });
-  const podStrechouHrac = !vKanoe && !naPalube && (podStrechou(hrac.poz.x, hrac.poz.z, hrac.poz.y + 1.8) || podStrechouZbrojnice(hrac.poz));   // ukryt pred dazdom (src/ukryt.js)
+  const podStrechouHrac = !vKanoe && !naPalube && (podStrechou(hrac.poz.x, hrac.poz.z, hrac.poz.y + 1.8) || podStrechouZbrojnice(hrac.poz) || podStrechouOsady(hrac.poz));   // ukryt pred dazdom (src/ukryt.js)
   const hh = hodinaHry();
   const kupel = !vKanoe && !naPalube && vPrameni(hrac.poz);
   aktualizujTermal(dt, hrac.poz, tmaNoci());

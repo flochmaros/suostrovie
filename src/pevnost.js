@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import './kanoe.js';                                    // musi byt pred lod_piratska.js (importuju sa navzajom)
-import { OSADA_Z_MODELU, FORT_Z_MODELU, ZONY, AI, LOD, MOLO, SIDLO, F, TY, OY, CHODBA, STROP_OD, STROP_Y, KONIEC, DVERE, PAKA, naChodbe, sirkaJaskyne, naOstrov, doZony } from './ostrovy/pevnost_plan.js';
+import { ROZMERY_OSADY, OSADA_Z_MODELU, FORT_Z_MODELU, ZONY, AI, LOD, MOLO, SIDLO, F, TY, OY, CHODBA, STROP_OD, STROP_Y, KONIEC, DVERE, PAKA, naChodbe, sirkaJaskyne, naOstrov, doZony } from './ostrovy/pevnost_plan.js';
 import { ZMENA } from './ostrovy/osada_z_modelu.js';
 import { BUDOVY, padY } from './ostrovy/osada_teren.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -559,4 +559,17 @@ export function nacitajPevnost(u) {
   (u.klietky || []).forEach((v, i) => v && PEVNOST.klietky[i].otvor());
   if (u.lodPrec) PEVNOST.lod.odstran();
   nacitajDvere(u.dvere);
+}
+
+// je bod (nohy hráča) pod strechou niektorej budovy osady? (dážď, chlad – main.js); terasy, móla a plošiny veží nie
+const BEZ_STRECHY = new Set(['bateria', 'molo', 'zeriav', 'studna', 'citadela']);
+export function podStrechouOsady({ x, y, z }) {
+  if (Math.hypot(x - PEVNOST.stred.x, z - PEVNOST.stred.z) > 460) return false;
+  for (const b of PEVNOST.budovy) {
+    const r = ROZMERY_OSADY[b.id];
+    if (!r || BEZ_STRECHY.has(b.id) || y < b.y - 4 || y > b.y + r[2] - 2.6) continue;
+    const c = Math.cos(b.rot), s = Math.sin(b.rot), dx = x - b.x, dz = z - b.z;
+    if (Math.abs(dx * c - dz * s) < r[0] / 2 && Math.abs(dx * s + dz * c) < r[1] / 2) return true;
+  }
+  return false;
 }
