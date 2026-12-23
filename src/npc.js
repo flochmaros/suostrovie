@@ -296,7 +296,7 @@ export function aktualizujNpc(dt, o) {
         const zostava = chodN(n, ciel, NAMORNIK.beh * 0.9, dt, o);
         if (!n.vonku && zostava === Infinity) n.vonku = true;
         bezi(n, NAMORNIK.beh * 0.9);
-        if (n.vonku && (Math.hypot(b.x - n.poz.x, b.z - n.poz.z) < 1.6 || n.t > 70)) vyzbroj(n);   // po 70 s si zbran vezme tam, kde stoji
+        if (n.vonku) vyzbroj(n);                                                 // šabľu berie hneď vo väzení (cez citadelu do zbrojnice by neozbrojený neprebehol)
       } else if (n.stav === 'raneny') {
         if (c.klip !== 'smrt') c.hraj('smrt', { slucka: false });
         if (o.pesi !== false && Math.hypot(n.poz.x - h.x, n.poz.z - h.z) < 1.9 && Math.abs(n.poz.y - h.y) < 1.5 && !napoveda) {
@@ -312,7 +312,8 @@ export function aktualizujNpc(dt, o) {
           const d = Math.hypot(n.poz.x - kotva.x, n.poz.z - kotva.z);
           if (n.stav === 'nasleduje' && (o.pesi || kot) && d > NAMORNIK.odstup + 1) {
             const a = Math.atan2(n.poz.z - kotva.z, n.poz.x - kotva.x) + (n.i - 1.5) * 0.3, beh = d > 9, v = beh ? NAMORNIK.beh : 2.8;
-            chodN(n, { x: kotva.x + Math.cos(a) * NAMORNIK.odstup, y: kotva.y, z: kotva.z + Math.sin(a) * NAMORNIK.odstup }, v, dt, o);
+            const r = cas < (n.rovno ?? 0) ? 0 : NAMORNIK.odstup;                   // miesto v kruhu okolo hráča môže byť vo vode (mólo): potom rovno k nemu
+            if (chodN(n, { x: kotva.x + Math.cos(a) * r, y: kotva.y, z: kotva.z + Math.sin(a) * r }, v, dt, o) === Infinity && r) { n.rovno = cas + 10; n.nav = null; }
             bezi(n, v);
           } else {
             c.hraj('stoj');
@@ -352,9 +353,12 @@ export function aktualizujNpc(dt, o) {
 }
 
 // ulozenie: klietka | posadka | raneny | nasleduje (vsetko ostatne); stare 'caka' / 'bezi' sa nacita ako 'nasleduje'
-export const ulozNpc = () => namornici.map(n => (n.stav === 'klietka' || n.stav === 'posadka' || n.stav === 'raneny' || n.stav === 'obetovany' ? n.stav : n.stav === 'obeta' ? 'klietka' : 'nasleduje'));   // E: obeta
+// za stavom je poloha ('nasleduje|x|y|z'), aby sa po načítaní neobjavili v citadele
+export const ulozNpc = () => namornici.map(n => (n.stav === 'klietka' || n.stav === 'posadka' || n.stav === 'raneny' || n.stav === 'obetovany' ? n.stav : n.stav === 'obeta' ? 'klietka' : 'nasleduje')
+  + (n.poz.x && !['klietka', 'obeta', 'obetovany', 'posadka'].includes(n.stav) ? '|' + [n.poz.x, n.poz.y, n.poz.z].map(v => v.toFixed(1)).join('|') : ''));   // E: obeta
 export function nacitajNpc(u) {
-  (u || []).forEach((stav, i) => {
+  (u || []).forEach((zapis, i) => {
+    const [stav, x, y, z] = zapis.split('|');
     const n = namornici[i];
     if (!n || stav === 'klietka') return;
     if (stav === 'obetovany') { n.stav = stav; return; }   // E:
@@ -362,7 +366,7 @@ export function nacitajNpc(u) {
     n.stav = stav === 'posadka' || stav === 'raneny' ? stav : 'nasleduje';
     n.zbran = n.zbran ?? NAMORNIK.zbrane[i % NAMORNIK.zbrane.length];
     if (n.stav === 'raneny') n.hp = 0;
-    Object.assign(n.poz, pozPriZbrojnici(i));
+    Object.assign(n.poz, z ? { x: +x, y: +y, z: +z } : pozPriZbrojnici(i));
   });
 }
 export const stavNpc = () => namornici.map(n => ({ meno: n.meno, stav: n.stav, hp: Math.round(n.hp), zbran: n.zbran, poz: n.c ? [n.poz.x, n.poz.y, n.poz.z].map(Math.round) : null }));

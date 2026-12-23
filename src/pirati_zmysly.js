@@ -151,6 +151,7 @@ const blizke = (s, p) => s.uzly.map((u, i) => [i, Math.hypot(u.x - p.x, u.z - p.
 // moze prejst cez dvere d? (zamknute len s klucom; klietky a poklopy nikdy)
 const moze = (d, kluce) => !jeZamknuta(d) || (kluce && kluce.has(zamokDveri(d)));
 
+const najdiDochodom = (s, p, da) => bezDveri(() => blizke(s, p).slice(0, 14).find(([i]) => Math.abs(s.uzly[i].y - p.y) < 5 && da(s.uzly[i]))?.[0] ?? -1);
 // vrati pole bodov od p k cielu (vratane ciela), alebo null ak cesta nie je. kluce = Set mien zamkov, ktore nositel otvori
 export function cesta(zona, p, ciel, kluce = null) {
   if (Math.hypot(ciel.x - p.x, ciel.z - p.z) < 40 && priechodneBezDveri(p, ciel) && !dvereNaHrane(p, ciel).some(d => !moze(d, kluce))) return [ciel];
@@ -160,6 +161,9 @@ export function cesta(zona, p, ciel, kluce = null) {
   for (const [i] of blizke(s, p)) { if (priechodne(p, s.uzly[i], 0.15)) { start = i; break; } if (++k > 7) break; }
   k = 0;
   for (const [i] of blizke(s, ciel)) { if (priechodne(s.uzly[i], ciel, 0.15)) { koniec = i; break; } if (++k > 7) break; }
+  // mimo cestičiek (boj, skratka za hráčom): stačí, ak sa k uzlu dá dôjsť kĺzaním po prekážkach
+  if (start < 0) start = najdiDochodom(s, p, u => dojdeSa(p, u));
+  if (koniec < 0) koniec = najdiDochodom(s, ciel, u => dojdeSa(u, ciel));
   if (start < 0 || koniec < 0) return null;
   const g = new Map([[start, 0]]), od = new Map(), otvorene = new Set([start]);
   const h = i => Math.hypot(s.uzly[i].x - s.uzly[koniec].x, s.uzly[i].z - s.uzly[koniec].z);

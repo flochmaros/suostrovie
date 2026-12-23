@@ -465,6 +465,8 @@ export function zacniNoc(kam = null) {
   S.oznam(`⚔️ Noc útoku! Príprava: ${NOC.slovom[Math.min(prip, NOC.slovom.length - 1)]}.`);
   titulok(zoznam, 9);
 }
+// náskok po oslobodení (NOC.omeskanie + prípravy): kto ťa uvidí, bojuje, ale zvon ešte nezvoní
+export const nocTicho = () => !!SB.noc && !SB.noc.alarm && !SB.noc.koniec;
 function sledujNoc(dt, o) {
   const volnychPrec = S.namornici.filter(n => n.stav !== 'klietka' && n.stav !== 'obeta' && n.stav !== 'obetovany').length;
   if (st.predVolni !== null && volnychPrec > st.predVolni && !SB.noc && (INF.prijatyCas != null || INF.sabotaze.size)) zacniNoc(PEVNOST.klietky[0]);

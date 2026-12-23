@@ -29,7 +29,7 @@ import { nastavKlucCely } from './osada_dvere.js';
 import { initNpc, aktualizujNpc, povedz, vyber, namornici, volni, oslobod, naPalubuLode, ulozNpc, nacitajNpc, stavNpc, jeNpcMenu, zavriNpcMenu, cieleNamornici, zranNamornika, pripraveni } from './npc.js';
 import { initInf, aktualizujInf, infVidi, tichoKroky, infUtok, odhal as odhalInf, ulozInf, nacitajInf } from './infiltracia.js';
 import { initPrace, aktualizujPrace, praceUloha, tlmHluku, tlmZrak, ulozPrace, nacitajPrace, konzolaPrace, jeDialogPrace, zavriDialogPrace } from './osada_prace.js';   // D: život v osade
-import { initSab, aktualizujSab, sabHluk, sabZrak, sabVstavanie, sabZlyha, sabCvak, sabSkryty, ulozSab, nacitajSab } from './osada_sabotaz.js';   // E: sabotáže a noc obety
+import { nocTicho, initSab, aktualizujSab, sabHluk, sabZrak, sabVstavanie, sabZlyha, sabCvak, sabSkryty, ulozSab, nacitajSab } from './osada_sabotaz.js';   // E: sabotáže a noc obety
 import { initMore, aktualizujMorePiratov, dela, deloAktivne, deloDosiahne, obnovDela, clny, ulozDela, nacitajDela, rozbehniClny } from './pirati_more.js';
 
 import { initHladanost, aktualizujHladanost, kradezLode, ulozHladanost, nacitajHladanost } from './hladanost.js';   // F: hľadanosť a útek
@@ -486,7 +486,7 @@ function zmysli(p, dt) {
     for (const n of cieleNamornici()) {
       if (Math.hypot(n.poz.x - p.x, n.poz.z - p.z) > 16 || zrak({ x: p.x, y: p.poz.y, z: p.z, hd: p.hd }, n.poz, { dosah: 16, svetlo: 1, kuzel: -0.2 }) <= 0) continue;
       p.cielN = n; p.videl = { ...n.poz }; zacniBoj(p);
-      if (!PEVNOST.poplach && p.stav === 'boj') poplach(n.poz, true);
+      if (!PEVNOST.poplach && p.stav === 'boj' && !nocTicho()) poplach(n.poz, true);
       return;
     }
   }
@@ -624,7 +624,7 @@ function bojuj(p, dt) {
       }
     }
   }
-  if (p.bojT > POPLACH.zvon && !PEVNOST.poplach) poplach();
+  if (p.bojT > POPLACH.zvon && !PEVNOST.poplach && !nocTicho()) poplach();
   // hliadka na veži zapáli signálny kôš
   if (p.rozpis.veza && p.bojT > POPLACH.signal && PEVNOST.signal.stav === 'pripraveny' && !ludia.some(k => k.stav === 'signal')) { p.stav = 'signal'; p.nav = null; kriknut(p, ['Zapaľujem signál!']); return; }
   if (!vidiCiel && p.videl) {
@@ -1132,7 +1132,7 @@ export function initPirati(scena, sluzby) {
   nastavKlucCely(() => G.kluc || pocet('kluc_ciel') > 0);
   addEventListener('osadaZasah', e => { if (pripravene) zasahBremena(e.detail); });
   nacitajLudi().then(() => { ludia.forEach(postavNaMiesto); pripravene = true; });
-  initInf({ hrac: S.hrac, oznam: S.oznam, zamkni: S.zamkni, ludia: () => ludia, povedz, pridajPodozrenie, poplach: kam => poplach(kam),   // C: infiltrácia
+  initInf({ hrac: S.hrac, oznam: S.oznam, zamkni: S.zamkni, ludia: () => ludia, povedz, pridajPodozrenie, poplach: kam => { if (!nocTicho()) poplach(kam); },   // C: infiltrácia
     spi: p => p.stav === 'pokoj' && uloha(p).co === 'spi', noc: () => noc, cas: () => S.cas ?? cas });
   initSab({ scena, hrac: S.hrac, oznam: S.oznam, povedz, ludia: () => ludia, cas: () => S.cas ?? cas, spi: p => p.stav === 'pokoj' && uloha(p).co === 'spi',   // E:
     poplach: kam => poplach(kam), posily: (n, kam) => posily(n, 'pevnost', kam), namornici, dela, clny });

@@ -380,3 +380,15 @@ export async function osadou(x, y, z, { tol = 1.2, stop = null, beh = false } = 
   return { nejde: bl, kde: co().poz, y: h.poz.y, od: p0 };
 }
 export const tl = (okno, re) => { const b = [...document.querySelectorAll('#' + okno + ' button')].find(b => re.test(b.textContent)); b?.click(); krok(0.2); return b?.textContent ?? null; };   // tlacidlo v rozhovore
+// boj s pirátmi pri hráčovi: otočí sa k najbližšiemu, dobehne a udrie; vráti počet, čo ostali do `r` m
+export async function bojPirati({ r = 9, max = 40, zbran: zb = 'klepetovy_kyj', koniec = 25 } = {}) {
+  const t0 = simulovane, blizki = () => hra.pirati().zoznam().filter(p => ['boj', 'hlada', 'podozrenie', 'signal', 'delo'].includes(p.stav) && Math.hypot(p.x - h.poz.x, p.z - h.poz.z) < r && Math.abs(p.y - h.poz.y) < 2.5).sort((a, b) => vzd(a.x, a.z) - vzd(b.x, b.z));
+  doRuky(zb);
+  while (simulovane - t0 < max && zdr.zdravie > koniec && !zdr.mrtvy) {
+    const c = blizki()[0]; if (!c) return 0;
+    if (Math.hypot(c.x - h.poz.x, c.z - h.poz.z) > 2) { const r_ = chod(c.x, c.z, { tol: 1.7, max: 0.6 }); }
+    else { hra.otoc(Math.atan2(h.poz.x - c.x, h.poz.z - c.z), -0.15); klik(); krok(0.35); }
+    await new Promise(r => setTimeout(r, 0));
+  }
+  return blizki().length;
+}
