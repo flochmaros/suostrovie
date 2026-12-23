@@ -564,7 +564,7 @@ function unesLod(l, dt, riadi, aktivna, sp, moze) {
   const tok = l._tok || (l._tok = { x: 0, z: 0 });
   tok.x = v.vx * JAZDA; tok.z = v.vz * JAZDA;                           // cita kanoe.js (natacanie na kotve)
   const kt = l.kotva;
-  if (kt && kt.stav !== 'spusta') {                                     // na kotve lod prud neunasa
+  if ((kt && kt.stav !== 'spusta') || (l.uviazana && !l.posadka)) {                                     // na kotve lod prud neunasa
     pv.x = pv.z = pb.x = pb.z = 0; l._unik = null; l._u = 0;
     sp.sila = 0; sp.id = null; sp.tah = 0; sp.lat = 0;
     return;

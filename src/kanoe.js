@@ -470,6 +470,8 @@ export function vytvorKanoe(scena, x, z, { pena, zvuky }, druh = 'kanoe') {
     // divoke more: riziko 0..1, hlaska (text pre HUD, main ju vyzdvihne), prevrat (true = hrac ma vypadnut)
     hlaska: null, prevrat: false, prevratCas: 0, prevrUhol: 0, hlaskaCas: 0,
     // voda v lodi 0..1, zivoty trupu, posadka = hrac je na lodi (main.js) -> moze vylievat
+    uviazana: null,                                    // [x, z] = priviazana k brehu (vystup na breh), null = volna
+    priviaz() { k.uviazana = [k.poz.x, k.poz.y]; },
     voda: 0, trup: 0, posadka: false, mieri: false,   // mieri = hrac mieri zbranou (main.js): padlo stoji
     kotva: null, kotvaHlCas: 0,                        // kotva.js; prepina ju main.js klavesou K
     opravTrup() {                                    // vrati true, ak bolo co opravit
@@ -582,6 +584,11 @@ export function vytvorKanoe(scena, x, z, { pena, zvuky }, druh = 'kanoe') {
       const utes = narazUtesu(k, kruhy(k, S), dt);       // skaly pod hladinou trhaju trup (utesy.js)
       if (utes) { zvuky.uder?.('drevo'); poskod(utes, 'Útes pod hladinou trhá trup!'); }
       if (k.kotva) drzKotva(k, dt, t, DLZKA);
+      if (k.uviazana && !k.posadka) {                  // priviazana k brehu: bez posadky ju vietor ani prud neodnesie
+        const dx = k.uviazana[0] - k.poz.x, dz = k.uviazana[1] - k.poz.y, d = Math.hypot(dx, dz);
+        if (d > 25) k.uviazana = null;                 // niekto ju presunul
+        else if (d > 0.8) { const a = (d - 0.8) / d * (1 - Math.exp(-2 * dt)); k.poz.x += dx * a; k.poz.y += dz * a; k.rych.multiplyScalar(Math.exp(-2 * dt)); }
+      }
 
       // vlny pod lodou: vztlak v 8 bodoch trupu (4 pozdlz x 2 boky), z nich rovina hladiny pod lodou
       const v = (dx, dz) => vyskaVody(k.poz.x + dx, k.poz.y + dz, t);

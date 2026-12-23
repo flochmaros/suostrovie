@@ -8,7 +8,7 @@ Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ*
 ## ⚙️ Beží teraz (max 3)
 | Robotník | Čo robí | Vetva |
 |---|---|---|
-| — | | |
+| Veliteľ sám | **Dohrávací týždeň:** zahrať celú hru od novej hry po maják 4 vrátane, chyby hneď opraviť, po každom pásme na web. Bez nových funkcií. Po pásme 1 povedať Marošovi spotrebu limitu | `main` |
 
 ## 👉 Čaká na teba
 - **Vyskúšaj v hre:** nový úvod, Denník a lode. Najlepšie **nová hra v prázdnom slote** (stará hra ide ďalej tiež). Sleduj, či vždy vieš, čo robiť, prečo a kam. V lodenici (E) si pozri Cesta ďalej a Vylepšenia. Zlúčené 22. 12.

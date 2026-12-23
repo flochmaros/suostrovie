@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { NEPRIATELIA } from './obsah/nepriatelia.js';
 import { vyskaTerenu, ostrovPri, pasmo, polozPredmet } from './svet.js';
+import { polozPredmet as polozTrvalo } from './polozene.js';
 import { hororovaZona } from './ostrovy/ticha_zatoka.js';
 import { zran, stav as stavPreziti } from './preziti.js';
 import { vytvorCastice } from './castice.js';
@@ -129,7 +130,8 @@ function zabi(e) {
   for (const [id, min, max, sanca] of e.def.loot) {
     if (Math.random() > sanca) continue;
     const n = min + Math.floor(Math.random() * (max - min + 1));
-    for (let i = 0; i < n; i++) polozPredmet(id, e.x + rnd(-0.7, 0.7), e.z + rnd(-0.7, 0.7));
+    if (e.def.boss) { if (n > 0) polozTrvalo(id, n, e.x + rnd(-1.4, 1.4), e.z + rnd(-1.4, 1.4)); }   // korist strazcu sa uklada (nestrati sa po odchode ani po nacitani)
+    else for (let i = 0; i < n; i++) polozPredmet(id, e.x + rnd(-0.7, 0.7), e.z + rnd(-0.7, 0.7));
   }
   e.priSmrti?.(e);
   udalosti.priZabiti?.(e.id, e.def);

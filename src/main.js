@@ -89,6 +89,7 @@ const hrac = vytvorHraca(scena);
 // lode: kanoe = aktivna lod (ta, v ktorej sedis, alebo najblizsia k hracovi)
 const lode = [];
 let kanoe = null;
+const priBrehu = l => { for (let r = 3; r <= 16; r += 2) for (let i = 0; i < 16; i++) if (vyskaTerenu(l.poz.x + Math.cos(i * 0.393) * r, l.poz.y + Math.sin(i * 0.393) * r) > 0.4) return true; return false; };
 const novaLod = (druh, x, z) => { const l = vytvorKanoe(scena, x, z, { pena, zvuky }, druh); lode.push(l); return l; };
 initZivocichy(scena);
 initNepriatelia(scena);
@@ -158,6 +159,7 @@ try {
       if (Array.isArray(d.sk)) d.sk.slice(0, l.sklad.length).forEach((p, i) => { l.sklad[i] = p && PREDMETY[p.typ] ? p : null; });
       l.trup = Math.min(d.tr ?? Infinity, maxTrup(l)); l.voda = d.vo ?? 0;     // stav trupu a voda v lodi
       nacitajKotvu(l, d.kt);
+      if (d.uv ?? priBrehu(l)) l.priviaz();          // stare ulozenie: lod blizko brehu ostane priviazana
     }
     kanoe = lode[Math.max(0, Math.min(u.aktivna | 0, lode.length - 1))] || null;
     nacitajLodenice(u.lodenice);
@@ -196,13 +198,13 @@ try {
 nacitajRecepty(ulozene?.recepty, ulozene && { veci: new Set([...sloty, ...lode.flatMap(l => l.sklad), ...postaveneDiely.flatMap(d => d.st?.sk ?? [])].filter(Boolean).map(s => s.typ).concat(vystrojUlozena())),
   stavby: new Set(postaveneDiely.map(d => d.typ).concat(ulozene.lodenice?.length ? ['lodenica'] : [])), lode });
 function vystrojUlozena() { try { return Object.values(JSON.parse(localStorage.getItem(klucVystroje(aktivnySlot()))).n).filter(Boolean); } catch (e) { return []; } }
-if (!lode.length) novaLod('kanoe', start.kanoe.x, start.kanoe.z);
+if (!lode.length) novaLod('kanoe', start.kanoe.x, start.kanoe.z).priviaz();
 if (!kanoe) kanoe = lode[0];
 function uloz() {
   if (foto.bezi) return false;                        // hra.foto docasne presuva hraca a cas
   try {
     localStorage.setItem(KLUC, JSON.stringify({ hrac: hrac.poz.toArray(),
-      lode: lode.map(l => ({ d: l.druh, x: +l.poz.x.toFixed(1), z: +l.poz.y.toFixed(1), s: +l.smer.toFixed(3), u: l.uroven, v: l.vyl, sk: l.sklad, tr: Math.round(l.trup), vo: +l.voda.toFixed(2), kt: ulozKotvu(l) })), aktivna: lode.indexOf(kanoe), lodenice: ulozLodenice(),
+      lode: lode.map(l => ({ d: l.druh, x: +l.poz.x.toFixed(1), z: +l.poz.y.toFixed(1), s: +l.smer.toFixed(3), u: l.uroven, v: l.vyl, sk: l.sklad, tr: Math.round(l.trup), vo: +l.voda.toFixed(2), kt: ulozKotvu(l), uv: l.uviazana ? 1 : 0 })), aktivna: lode.indexOf(kanoe), lodenice: ulozLodenice(),
       ts: Date.now(), dielna: ulozDielnu(), zbrojnica: ulozZbrojnicu(), osadaVeci: ulozOsadaVeci(), prezivsi: ulozPrezivsi(), vKanoe, naPalube, objavene: [...objavene], zobrate: [...zobrate], inventar: sloty, cas, rastliny: stavRastlin(), preziti: ulozPreziti(), pocasie: ulozPocasie(), ohne: ulozOhne(), varenie: ulozVarenie(), fakle: ulozFakle(), stavby: ulozStavby(), ulohy: ulozUlohy(), majaky: ulozMajaky(), znacky: ulozZnacky(), hmla: ulozHmlu(), postel, staty: ulozStaty(), recepty: ulozRecepty(), zatoka: ulozPoklad(), pevnost: ulozPevnost(), pirati: ulozPirati(), strely: ulozStrely(), prask: ulozPrask(), polozene: ulozPolozene() }));
     return true;
   } catch (e) { return false; /* ukladanie nedostupne */ }
@@ -221,12 +223,14 @@ function oznam(text) {
 // ---------- kanoe: nastup / vystup ----------
 // nastup: kanoe a pretekove = sadnes si; barza a katamaran = vstupis na palubu (kormidlo: E pri kormidle)
 function sadniSa() {
+  kanoe.uviazana = null;
   vKanoe = true; naPalube = false;
   kanoe.model.add(hrac.model);
   hrac.model.position.copy(kanoe.SEDADLO);
   hrac.model.rotation.set(0, 0, 0);
 }
 function nastup() {
+  kanoe.uviazana = null;
   if (kanoe.stat.paluba) { naPalube = true; vKanoe = false; hrac.naPalubu(kanoe, hrac.poz.x, hrac.poz.z); }
   else sadniSa();
 }
@@ -283,7 +287,7 @@ hrac.priUdere = info => {
   if (!info.dalsi && udriOsadaVec(hrac.poz, fx, fz)) { kam.zatras(0.02); return; }   // sud v osade (osada_veci.js)
   const nast0 = vybranyPredmet();                  // najprv nepriatel (kuzel pred hracom, vid boj.js)
   if (zasahni(hrac, info, nast0, dev.silaUderu)) {
-    if (!info.dalsi && nast0?.nastroj && !dev.bezOpotrebenia && opotrebuj(vybranyIndex())) oznam(`${nast0.ikona} ${nast0.meno} sa zlomil(a)!`);
+    if (!info.dalsi && nast0?.nastroj && !dev.bezOpotrebenia && opotrebuj(vybranyIndex())) oznam(`${nast0.ikona} ${nast0.meno} – nástroj sa zlomil!`);
     return;
   }
   if (info.dalsi || info.aoe) return;                                 // stromy a kamene len prvym zasahom pred sebou
@@ -295,7 +299,7 @@ hrac.priUdere = info => {
   zvuky.uder(material);
   hluk(u.x, u.z, material === 'list' ? 16 : 32, 'rubanie');
   if (dmg <= 0.01) { oznam(zdroj.nastroj === 'krompac' ? 'Potrebuješ krompáč' : 'Potrebuješ nástroj'); return; }
-  if (nastroj?.nastroj && !dev.bezOpotrebenia && opotrebuj(vybranyIndex())) oznam(`${nastroj.ikona} ${nastroj.meno} sa zlomil(a)!`);
+  if (nastroj?.nastroj && !dev.bezOpotrebenia && opotrebuj(vybranyIndex())) oznam(`${nastroj.ikona} ${nastroj.meno} – nástroj sa zlomil!`);
   kam.zatras(material === 'list' ? 0.012 : 0.03);
   const d = Math.max(u.rKolizia, 0.3);
   for (let i = 0; i < 14; i++) triesky.vypust(u.x - fx * d, hrac.poz.y + 1.1, u.z - fz * d,
@@ -330,7 +334,7 @@ nastavLodenicu({
     if (!L) { oznam('Si ďaleko od lodenice'); return false; }
     const m = miestoSpustenia(L, (x, z) => lode.some(l => Math.hypot(l.poz.x - x, l.poz.y - z) < 9));
     if (!m) { oznam('Pri lodenici nie je voľné miesto na vode'); return false; }
-    novaLod(druh, m.x, m.z).smer = m.smer;
+    const l = novaLod(druh, m.x, m.z); l.smer = m.smer; l.priviaz();
     zvuky.pad(); oznam(`${UI.lod} Postavená loď: ${DRUHY[druh].nazov} – čaká na vode pri splave`);
     return true;
   },
@@ -398,11 +402,23 @@ const zamkni = () => platno.requestPointerLock()?.catch?.(() => {});
 initVstup(platno, zamknuta => { if (!zamknuta) zatvorTahak(); $('start').style.display = zamknuta || jeOtvoreny() || jeDennik() || jeHrniec() || dialogOtvoreny() || jeNpcMenu() || jeDialogPrezivsi() || jeDialogInf() || jeDialogPrace() || dev.zapnuty || stavPreziti.mrtvy ? 'none' : 'flex'; });
 udalostiPreziti.priVarovani = t => oznam(t);
 udalostiPreziti.priSmrti = () => document.exitPointerLock();
+// omdlel si daleko od miesta prebudenia: priliv prinesie poslednu lod k brehu (inak by si na ostrove uviazol bez lode)
+function prinesLod(s) {
+  if (lode.some(l => Math.hypot(l.poz.x - s.x, l.poz.y - s.z) < 250)) return;
+  const l = kanoe, dlzka = l.stat.dlzka ?? 7;
+  for (let r = 6; r <= 250; r += 3) for (let i = 0; i < 24; i++) {
+    const a = i / 24 * Math.PI * 2, x = s.x + Math.cos(a) * r, z = s.z + Math.sin(a) * r;
+    if (!volnaVoda(x, z, dlzka)) continue;
+    l.poz.set(x, z); l.rych.set(0, 0); l.kotva = null; l.prvy = true; l.priviaz();
+    return oznam(`${UI.lod} Príliv ti priniesol loď k brehu`);
+  }
+}
 udalostiPreziti.priZobudeni = () => {
   oziv();
   const s = postel ? { x: postel[0], z: postel[1] } : start.hrac;   // zobudis sa pri hamake, ak si v nej spal
   if (vKanoe || naPalube) vystup([s.x, s.z]);
   hrac.poz.set(s.x, vyskaTerenu(s.x, s.z), s.z); hrac.rych.set(0, 0, 0); hrac.vy = 0;
+  prinesLod(s);
   zamkni();
 };
 initHororovaZona(scena, oznam);
@@ -658,7 +674,7 @@ function aktualizuj(dt) {
     const more = !miesto && najdiMorskyZber(hrac.poz.x, hrac.poz.y, hrac.poz.z);
     napoveda = miesto ? '<kbd>E</kbd> vystúpiť na breh' : more ? `<kbd>E</kbd> ${more.text}` : palubna ? '<kbd>E</kbd> vstať a chodiť po palube' : '<kbd>E</kbd> skočiť do vody';
     if (stlacene('KeyE')) {
-      if (miesto) vystup(miesto);
+      if (miesto) { kanoe.priviaz(); vystup(miesto); }
       else if (more) zoberVsetko(more.akcia());
       else if (palubna) vstan();
       else vystupDoVody();
@@ -674,7 +690,7 @@ function aktualizuj(dt) {
     if (stlacene('KeyE')) {
       if (uKormidla) sadniSa();
       else if (more) zoberVsetko(more.akcia());
-      else { const m = miestoNaVystup(cas); if (m) vystup(m); else vystupDoVody(); }
+      else { const m = miestoNaVystup(cas); if (m) { kanoe.priviaz(); vystup(m); } else vystupDoVody(); }
     }
   } else {
     hrac.nasobok = rychlostNasobok();
@@ -749,7 +765,7 @@ function aktualizuj(dt) {
   if (strelba.aktivne && !napoveda.includes('breh')) napoveda = strelba.napoveda;
   aktualizujDela(dt, cas);
   if (vKanoe && !kanoe.dela && !napoveda.includes('<kbd>pravé')) napoveda += (napovedaStrelby() ? ' · ' + napovedaStrelby() : '');   // z kanoe sa da mieriť
-  if ((vKanoe || naPalube) && napoveda && (kanoe.kotva || prudCit.vPrude)) napoveda += ` · <kbd>K</kbd> ${kanoe.kotva ? 'zdvihnúť kotvu' : 'spustiť kotvu'}`;
+  if ((vKanoe || naPalube) && napoveda && (kanoe.kotva || prudCit.vPrude || (vKanoe && napoveda.includes('skočiť do vody') && kanoe.rychlost() < 1.5))) napoveda += ` · <kbd>K</kbd> ${kanoe.kotva ? 'zdvihnúť kotvu' : 'spustiť kotvu'}`;
   { const nh = napovedaHarpuny(); if (nh) napoveda = nh + ' · ' + napoveda; }
   if (kujeSa()) napoveda = '';                           // kovanie ma vlastny panel
   if (tStavba) napoveda = tStavba;                       // rezim umiestnovania stavby (nahlad, klik, otacanie)
