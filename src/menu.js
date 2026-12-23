@@ -63,6 +63,7 @@ async function spusti(n) {
   try {
     await import('./main.js');
     await import('./mapa.js');
+    if (new URLSearchParams(location.search).has('krok')) await import('./krokovy.js');   // hra na tahy pre testovacieho hraca
     // pockaj, kym sa okolie prvykrat vygeneruje (main.js vymaze #nacitanie), najviac 10 s
     const limit = performance.now() + 10000;
     while ($('nacitanie').textContent && performance.now() < limit) await new Promise(r => setTimeout(r, 100));

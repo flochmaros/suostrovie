@@ -859,6 +859,7 @@ const stredPauzy = new THREE.Vector3();
 function snimok() {
   requestAnimationFrame(snimok);
   const dt = Math.min(hodiny.getDelta(), 0.05);
+  if (window.krokovy && !jePauza()) return;            // ?krok: cas bezi len pocas tahu (krokovy.js)
   if (foto.bezi || tahakOtvoreny()) return koniecSnimku();   // hra.foto kresli sam; tahak klaves (F1): hra stoji, ostava posledny obraz
   if (jePauza()) {                                    // pauza: hra stoji, len sa pomaly otaca kamera
     const s = vKanoe ? kanoe.model.position : hrac.poz;

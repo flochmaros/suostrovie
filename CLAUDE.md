@@ -124,6 +124,7 @@ Pamäť projektu je **`STAV.md`** (nástenka), nie hlava jednej session. Platia 
 | `src/varenie.js` | prepečenie na ražni, hrniec + kuchárska kniha, účinky jedál |
 | `src/inventar.js` | batoh 32 políčok (prvých 8 = lišta), ťahanie, Shift+klik, delenie stohu, zoradenie; výroba so záložkami (Tab); stavebné menu (B) |
 | `src/obsah/` | **obsah hry**: `predmety.js`, `zdroje.js` (čo dáva/čo treba), `recepty.js`, `nastroje.js` (nástroje), `vylepsenia.js` (kanoe), `zivocichy.js`, `jedlo.js`, `more.js` |
+| `src/krokovy.js` (`?krok` v adrese) | **hra na ťahy** pre slepého testovacieho hráča: čas beží len počas ťahu napísaného do riadku hore (`W 3; vpravo 45; E`), zamknutie myši je napodobnené, takže hra ide aj v skrytom paneli; F2 vypnuté, vypisuje len to, čo hra ukázala |
 | `nastroje/bot.js` | **testovací hráč**: hrá cez klávesy a `hra.sim` (~12× rýchlejšie). V konzole `B = await import('/nastroje/bot.js')`, dlhé veci cez `B.job(async z => …)` + `await B.cakaj(20)`; chôdza `id`, plavba `cesta`/`plavA`, zber `taz`/`trhaj`/`zasoba`, `vyrob`, boj `boj`/`bojPirati`, osada `osadou(x,y,z)`, kraken `krakenPaluba` + `bojKraken`; `pripraveny()` doplní zdravie. Po zmene bota import s `?N` |
 | `server.py` | lokálny server bez cache |
 | `dennik/` | denník vývoja |
