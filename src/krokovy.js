@@ -27,7 +27,7 @@ box.innerHTML = `<style>
 #krok-panel{position:fixed;top:6px;left:50%;transform:translateX(-50%);width:min(620px,60vw);z-index:9999;background:#0b2a36e6;color:#fff;border-radius:10px;padding:6px 10px;font:600 13px/1.35 system-ui,sans-serif}
 #krok-panel input{width:100%;box-sizing:border-box;font:600 14px system-ui;padding:4px 8px;border-radius:6px;border:0;background:#fff;color:#111}
 #krok-von{margin-top:4px;max-height:92px;overflow:auto;white-space:pre-wrap}
-#dev-zap{display:none!important}</style>
+#dev{display:none!important}</style>
 <input id="krok-vstup" type="text" autocomplete="off" aria-label="Ťah" placeholder="Ťah, napr.: W 3; vpravo 45; E   (Enter = vykonaj, ? = pomoc)"><div id="krok-von" aria-live="polite">Hra stojí, kým nenapíšeš ťah. Napíš ? pre pomoc.</div>`;
 document.body.appendChild(box);
 const vstup = box.querySelector('input'), von = box.querySelector('#krok-von');
