@@ -106,6 +106,7 @@ Pamäť projektu je **`STAV.md`** (nástenka), nie hlava jednej session. Platia 
 | `src/termal.js` | Sírne pramene: kúpeľ (suší, lieči), kalenie predmetov s `kalitelny: true` (E pri prameni → `kaleny`, výdrž ×1,5) |
 | `src/jaskyna_poklad.js` | truhlica s pokladom v jaskyni Tichej zátoky (jednorazová) |
 | `src/kanoe.js` | lode: `DRUHY` (kanoe 4 úrovne `STATY`, pretekárske, barža, katamaran, pirátska), sklad, vylepšenia, fyzika, plachta + vietor, brázda; voda v lodi + trup (`VODA`, `maxTrup`, V = vylievať, G = oprava), potopenie → sudy s nákladom (`vypustNaklad` v more.js); `stat.maska` = voda pod palubou (ocean.js) |
+| `src/kanoe.js` (`uviazana`), `src/main.js` (`prinesLod`, `brehPriLodi`) | **priviazaná loď**: po vystúpení na breh drží na mieste (prúd ani vietor ju neodnesie), ukladá sa (`uv`); po omdletí sa hráč zobudí pri nej, ak je do 700 m, inak ju príliv prinesie k posteli |
 | `src/kotva.js` | **kotva** (klávesa **K** v lodi): stav `k.kotva` (spúšťa 2 s → dole → dvíha), dno max `KOTVA.hlbka` 32 m, loď sa pomaly otáča provou proti toku, nepádluje a neplachtí, reťaz s kotvou, zvuk `zvuky.retaz`, ukladá sa s loďou (`kt`); kraken v boji lano pretrhne |
 | `src/lode_modely.js`, `src/lodenica.js` | 3D modely nových lodí; lodenica (stavba pri vode, spúšťanie lodí) |
 | `src/delo.js` | **delá a gule** (spoločné): `vystrel(poloha, smer, rychlost, vlastnik)`, `aktualizuj(dt, t)`, `pridajTerc({poloha, polomer, zasah(dmg, info), vlastnik})` / `odoberTerc`, `draha(...)`, `zamierSmer(od, ciel, rychlost)` pre AI, efekty `splech`, `vybuchDreva`; popis API v hlavičke |
@@ -123,6 +124,7 @@ Pamäť projektu je **`STAV.md`** (nástenka), nie hlava jednej session. Platia 
 | `src/varenie.js` | prepečenie na ražni, hrniec + kuchárska kniha, účinky jedál |
 | `src/inventar.js` | batoh 32 políčok (prvých 8 = lišta), ťahanie, Shift+klik, delenie stohu, zoradenie; výroba so záložkami (Tab); stavebné menu (B) |
 | `src/obsah/` | **obsah hry**: `predmety.js`, `zdroje.js` (čo dáva/čo treba), `recepty.js`, `nastroje.js` (nástroje), `vylepsenia.js` (kanoe), `zivocichy.js`, `jedlo.js`, `more.js` |
+| `nastroje/bot.js` | **testovací hráč**: hrá cez klávesy a `hra.sim` (~12× rýchlejšie). V konzole `B = await import('/nastroje/bot.js')`, dlhé veci cez `B.job(async z => …)` + `await B.cakaj(20)`; chôdza `id`, plavba `cesta`/`plavA`, zber `taz`/`trhaj`/`zasoba`, `vyrob`, boj `boj`/`bojPirati`, osada `osadou(x,y,z)`, kraken `krakenPaluba` + `bojKraken`; `pripraveny()` doplní zdravie. Po zmene bota import s `?N` |
 | `server.py` | lokálny server bez cache |
 | `dennik/` | denník vývoja |
 

@@ -322,7 +322,7 @@ export function aktualizujMajak(dt, t, { hrac, tma = 0, pesi = true }) {
       const noc = Math.min(1, tma * 1.3), rozbeh = Math.min(1, (t - m.pocatok) / 3 + 0.001);
       m.kuzly.forEach(k => { k.material.opacity = (0.035 + 0.16 * noc) * rozbeh; });
       m.svetlo.intensity = (3 + 9 * noc) * (0.95 + Math.sin(t * 7) * 0.03) * rozbeh;
-      m.ziara.material.opacity = (0.45 + 0.55 * noc) * rozbeh;
+      m.ziara.material.opacity = (0.45 + 0.55 * noc) * rozbeh * Math.min(1, Math.max(0.08, (d - 25) / 110));   // 70 m žiara je na pohľad z diaľky, pri päte veže by zafarbila celý obraz
     }
     if (d < DOSAH && pesi && zivy) panelM = m;
   }
