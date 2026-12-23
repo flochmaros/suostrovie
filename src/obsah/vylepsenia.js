@@ -10,7 +10,7 @@ import { DRUHY, SKLAD_PRIRASTOK, maxTrup } from '../kanoe.js';
 import { ik } from '../ikony.js';
 
 let ctx = { lod: () => null, kanoe: () => null, postav: () => false };   // lod() = najblizsia lod (alebo null), kanoe() = najblizsie kanoe, postav(druh) = false ked nie je miesto
-const oprav = l => { l.trup = maxTrup(l); };   // v lodenici sa trup zaroven opravi (inak by po zvyseni maxima zdrava lod zacala tiect)
+const oprav = l => { l.trup = maxTrup(l); l.voda = 0; };   // v lodenici sa trup zaroven opravi (inak by po zvyseni maxima zdrava lod zacala tiect)
 export const nastavLodenicu = c => { ctx = c; };
 export const lodPriLodenici = () => ctx.lod();
 

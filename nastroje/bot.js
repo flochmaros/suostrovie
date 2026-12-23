@@ -172,7 +172,7 @@ export function plav(x, z, { tol = 12, max = 600, plachta = false, stop = null, 
   }
   return { r: false, t: Math.round(t), kde: poz(), trat };
 }
-export const vystup = () => { E(/vystúpiť/); return !hra.vKanoe; };
+export const vystup = () => { for (let i = 0; i < 12 && hra.vKanoe; i++) { if (!E(/vystúpiť/)) krok(0.5, i > 5 ? ['KeyW'] : []); } return !hra.vKanoe; };
 
 // ---------- boj ----------
 export const zbran = { id: null };          // co brat do ruky na obranu (null = co prave drzi)
@@ -332,7 +332,7 @@ export function trasaPesi(x, z, { tol = 3, sklon = 0.9, okraj = 90, voda = false
   }
   const b = []; for (let i = naj; i !== -1; i = od[i]) b.push([X(i), Z(i)]); return { body: b.reverse(), zvysok: +najD.toFixed(1) };
 }
-export async function id(x, z, o = {}) {       // ide po trase; vrati true alebo kde uviazol
+export async function id(x, z, o = {}) { if (hra.vKanoe && !vystup()) return { uviazol: 'v lodi' };       // ide po trase; vrati true alebo kde uviazol
   for (let pokus = 0; pokus < 4; pokus++) {
     const T = trasaPesi(x, z, o); let zle = null;
     for (let i = 2; i < T.body.length + 1; i += 2) { const b = T.body[Math.min(i, T.body.length - 1)]; const r = chod(b[0], b[1], { tol: 1.6, max: 7, stop: o.stop }); if (r === 'mrtvy' || r === 'stop') return r; if (r !== true) { zle = [b, +vyskaTerenu(b[0], b[1]).toFixed(1), +h.poz.y.toFixed(1)]; break; } await oddych(); if (zdr.hlad < 40 || zdr.smad < 40) najedz(65); }
