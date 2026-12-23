@@ -12,7 +12,7 @@ const MAX = 60, KUS = 0.25;           // najdlhsi jeden tah (s) a ako casto sa k
 let zamok = null;
 const zmena = () => document.dispatchEvent(new Event('pointerlockchange'));
 Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: () => zamok });
-Element.prototype.requestPointerLock = function () { if (zamok !== this) { zamok = this; zmena(); } return Promise.resolve(); };
+Element.prototype.requestPointerLock = function () { zamok = this; zmena(); return Promise.resolve(); };
 Document.prototype.exitPointerLock = function () { if (zamok) { zamok = null; zmena(); } };
 
 const KODY = { MEDZERA: 'Space', SPACE: 'Space', SHIFT: 'ShiftLeft', CTRL: 'ControlLeft', TAB: 'Tab', ESC: 'Escape', ENTER: 'Enter', F1: 'F1', KLIK: 'Mys0', PRAVY: 'Mys2',

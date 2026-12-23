@@ -523,6 +523,7 @@ function dropZbrane(d) {
 }
 
 // text do spodnej napovedy (prazdny = v ruke nie je nic na hadzanie ani strielanie)
+let hadzTyp = null, hadzKrat = 0;   // napoveda o hadzani sa ukaze len chvilu po vzati do ruky (inak by visela stale)
 export function napovedaStrelby() {
   const z = strelnaVRuke();
   if (z?.strelna.prask) {
@@ -531,7 +532,13 @@ export function napovedaStrelby() {
     return st?.bezi ? 'Nabíjaš… (pomalšia chôdza)' : '<kbd>R</kbd> alebo <kbd>ľavé pri mierení</kbd> nabiť (guľka + prach)';
   }
   if (z) return mier ? `<kbd>drž ľavé</kbd> natiahnuť · <kbd>pusť</kbd> vystreliť${maStrelivo(z.strelna).length > 1 ? ' · <kbd>Q</kbd>/<kbd>koliesko</kbd> iný šíp' : ''}` : '<kbd>pravé tlačidlo</kbd> mieriť';
-  if (hadzatelne()) return mier ? '<kbd>drž ľavé</kbd> nabiť · <kbd>pusť</kbd> hodiť' : '<kbd>pravé tlačidlo</kbd> mieriť a hádzať';
+  const h = hadzatelne();
+  if (!h) hadzTyp = null;
+  else if (mier) return '<kbd>drž ľavé</kbd> nabiť · <kbd>pusť</kbd> hodiť';
+  else {
+    if (hadzTyp !== (h.id ?? h)) { hadzTyp = h.id ?? h; hadzKrat = 0; }
+    if (hadzKrat++ < 360) return '<kbd>pravé tlačidlo</kbd> mieriť a hádzať';   // ~6 s
+  }
   return '';
 }
 

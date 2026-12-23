@@ -810,12 +810,13 @@ function gumovnik(seed) {
 }
 
 // ---------- materialy s vetrom ----------
+export const uClona = { value: 0 };   // vzdialenost kamera -> hrac: rastliny pred nim sa rozplynu, aby ho nezakryli (nastavuje kamera.js)
 function material(vietor, opts = {}) {
   const { zar, gradH = 2.5, ...mo } = opts;   // zar = [r,g,b] nocna biolumin. farba, gradH = vyska farebneho prechodu
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, envMapIntensity: 0.4, side: THREE.DoubleSide, ...mo });
   if (!vietor) return m;
   m.onBeforeCompile = sh => {
-    sh.uniforms.uCas = uCas; sh.uniforms.uNoc = uNoc;
+    sh.uniforms.uCas = uCas; sh.uniforms.uNoc = uNoc; sh.uniforms.uClona = uClona;
     sh.vertexShader = 'uniform float uCas;\nvarying float vVyska;\n' + sh.vertexShader.replace('#include <begin_vertex>', `
       vec3 transformed = vec3(position);
       #ifdef USE_INSTANCING
@@ -827,8 +828,11 @@ function material(vietor, opts = {}) {
       vVyska = clamp(position.y / ${gradH.toFixed(3)}, 0.0, 1.0);
       float w = sin(uCas * 1.1 + ip.x * 0.05 + ip.y * 0.07) * 0.7 + sin(uCas * 2.7 + ip.x * 0.31 + ip.y * 0.17) * 0.3;
       transformed.xz += vec2(w, w * 0.6) * ${vietor.toFixed(5)} * vy * vy;`);
-    sh.fragmentShader = 'uniform float uNoc;\nuniform float uCas;\nvarying float vVyska;\n' + sh.fragmentShader
+    sh.fragmentShader = 'uniform float uClona;\nuniform float uNoc;\nuniform float uCas;\nvarying float vVyska;\n' + sh.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
+        float klon = 1.0 - smoothstep(uClona - 1.6, uClona - 0.6, 1.0 / gl_FragCoord.w);
+        klon *= max(1.0 - smoothstep(0.22, 0.42, length(vViewPosition.xy) / max(vViewPosition.z, 0.01)), 1.0 - smoothstep(1.6, 2.4, 1.0 / gl_FragCoord.w));   // len okolo stredu obrazu, tesne pri kamere vsade
+        if (klon * 0.85 > fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))))) discard;
         diffuseColor.rgb *= mix(vec3(0.5, 0.66, 0.7), vec3(1.12, 1.1, 0.8), vVyska);   // dole chladnejsie a tmavsie, hore zltozelene
         diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.333))), diffuseColor.rgb, 1.08);   // sytejsie`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>

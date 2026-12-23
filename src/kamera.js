@@ -11,6 +11,7 @@ import { tlmUhol } from './hrac.js';
 import { vzdialenostKPevnosti } from './pevnost.js';
 import { nastavenia } from './nastavenia.js';
 import { cit as prudCit } from './prudy.js';
+import { uClona } from './svet/modely.js';
 
 const tlm = THREE.MathUtils.damp;
 const SMER = new THREE.Vector3(), CIEL = new THREE.Vector3(), POHLAD = new THREE.Vector3();
@@ -52,6 +53,7 @@ export function vytvorKameru(kamera) {
     d = Math.min(d, Math.max(vzdialenostKZbrojnici(CIEL, SMER, d + 0.3) - 0.3, 0.6));   // mury a strecha zbrojnice predkov
     d = Math.min(d, Math.max(vzdialenostKJaskyni(CIEL, SMER, d), 0.6));
     d = Math.min(d, Math.max(vzdialenostKPevnosti(CIEL, SMER, d + 0.3) - 0.3, 0.6));     // piratska pevnost, veza, paseracka jaskyna
+    uClona.value = volna || vKanoe ? 0 : Math.min(k.akt, 9);
     k.akt = d < k.akt ? d : tlm(k.akt, d, 5, dt);           // priblizenie hned, oddialenie plynule
     kamera.position.set(
       CIEL.x + Math.sin(k.yaw) * Math.cos(pp) * k.akt,

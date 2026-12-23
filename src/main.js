@@ -455,7 +455,7 @@ initTahak(() => {                                        // F1: ktore skupiny kl
 initVystroj(hrac, t => oznam(t), kam, triesky);
 let napovedaZbrane = false;
 initInventar(() => { hrac.drz(vybranyPredmet()); if (!napovedaZbrane && hrac.zbran !== 'pest') { napovedaZbrane = true; oznam('⚔ Ľavé tlačidlo = sek, klikaj rýchlo = kombo, podrž = silný úder'); } });
-initUlohy({ poz: () => (vKanoe || naPalube ? { x: kanoe.poz.x, z: kanoe.poz.y } : hrac.poz), smer: () => kam.yaw, lodUroven: () => Math.max(0, ...lode.map(maxPasmo)), lodenice: () => ulozLodenice().map(([x, z]) => ({ x, z })), oznam, zvuk: () => zvuky.zober(),
+initUlohy({ naZemi: typ => najblizsiPredmet(hrac.poz.x, hrac.poz.z, 200, typ), poz: () => (vKanoe || naPalube ? { x: kanoe.poz.x, z: kanoe.poz.y } : hrac.poz), smer: () => kam.yaw, lodUroven: () => Math.max(0, ...lode.map(maxPasmo)), lodenice: () => ulozLodenice().map(([x, z]) => ({ x, z })), oznam, zvuk: () => zvuky.zober(),
   zavrel: cezEsc => { if (cezEsc) $('start').style.display = 'flex'; else zamkni(); } });   // po Esc prehliadac mys nezamkne hned -> pauza
 addEventListener('lov', e => hlasUlohy(e.detail.typ, e.detail.id));   // strelba a lov (strely.js, zivocichy_lov.js, nepriatelia.js, harpuna.js)
 addEventListener('vyrobene', e => { const r = e.detail; if (r.vysledok) hlasUlohy('vyrob', r.vysledok[0]); if (r.id) hlasUlohy('vyrob', r.id); });
@@ -739,7 +739,10 @@ function aktualizuj(dt) {
     else if (more) napoveda = `<kbd>E</kbd> ${more.text}`;
     else if (kal) napoveda = kal.text;
     if (lezi) napoveda = `<kbd>E</kbd> ${lezi.text}`;
-    else if (!napoveda && !hrac.plava) napoveda = napovedaStrelby();
+    else if (!napoveda && !hrac.plava) {
+      const u = najdiCiel(uzlyPri(hrac.poz.x, hrac.poz.z), hrac.poz.x, hrac.poz.z, -Math.sin(hrac.smer), -Math.cos(hrac.smer));
+      napoveda = u?.typ === 'balvan' ? '<kbd>ľavé tlačidlo</kbd> rozbíjať balvan (najlepšie krompáčom)' : napovedaStrelby();
+    }
     if (obs?.akcia && stlacene('KeyE')) { obs.akcia(); vykresliInventar(); hrac.drz(vybranyPredmet()); zvuky.zober(); }
     if ((ulovok || zber || more) && stlacene('KeyE')) { if (ulovok && !ulovok.zviera) pocitaj('kraby'); zoberVsetko((ulovok || zber || more).akcia()); hrac.zdvihni(); }
     if (stojaca && stlacene('KeyE')) { if (zoberFaklu(stojaca)) { hrac.zdvihni(); zvuky.zober(); } else oznam('Batoh je plný'); }

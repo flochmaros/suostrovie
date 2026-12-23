@@ -48,10 +48,10 @@ function odmen(u) {
   const text = [];
   for (const [id, n] of u.odmena || []) {
     if (!PREDMETY[id]) continue;                  // neznamy predmet sa preskoci
-    if (pridaj(id, n) < n) text.push(`${n}× ${PREDMETY[id].ikona}`);
+    if (pridaj(id, n) < n) text.push(`${n}× ${PREDMETY[id].ikona} ${PREDMETY[id].meno}`);
   }
   vykresliInventar();
-  return text.join(' ');
+  return text.join(', ');
 }
 
 // aktualna uloha = prva nesplnena v prvej odomknutej kapitole s nesplnenou ulohou
@@ -110,6 +110,7 @@ function miestoUlohy(u) {
   if (u.kde) { const o = ostrov(u.kde); return o && { x: o.x, z: o.z, meno: o.meno, blizko: o.R }; }
   switch (u.typ) {
     case 'sprava': { const f = polohaFlase(0) || polohaFlase(1); return f && { x: f.x, z: f.z, blizko: 6 }; }
+    case 'mat': { const m = u.naZemi && ctx.naZemi(u.ciel); return m ? { x: m.position.x, z: m.position.z, meno: 'najbližší', blizko: 2 } : null; }   // sipka k najblizsiemu kusu na zemi
     case 'blizko': return { x: u.ciel[0], z: u.ciel[1] };
     case 'majak_blizko': case 'majak': { const m = polohaMajaka(u.ciel); return m && { x: m.x, z: m.z, meno: m.ostrov?.meno }; }
     case 'zabi': { const m = majaky.find(m => m.def.strazca === u.ciel); return m ? { x: m.x, z: m.z, meno: m.ostrov?.meno } : null; }
@@ -163,7 +164,7 @@ function obnovSmer() {
   el.classList.toggle('u-tu', tu);
   el.firstElementChild.style.transform = `rotate(${uhol}deg)`;
   const strana = STRANY[Math.round((Math.atan2(dx, -dz) * 180 / Math.PI + 360) / 45) % 8];
-  el.lastElementChild.textContent = tu ? 'Si na mieste' : `${ciel.meno ? ciel.meno + ' · ' : ''}${d < 1000 ? `${Math.round(d / 5) * 5} m` : `${(d / 1000).toFixed(1).replace('.', ',')} km`} · ${strana}`;
+  el.lastElementChild.textContent = tu ? 'Si na mieste' : `${ciel.meno ? ciel.meno + ' · ' : ''}${d < 1000 ? `${d < 10 ? Math.round(d) : Math.round(d / 5) * 5} m` : `${(d / 1000).toFixed(1).replace('.', ',')} km`} · ${strana}`;
 }
 
 // ---------- uvod novej hry: tri vety, potom zmizne (alebo klavesou / klikom) ----------

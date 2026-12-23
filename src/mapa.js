@@ -23,8 +23,8 @@ const KLAVESA = 'KeyN';
 // ---------- DOM ----------
 const mini = document.createElement('div');
 mini.id = 'minimapa';
-mini.innerHTML = `<canvas width="${MINI_PX * 2}" height="${MINI_PX * 2}"></canvas><div class="sipka"></div><div class="sever">S</div>`
-  + `<div class="klaves"><kbd>N</kbd></div><div class="popis"></div><div class="navi"></div>`;
+mini.innerHTML = `<canvas width="${MINI_PX * 2}" height="${MINI_PX * 2}"></canvas><div class="sipka"></div><div class="sever" title="Sever">S</div>`
+  + `<div class="klaves"><kbd>N</kbd> mapa</div><div class="popis"></div><div class="navi"></div>`;
 (document.getElementById('hud') || document.body).appendChild(mini);
 const miniPlatno = mini.querySelector('canvas'), miniCtx = miniPlatno.getContext('2d');
 const miniSipka = mini.querySelector('.sipka'), miniPopis = mini.querySelector('.popis'), miniNavi = mini.querySelector('.navi');

@@ -740,12 +740,12 @@ export function uzlyPri(x, z) {
   return nahrate.get(klucOstrova(x, z))?.uzly ?? [];
 }
 
-export function najblizsiPredmet(x, z, d = 2.0) {
+export function najblizsiPredmet(x, z, d = 2.0, typ = null) {
   let naj = null;
   const zaznam = nahrate.get(klucOstrova(x, z));
   if (!zaznam) return null;
   for (const m of zaznam.skupina.children) {
-    if (!m.userData.typ) continue;
+    if (!m.userData.typ || (typ && m.userData.typ !== typ)) continue;
     const v = Math.hypot(m.position.x - x, m.position.z - z);
     if (v < d) { d = v; naj = m; }
   }
