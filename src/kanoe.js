@@ -102,7 +102,7 @@ export const VODA = {
   diera: 0.01,         // /s pri trupe na 0 % (netesnost zacina pod 70 %)
   vylievanie: 0.035,   // /s ked hrac drzi V
   opotrebenie: 0.25,   // zivotov/s pri 1 pasme nad (x nad^2)
-  narazBreh: 4,        // zivotov za naraz do brehu pri 1 m/s nad 2.5 m/s
+  narazBreh: 2,        // zivotov za naraz do brehu pri 1 m/s nad 2.5 m/s
   oprava: 0.25,        // podiel zivotov za jednu opravu (G: 2 drevo + 1 vlakno)
 };
 let _vypustNaklad = null;                             // main.js: (x, z, [[id, n], ...]) -> sudy na hladine
@@ -648,7 +648,7 @@ export function vytvorKanoe(scena, x, z, { pena, zvuky }, druh = 'kanoe') {
       k.hlaskaCas -= dt;
       if (k.prevratCas > 0) {
         k.prevratCas -= dt;
-        if (k.prevratCas <= 0) k.hlaskaCas = 0;
+        if (k.prevratCas <= 0) { k.hlaska = 'Loď sa zase otočila – priplávaj, nastúp (E) a oprav trup (G: 2 drevo + 1 vlákno)'; k.hlaskaCas = 8; }
       } else {
         // prazdna lod (bez posadky) sa nenapĺňa ani neopotrebuje - nepotopi sa opakovane a nestrati dalsi naklad
         const N = netesnost(k), divoke = k.posadka ? Math.max(0, nad) : 0;

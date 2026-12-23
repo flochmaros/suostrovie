@@ -318,6 +318,16 @@ hrac.priUdere = info => {
   }
   vykresliInventar();
 };
+// co s tym, co mam pred sebou: strom rubat, balvan lamat (a cim)
+let vecer = false;
+function napovedaUderu(u, kratko = false) {
+  const z = u && ZDROJE[u.typ];
+  if (!z || (z.material !== 'drevo' && z.material !== 'kamen')) return '';
+  const v = vybranyPredmet(), ma = v?.nastroj?.typ === z.nastroj, krompac = z.nastroj === 'krompac';
+  const vBatohu = sloty.some(s => s && PREDMETY[s.typ].nastroj?.typ === z.nastroj);
+  if (krompac && !ma) return kratko ? 'na balvan treba krompáč' : vBatohu ? 'Balvan sa láme krompáčom – vezmi ho do ruky' : 'Na toto treba krompáč (Tab → Výroba → Nástroje: palica, 3 kamene, 2 vlákna)';
+  return `<kbd>ľavé tlačidlo</kbd> ${krompac ? 'lámať' : 'rúbať'}${!ma && vBatohu && !kratko ? ' (sekerou v ruke to pôjde rýchlejšie)' : ''}`;
+}
 hrac.priKroku = () => zvuky.krok(vyskaTerenu(hrac.poz.x, hrac.poz.z) < 1.6);
 hrac.priSplachu = sila => {
   zvuky.splach(sila);
@@ -551,7 +561,7 @@ function hud(dt, p) {
     const tr = Math.round(kanoe.trup / maxTrup(kanoe) * 100), vo = Math.round(kanoe.voda * 100);
     const f = (txt, zle) => zle ? `<b style="color:#ff8a6a">${txt}</b>` : txt;
     const kt = kanoe.kotva ? `<br><b style="color:#ffd76a">⚓ ${{ spusta: 'Spúšťam kotvu…', dole: 'Na kotve', dviha: 'Dvíham kotvu…' }[kanoe.kotva.stav]}</b>` : '';
-    return `<br>${f(`Trup ${tr} %`, tr < 30)} · ${f(`Voda v lodi ${vo} %`, vo > 50)}${vo > 5 ? ' <span style="opacity:.7">(drž V)</span>' : ''}${kt}`;
+    return `<br>${f(`Trup ${tr} %`, tr < 30)} · ${f(`Voda v lodi ${vo} %`, vo > 50)}${vo > 5 ? ' <span style="opacity:.7">(drž V)</span>' : ''}${tr < 70 ? ' <span style="opacity:.7">(oprava G)</span>' : ''}${kt}`;
   })() : '';
   $('info').innerHTML = `<b>${o ? menoOstrova(o) : 'Otvorené more'}</b> <span style="opacity:.75">· pásmo ${pasmoAkt}</span><br>${stav}${lodStav}<br>Objavené ostrovy: ${objavene.size}`;
   $('dych').style.display = hrac.dych < 1 && !vKanoe ? 'block' : 'none';
@@ -667,7 +677,7 @@ function aktualizuj(dt) {
   }
   const zivy = !stavPreziti.mrtvy;
 
-  if (kanoe.hlaska) { if (vKanoe || naPalube) oznam(kanoe.hlaska); kanoe.hlaska = null; }      // divoke more (kanoe.js)
+  if (kanoe.hlaska) { if (vKanoe || naPalube || Math.hypot(kanoe.poz.x - hrac.poz.x, kanoe.poz.y - hrac.poz.z) < 40) oznam(kanoe.hlaska); kanoe.hlaska = null; }      // divoke more (kanoe.js)
   if (kanoe.prevrat) { kanoe.prevrat = false; if (vKanoe || naPalube) vystupDoVody(); }
   let napoveda = '';
   // pirati idu pred pohybom hraca, aby si E pri klietke / dele / namornikovi zobrali prvi
@@ -747,9 +757,10 @@ function aktualizuj(dt) {
     else if (more) napoveda = `<kbd>E</kbd> ${more.text}`;
     else if (kal) napoveda = kal.text;
     if (lezi) napoveda = `<kbd>E</kbd> ${lezi.text}`;
-    else if (!napoveda && !hrac.plava) {
+    else if (!hrac.plava && (!napoveda || (zber && !stare))) {
       const u = najdiCiel(uzlyPri(hrac.poz.x, hrac.poz.z), hrac.poz.x, hrac.poz.z, -Math.sin(hrac.smer), -Math.cos(hrac.smer));
-      napoveda = u?.typ === 'balvan' ? '<kbd>ľavé tlačidlo</kbd> rozbíjať balvan (najlepšie krompáčom)' : napovedaStrelby();
+      const nu = napovedaUderu(u, !!napoveda);
+      napoveda = napoveda ? napoveda + (nu && ` · ${nu}`) : nu || napovedaStrelby();
     }
     if (obs?.akcia && stlacene('KeyE')) { obs.akcia(); vykresliInventar(); hrac.drz(vybranyPredmet()); zvuky.zober(); }
     if ((ulovok || zber || more) && stlacene('KeyE')) { if (ulovok && !ulovok.zviera) pocitaj('kraby'); zoberVsetko((ulovok || zber || more).akcia()); hrac.zdvihni(); }
@@ -842,6 +853,11 @@ function aktualizuj(dt) {
   aktualizujVarenie({ ohen: !vKanoe && !naPalube && !jeOtvoreny() && najblizsiOhen(hrac.poz.x, hrac.poz.z, 5), kamera });
   const podStrechouHrac = !vKanoe && !naPalube && (podStrechou(hrac.poz.x, hrac.poz.z, hrac.poz.y + 1.8) || podStrechouZbrojnice(hrac.poz) || podStrechouOsady(hrac.poz));   // ukryt pred dazdom (src/ukryt.js)
   const hh = hodinaHry();
+  if (hh < 17) vecer = false;
+  else if (!vecer && hh > 17.4 && hh < 20) {            // prve tri vecery: co s nocou
+    vecer = true;
+    if (cas < 3 * 1440 && zivy) oznam('🌙 Stmieva sa. Noc prespíš v hamake (B → Nábytok: 2 drevá, 6 vlákna, 3 listy), svieti fakľa (Výroba) alebo oheň');
+  }
   const kupel = !vKanoe && !naPalube && vPrameni(hrac.poz);
   aktualizujTermal(dt, hrac.poz, tmaNoci());
   if (zivy) aktualizujPreziti(dt, { vPrameni: kupel, dazd: poc.dazd, burka: poc.burka, slnko: poc.svetlo, podStrechou: podStrechouHrac, noc: hh >= 19.5 || hh < 5.5, priOhni: ohne.priOhni && !vKanoe, beh: !vKanoe && klavesy.has('ShiftLeft') && hrac.rych.length() > 5, plava: hrac.plava && !vKanoe,
