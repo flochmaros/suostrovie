@@ -34,7 +34,7 @@ export function bodG(meno) {
 // svetla = kolko bodovych svetiel naraz (najblizsie zapnute), dohlad = koniec hmly (m)
 export const KVALITY = {
   nizka:   { meno: 'Nízka',   pomer: 0.75, tien: 1024, tienKazdy: 2, tienPcfSoft: false, msaa: 0, bloom: 0,   podvod: 3, svetla: 3, vegetacia: 0.6 },
-  stredna: { meno: 'Stredná', pomer: 1.0,  tien: 2048, tienKazdy: 1, tienPcfSoft: false, msaa: 2, bloom: 0.5, podvod: 2, svetla: 5, vegetacia: 0.85 },
+  stredna: { meno: 'Stredná', pomer: 1.0,  tien: 2048, tienKazdy: 1, tienPcfSoft: true, msaa: 2, bloom: 0.5, podvod: 2, svetla: 5, vegetacia: 0.85 },
   povodna: { meno: 'Pôvodná (?bezoptim)', pomer: 1.25, tien: 4096, tienKazdy: 1, tienPcfSoft: true, msaa: 4, bloom: 1, podvod: 2, svetla: 99, vegetacia: 1 },
   vysoka:  { meno: 'Vysoká',  pomer: 1.25, tien: 4096, tienKazdy: 1, tienPcfSoft: true,  msaa: 4, bloom: 1,   podvod: 2, svetla: 8, vegetacia: 1 },
 };

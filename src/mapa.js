@@ -9,6 +9,7 @@ import { vyskaTerenu, ostrovVBunke, ostrovPri, BUNKA, PASMA, polomerPasma, vzdia
 import { zoznamUtesov } from './utesy.js';
 import * as THREE from 'three';
 import { znacky, TYPY, navi, ciel, kresliZnacku, menoOstrova, jePomenovany, pomenujOstrov, upravZnacku, dialogOtvoreny } from './znacky.js';
+import { cielUlohy } from './ulohy.js';
 import { HB, poleHmly, nieceOdkryte, jeOdkryte, jeNavstiveny, verzia } from './hmla.js';
 import { dev, teleport } from './dev.js';
 import { kresliPrudyNaMape, prepniPrudyNaMape, prudyNaMape } from './prudy.js';
@@ -545,6 +546,14 @@ function kresliMapu(hra) {
   if (cl) {
     c.save(); c.setLineDash([10, 8]); c.lineWidth = 3; c.strokeStyle = 'rgba(140,40,20,.85)';
     c.beginPath(); c.moveTo(X(pp.x), Z(pp.z)); c.lineTo(X(cl.x), Z(cl.z)); c.stroke(); c.restore();
+  }
+  // ciel ulohy: otaznik aj na mieste, ktore je este v hmle
+  const cu = cielUlohy();
+  if (cu) {
+    const sx = X(cu.x), sy = Z(cu.z);
+    c.beginPath(); c.arc(sx, sy, 13, 0, Math.PI * 2); c.fillStyle = 'rgba(255,214,110,.95)'; c.fill(); c.lineWidth = 2.5; c.strokeStyle = '#7a2b1a'; c.stroke();
+    c.font = 'bold 19px "Caveat Brush", cursive'; c.textAlign = 'center'; c.fillStyle = '#7a2b1a'; c.fillText('?', sx, sy + 7);
+    if (cu.meno) { c.font = '17px "Caveat Brush", cursive'; c.lineWidth = 4; c.strokeStyle = 'rgba(240,228,196,.9)'; c.strokeText(cu.meno, sx, sy + 32); c.fillText(cu.meno, sx, sy + 32); }
   }
   // znacky hraca (nazov pod nimi)
   c.font = '18px "Caveat Brush", cursive'; c.textAlign = 'center';

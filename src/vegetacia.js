@@ -445,13 +445,13 @@ export function zatras(u, fx, fz) {
 
 // ---------- zasahy (uder) ----------
 // najblizsi uzol pred hracom (fx, fz = smer pohladu)
-export function najdiCiel(uzly, x, z, fx, fz) {
+export function najdiCiel(uzly, x, z, fx, fz, nastroj = null) {   // nastroj ('sekera', 'krompac') = najprv to, na co je urceny
   let naj = null, najD = Infinity;
   for (const u of uzly) {
     if (u.zniceny || !u.zdroj) continue;                   // pamiatky (kolizne kruhy) sa neudieraju
-    const dx = u.x - x, dz = u.z - z, d = Math.hypot(dx, dz);
-    if (d < Math.max(u.rZasah + 1.4, u.rKolizia + 1.2) && d < najD &&   // velky balvan: hrac sa k stredu nedostane blizsie nez po kolizny kruh
-      (d < 0.6 || (dx * fx + dz * fz) / d > 0.35)) { naj = u; najD = d; }
+    const dx = u.x - x, dz = u.z - z, d = Math.hypot(dx, dz), v = d + (nastroj && u.zdroj.nastroj !== nastroj ? 10 : 0);
+    if (d < Math.max(u.rZasah + 1.4, u.rKolizia + 1.2) && v < najD &&   // velky balvan: hrac sa k stredu nedostane blizsie nez po kolizny kruh
+      (d < 0.6 || (dx * fx + dz * fz) / d > 0.35)) { naj = u; najD = v; }
   }
   return naj;
 }

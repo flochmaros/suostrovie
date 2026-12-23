@@ -130,11 +130,19 @@ export function initZivocichy(scena) {
   ryby.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX_SKOLA * V_SKOLE * 3).fill(1), 3);
   skupina.add(ryby);
   // motyle: plochy motyl v rovine XZ, trepot cez scale.x
+  const mp = [], mf = [];
+  const kridlo = (q, stred, okraj) => okraj.forEach((a, k) => { const b = okraj[(k + 1) % okraj.length];
+    for (const [v, c] of [[stred, 1], [a, 0.28], [b, 0.28]]) { mp.push(q * v[0], 0.004, v[1]); mf.push(c, c, c); } });
+  for (const q of [-1, 1]) {
+    kridlo(q, [0.055, 0.045], [[0.004, 0.012], [0.035, 0.085], [0.085, 0.115], [0.118, 0.095], [0.11, 0.045], [0.06, 0.005]]);     // predne
+    kridlo(q, [0.045, -0.035], [[0.004, 0.008], [0.062, 0.0], [0.092, -0.03], [0.078, -0.072], [0.045, -0.088], [0.014, -0.045]]);   // zadne
+  }
+  const telo = new THREE.CylinderGeometry(0.007, 0.004, 0.13, 5).rotateX(Math.PI / 2).toNonIndexed().attributes.position;
+  for (let k = 0; k < telo.count; k++) { mp.push(telo.getX(k), telo.getY(k), telo.getZ(k)); mf.push(0.06, 0.05, 0.05); }
   const mg = new THREE.BufferGeometry();
-  mg.setAttribute('position', new THREE.BufferAttribute(new Float32Array([
-    0, 0, 0, 0.09, 0, 0.07, 0.09, 0, -0.05, 0, 0, 0, -0.09, 0, -0.05, -0.09, 0, 0.07]), 3));
+  mg.setAttribute('position', new THREE.Float32BufferAttribute(mp, 3)); mg.setAttribute('color', new THREE.Float32BufferAttribute(mf, 3));
   mg.computeVertexNormals();
-  motylMesh = new THREE.InstancedMesh(mg, new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.7 }), MAX_MOTYL);
+  motylMesh = new THREE.InstancedMesh(mg, new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.7, vertexColors: true }), MAX_MOTYL);
   motylMesh.count = 0; motylMesh.frustumCulled = false;
   const fm = [0xf2a33a, 0xf2ee5a, 0xe85aa0, 0x6aa8f0, 0xffffff, 0xb07be0];
   for (let i = 0; i < MAX_MOTYL; i++) motylMesh.setColorAt(i, new THREE.Color(fm[i % fm.length]));
@@ -389,7 +397,7 @@ function aktMotyle(dt, cas, hx, hz) {
   let n = 0;
   for (const m of motyle) {
     tmp.position.set(m.x, vyskaTerenu(m.x, m.z) + m.vy + Math.sin(cas * 2.1 + m.ph) * 0.3, m.z);
-    tmp.rotation.set(Math.sin(cas * 1.7 + m.ph) * 0.3, -m.hd, 0);
+    tmp.rotation.set(Math.sin(cas * 1.7 + m.ph) * 0.3, Math.PI / 2 - m.hd, 0);      // nos (+z) v smere letu
     tmp.scale.set(0.25 + 0.85 * Math.abs(Math.cos(cas * 17 + m.ph)), 1, 1);   // trepot kridel
     tmp.updateMatrix(); motylMesh.setMatrixAt(n++, tmp.matrix);
   }

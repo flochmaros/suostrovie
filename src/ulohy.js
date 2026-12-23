@@ -333,6 +333,7 @@ export const stavUloh = () => ({ hotove: [...hotove], udalosti: udal, aktualna: 
   kapitoly: KAPITOLY.map((k, i) => ({ id: k.id, odomknuta: kapOdomknuta(i), hotova: kapHotova(k) })) });
 
 // o = { poz: () => ({x,z}), smer: () => yaw kamery, lodUroven: () => najvyssie pasmo, ktore zvladne niektora lod, lodenice: () => [{x,z}], oznam, zvuk, zavrel: cezEsc => {} }
+export const cielUlohy = () => ciel;              // kam ukazuje sipka hlavnej ulohy (mapa.js)
 export function initUlohy(o) {
   ctx = { ...ctx, ...o };
   $('uloha-hud').addEventListener('click', e => { if (e.target.closest('.u-x')) { skryty = true; vykresliHud(); } });

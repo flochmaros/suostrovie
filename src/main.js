@@ -292,7 +292,7 @@ hrac.priUdere = info => {
     return;
   }
   if (info.dalsi || info.aoe) return;                                 // stromy a kamene len prvym zasahom pred sebou
-  const u = najdiCiel(uzlyPri(hrac.poz.x, hrac.poz.z), hrac.poz.x, hrac.poz.z, fx, fz);
+  const u = najdiCiel(uzlyPri(hrac.poz.x, hrac.poz.z), hrac.poz.x, hrac.poz.z, fx, fz, vybranyPredmet()?.nastroj?.typ);
   if (!u) return;
   const zdroj = ZDROJE[u.typ], material = zdroj.material;
   const nastroj = vybranyPredmet();
@@ -770,7 +770,7 @@ function aktualizuj(dt) {
     else if (kal) napoveda = kal.text;
     if (lezi) napoveda = `<kbd>E</kbd> ${lezi.text}`;
     else if (!hrac.plava && (!napoveda || (zber && !stare))) {
-      const u = najdiCiel(uzlyPri(hrac.poz.x, hrac.poz.z), hrac.poz.x, hrac.poz.z, -Math.sin(hrac.smer), -Math.cos(hrac.smer));
+      const u = najdiCiel(uzlyPri(hrac.poz.x, hrac.poz.z), hrac.poz.x, hrac.poz.z, -Math.sin(hrac.smer), -Math.cos(hrac.smer), vybranyPredmet()?.nastroj?.typ);
       const nu = napovedaUderu(u, !!napoveda);
       napoveda = napoveda ? napoveda + (nu && ` · ${nu}`) : nu || napovedaStrelby();
     }

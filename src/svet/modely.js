@@ -483,15 +483,34 @@ function huba(seed, cervena) {
   return { zaklad: spoj(casti), plody: spoj(plody), vyska: 0.3 };
 }
 
+// listky na povrchu chumacov (bloby = [{ c, rad, sy }]): bez nich je krik len hladka gula
+function listky(bloby, farba, seed, n = 44, vel = 0.27) {
+  const r = rng(seed * 7 + 5), T = tro(), hore = new V3(0, 1, 0);
+  for (const b of bloby) for (let i = 0; i < n; i++) {
+    const a = r() * PI2, e = -0.25 + r() * 1.75, sy = b.sy ?? 0.85;
+    const d = new V3(Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e));
+    const p = new V3(d.x, d.y * sy, d.z).multiplyScalar(b.rad * 1.02).add(b.c);
+    const bok = new V3().crossVectors(d, hore).normalize().applyAxisAngle(d, (r() - 0.5) * 1.4);
+    const von = d.clone().multiplyScalar(0.75).addScaledVector(new V3().crossVectors(bok, d), 0.7).normalize();
+    const L = vel * (0.75 + r() * 0.6), w = L * 0.3;
+    const stred = p.clone().addScaledVector(von, L * 0.5), spic = p.clone().addScaledVector(von, L).addScaledVector(hore, -L * 0.18);
+    const f = farba.clone().multiplyScalar(0.6 + 0.75 * Math.max(0, d.y) + r() * 0.35).offsetHSL((r() - 0.5) * 0.03, 0, 0), fs = f.clone().multiplyScalar(1.3);
+    T.tri(p, stred.clone().addScaledVector(bok, w), spic, f, f, fs); T.tri(p, spic, stred.clone().addScaledVector(bok, -w), f, fs, f);
+  }
+  return T.geo();
+}
+
 function ker(seed) {
   const r = rng(seed);
   const casti = [], plody = [];
-  const farba = C([0x4a7432, 0x56783a, 0x3e6230][Math.floor(r() * 3)]);
+  const farba = C([0x4a7432, 0x56783a, 0x3e6230][Math.floor(r() * 3)]), bloby = [];
   for (let i = 0; i < 5 + r() * 3; i++) {             // viac mensich, sploštenych chumacov = menej "gula"
-    const g = chumac(0.3 + r() * 0.3, farba, seed + i * 3).scale(1.2, 0.7, 1.2);
-    g.translate((r() - 0.5) * 1.3, 0.25 + r() * 0.45, (r() - 0.5) * 1.3);
+    const rad = 0.3 + r() * 0.3, g = chumac(rad, farba, seed + i * 3, 1).scale(1.2, 0.7, 1.2);
+    const c = new V3((r() - 0.5) * 1.3, 0.25 + r() * 0.45, (r() - 0.5) * 1.3);
+    g.translate(c.x, c.y, c.z); bloby.push({ c, rad: rad * 1.2, sy: 0.5 });
     casti.push(g);
   }
+  casti.push(listky(bloby, farba, seed));
   for (let i = 0; i < 4; i++) {                        // suche paliky vytrcajuce z kra
     const a = r() * PI2, d = 0.2 + r() * 0.3;
     plody.push(farbi(new THREE.CylinderGeometry(0.012, 0.02, 0.75, 3).translate(0, 0.37, 0), C(0x6a5038)).rotateZ(0.5 + r() * 0.4).rotateY(r() * PI2)
@@ -508,8 +527,9 @@ function ibistek(seed, farbaKvetu) {
   for (let i = 0; i < 4 + r() * 2; i++) {
     const rad = 0.45 + r() * 0.4, c = new V3((r() - 0.5) * 1.0, 0.4 + r() * 0.35, (r() - 0.5) * 1.0);
     bloby.push({ c, rad });
-    casti.push(chumac(rad, farba, seed + i * 3).translate(c.x, c.y, c.z));
+    casti.push(chumac(rad, farba, seed + i * 3, 1).translate(c.x, c.y, c.z));
   }
+  casti.push(listky(bloby, farba, seed));
   for (let i = 0; i < 8; i++) {
     const b = bloby[Math.floor(r() * bloby.length)], a = r() * PI2, e = 0.3 + r() * 0.8;
     const dir = new V3(Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)).multiplyScalar(b.rad * 0.92);
@@ -526,8 +546,9 @@ function bobule(seed, farbaBobul) {
   for (let i = 0; i < 4 + r() * 2; i++) {
     const rad = 0.4 + r() * 0.3, c = new V3((r() - 0.5) * 0.9, 0.35 + r() * 0.3, (r() - 0.5) * 0.9);
     bloby.push({ c, rad });
-    casti.push(chumac(rad, farba, seed + i * 3).translate(c.x, c.y, c.z));
+    casti.push(chumac(rad, farba, seed + i * 3, 1).translate(c.x, c.y, c.z));
   }
+  casti.push(listky(bloby, farba, seed));
   const fb = C(farbaBobul);
   for (let i = 0; i < 22; i++) {
     const b = bloby[Math.floor(r() * bloby.length)], a = r() * PI2, e = 0.1 + r() * 1.1;
@@ -672,8 +693,9 @@ function hibiskus(seed, farbaKvetu) {
   for (let i = 0; i < 4 + Math.floor(r() * 2); i++) {
     const rad = 0.45 + r() * 0.3, c = new V3((r() - 0.5) * 0.9, 0.45 + r() * 0.3, (r() - 0.5) * 0.9);
     bloby.push({ c, rad });
-    casti.push(chumac(rad, farba, seed + i * 3).translate(c.x, c.y, c.z));
+    casti.push(chumac(rad, farba, seed + i * 3, 1).translate(c.x, c.y, c.z));
   }
+  casti.push(listky(bloby, farba, seed));
   for (let i = 0; i < 14; i++) {                       // kvety po povrchu kriaka
     const b = bloby[Math.floor(r() * bloby.length)], a = r() * PI2, e = 0.1 + r() * 1.2;
     const dir = new V3(Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)).multiplyScalar(b.rad * 0.95);
