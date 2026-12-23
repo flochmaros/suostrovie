@@ -26,6 +26,8 @@
 #mapa-legenda { position: absolute; left: calc(3.5vw + 28px); bottom: calc(3.5vh + 28px); padding: 10px 16px; font-size: 13px; line-height: 1.45; }
 #mapa-okno #mapa-legenda, #mapa-okno #mapa-info { background: var(--sklo); backdrop-filter: var(--rozmaz); color: var(--text-svetly); border: 1px solid var(--okraj-skla); border-radius: 18px; box-shadow: var(--tien); }
 #mapa-legenda i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 7px; vertical-align: -1px; border: 1.5px solid #fff; }
+#mapa-legenda section { display: none; margin-top: 6px; }      /* rozbali sa pri ukazani mysou, inak nezakryva mapu */
+#mapa-legenda:hover section { display: block; }
 #mapa-legenda small { opacity: .7; }
 #mapa-legenda hr { border: 0; border-top: 1px solid var(--okraj-skla); margin: 6px 0; }
 #mapa-info { position: absolute; right: calc(3.5vw + 28px); bottom: calc(3.5vh + 28px); padding: 8px 14px; font-size: 13px; line-height: 1.5; text-align: right; }

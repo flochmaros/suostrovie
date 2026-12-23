@@ -573,7 +573,7 @@ function hud(dt, p) {
     const tr = Math.round(kanoe.trup / maxTrup(kanoe) * 100), vo = Math.round(kanoe.voda * 100);
     const f = (txt, zle) => zle ? `<b style="color:#ff8a6a">${txt}</b>` : txt;
     const kt = kanoe.kotva ? `<br><b style="color:#ffd76a">⚓ ${{ spusta: 'Spúšťam kotvu…', dole: 'Na kotve', dviha: 'Dvíham kotvu…' }[kanoe.kotva.stav]}</b>` : '';
-    return `<br>${f(`Trup ${tr} %`, tr < 30)} · ${f(`Voda v lodi ${vo} %`, vo > 50)}${vo > 5 ? ' <span style="opacity:.7">(drž V)</span>' : ''}${tr < 70 ? ' <span style="opacity:.7">(oprava G: 2 drevo, 1 vlákno)</span>' : ''}${kt}`;
+    return `<br>${f(`Trup ${tr} %`, tr < 30)} · ${f(`Voda v lodi ${vo} %`, vo > 50)}${vo > 5 ? ' <span style="opacity:.7">(drž V)</span>' : ''}${tr < 70 ? ' <span style="opacity:.7">(dierami tečie, oprava G: 2 drevo, 1 vlákno)</span>' : ''}${kt}`;
   })() : '';
   $('info').innerHTML = `<b>${o ? menoOstrova(o) : 'Otvorené more'}</b> <span style="opacity:.75">· pásmo ${pasmoAkt}</span><br>${stav}${lodStav}<br>Objavené ostrovy: ${objavene.size}`;
   $('dych').style.display = hrac.dych < 1 && !vKanoe ? 'block' : 'none';

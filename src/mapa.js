@@ -82,9 +82,9 @@ const okno = document.createElement('div');
 okno.id = 'mapa-okno';
 okno.innerHTML = `<div id="mapa-ram"><canvas></canvas><div class="vineta"></div></div>
   <div id="mapa-titul" class="tema-nadpis">Mapa súostrovia</div>
-  <div id="mapa-legenda" class="tema-papier"><div><i style="background:#fff8e6"></i>Ty (šípka = smer)</div><div><i style="background:#e2a02a"></i>Aktívna loď</div>
+  <div id="mapa-legenda" class="tema-papier"><b>Legenda</b><section><div><i style="background:#fff8e6"></i>Ty (šípka = smer)</div><div><i style="background:#e2a02a"></i>Aktívna loď</div>
     <div><i style="background:#a8392a"></i>Ostatné lode</div>
-    <hr>${PASMA.slice(1).map((p, i) => `<div><i style="background:${PAS_FARBY[i][1]}"></i>${i + 1} · ${p.meno}<br><small>loď: ${p.lod}</small></div>`).join('')}</div>
+    <hr>${PASMA.slice(1).map((p, i) => `<div><i style="background:${PAS_FARBY[i][1]}"></i>${i + 1} · ${p.meno}<br><small>loď: ${p.lod}</small></div>`).join('')}</section></div>
   <div id="mapa-info" class="tema-papier"></div>
   <div id="mapa-dev" class="tema-panel"><b>Dev: klik = teleport</b><label><input type="checkbox" checked> Hmla na mape</label></div>
   <button id="mapa-prudy" class="tema-tlacidlo" title="Morské prúdy na mape (P)"></button>

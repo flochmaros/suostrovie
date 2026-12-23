@@ -24,6 +24,19 @@ import * as THREE from 'three';
 import { predmet } from './predmety.js';
 import { ik } from '../ikony.js';
 import { modelyNaZem } from '../modely_trofeji.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+// korist na zemi ma mat citatelny tvar (nie gulka): srdce a klepeto
+function geoSrdce() {
+  const t = new THREE.Shape(); t.moveTo(0, -0.2); t.bezierCurveTo(-0.34, 0.02, -0.2, 0.27, 0, 0.12); t.bezierCurveTo(0.2, 0.27, 0.34, 0.02, 0, -0.2);
+  return new THREE.ExtrudeGeometry(t, { depth: 0.07, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.04, bevelSegments: 3, curveSegments: 8 }).translate(0, 0.3, -0.035);
+}
+function geoKlepeto() {
+  const prst = (sy, hrub) => { const v = [], b = [[0, 0], [0.16, 0.13], [0.33, 0.13], [0.46, 0.02]];      // oblukovy prst z klesajucich gul
+    for (let i = 0; i <= 8; i++) { const k = i / 8 * 3, j = Math.min(2, Math.floor(k)), f = k - j, x = b[j][0] + (b[j + 1][0] - b[j][0]) * f, y = b[j][1] + (b[j + 1][1] - b[j][1]) * f; v.push(new THREE.SphereGeometry(hrub * (1 - i / 8 * 0.8), 8, 6).scale(1.4, 1, 0.8).translate(x + 0.08, 0, y * sy)); }
+    return v; };
+  return mergeGeometries([new THREE.SphereGeometry(0.17, 12, 8).scale(1.25, 0.8, 1).translate(-0.08, 0, 0), new THREE.CylinderGeometry(0.05, 0.07, 0.2, 8).rotateZ(Math.PI / 2).translate(-0.34, 0, 0), ...prst(1, 0.1), ...prst(-1, 0.075)]).translate(0, 0.13, 0);
+}
 
 export const NEPRIATELIA = {
   nocny_krab: { meno: 'Nočný krab', zdravie: 3, rychlost: [0.6, 2.4, 3.4], zbadaj: 9, utok: 1.1, napriah: 0.5, oddych: 1.1,
@@ -35,7 +48,7 @@ export const NEPRIATELIA = {
   obrovsky_krab: { meno: 'Obrovský krab', zdravie: 60, rychlost: [0.4, 1.4, 2.2], zbadaj: 24, utok: 3.6, napriah: 1.0, oddych: 1.7,
     dmg: 22, knock: 12, utek: 0, pasmo: 1, noc: false, biom: null, max: 1, bar: [3, 0.3], vyska: 2.6,
     boss: true, scale: 3.6, polomer: 1.2, dupot: { dosah: 6.5, napriah: 1.8, dmg: 28, knock: 16 }, fazaHp: 0.5,
-    slabe: { meno: 'kĺb klepeta', tvar: 'gula', r: 0.3, farba: 0x60ffe0, nasobok: 2, omraci: 1.8, spredu: true,
+    slabe: { meno: 'kĺb klepeta', tvar: 'gula', r: 0.3, farba: 0xffc850, nasobok: 2, omraci: 1.8, spredu: true,
       body: [{ uzol: 'lakt_L', poz: [0, 0.06, 0], zaloha: [0.32, 0.31, 0.36] }, { uzol: 'lakt_P', poz: [0, 0.06, 0], zaloha: [-0.32, 0.31, 0.36] }] },
     loot: [['srdce_strazcu_1', 1, 1, 1], ['nacrt', 1, 1, 1], ['krabi_pancier', 2, 2, 1], ['obrie_klepeto', 1, 1, 1], ['krab', 3, 4, 1], ['musla', 2, 3, 1]] },
   // ===== strazcovia majakov 2-5: velki a tazki (hrac ma 100 zivotov, ich uder berie tretinu) =====
@@ -78,17 +91,17 @@ predmet('jasterie_supiny', { meno: 'Jašterie šupiny', ikona: ik('spiral-shell'
   model: [new THREE.ConeGeometry(0.1, 0.22, 4).rotateZ(0.4).translate(0, 0.1, 0), SUPINY] });
 
 predmet('srdce_strazcu_1', { meno: 'Srdce strážcu', kopa: 1, ikona: ik('hearts', '#e8473c'), popis: 'Ešte teplé srdce Obrovského kraba. Patrí do lampy majáka domovských ostrovov.',
-  model: [new THREE.IcosahedronGeometry(0.16, 1).translate(0, 0.16, 0), new THREE.MeshStandardMaterial({ color: 0xc02a2a, roughness: 0.4, emissive: 0xff2010, emissiveIntensity: 0.9 })] });
+  model: [geoSrdce(), new THREE.MeshStandardMaterial({ color: 0xc02a2a, roughness: 0.4, emissive: 0xff2010, emissiveIntensity: 0.9 })] });
 
 // ---- trofeje Obrovského kraba (z nich sa vyrába Klepetový kyj a Krabie brnenie, obsah/recepty.js + obsah/vystroj.js) ----
 const KRABI = new THREE.MeshStandardMaterial({ color: 0xc8422c, roughness: 0.55, metalness: 0.1 });
 predmet('krabi_pancier', { meno: 'Krabí pancier', ikona: ik('spiral-shell', '#d0452f'), popis: 'Tvrdý červený pancier strážcu. Trofej – hodí sa na výnimočnú výbavu.',
   model: [new THREE.SphereGeometry(0.18, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.55, 1.2).translate(0, 0.04, 0), KRABI] });
 predmet('obrie_klepeto', { meno: 'Obrie klepeto', kopa: 5, ikona: ik('crab', '#d0452f'), popis: 'Odrezané klepeto Obrovského kraba. Trofej – ťažké ako kladivo.',
-  model: [new THREE.SphereGeometry(0.2, 10, 8).scale(1.3, 0.7, 0.8).translate(0, 0.15, 0), KRABI] });
+  model: [geoKlepeto(), KRABI] });
 // ---- srdcia strazcov 2-5 (patria do lampy majaka v danom pasme) ----
 const srdce = (n, meno, hex, kde) => predmet(`srdce_strazcu_${n}`, { meno: 'Srdce strážcu', kopa: 1, ikona: ik('hearts', '#' + hex.toString(16).padStart(6, '0')), popis: `Srdce, ktoré vypadlo z ${meno}. Patrí do lampy majáka ${kde}.`,
-  model: [new THREE.IcosahedronGeometry(0.16, 1).translate(0, 0.16, 0), new THREE.MeshStandardMaterial({ color: hex, roughness: 0.4, emissive: hex, emissiveIntensity: 0.9 })] });
+  model: [geoSrdce(), new THREE.MeshStandardMaterial({ color: hex, roughness: 0.4, emissive: hex, emissiveIntensity: 0.9 })] });
 srdce(2, 'Prastarého krokodíla', 0x7ac040, 'v močiaroch');
 srdce(3, 'Pradávneho lávového jaštera', 0xff7020, 'Sopečných ostrovov');
 srdce(4, 'Krakena', 0xb050e0, 'na Búrkových útesoch');
