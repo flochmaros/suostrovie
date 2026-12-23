@@ -8,7 +8,7 @@ Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ*
 ## ⚙️ Beží teraz (max 3)
 | Robotník | Čo robí | Vetva |
 |---|---|---|
-| – | nič nebeží | – |
+| Veliteľ + „Hráč“ | **Slepé hranie (zadanie 23. 12., Maroš je preč a v noci spí, nič sa ho nepýtať):** nová session bez akýchkoľvek info o hre ju hrá na webe ako bežný hráč, bez dev konzoly, kódu a súborov; keď si nevie rady, prestane; píše report. **1. kolo 23. 12. o 18:20** (po resete 5 h limitu): po pásme 1 pozrieť report, doladiť zadanie/kritickosť hráča, nechať hrať ďalej, potom Veliteľ opraví, čo report našiel. **2. kolo v noci po ďalšom resete** (~23:20) s novou session a doladeným zadaním, znova opraviť, push. Ráno správa Marošovi: výsledky oboch kôl, opravy, čo je na ňom | `main` |
 
 ## 👉 Čaká na teba
 - **Vyskúšaj v hre:** nový úvod, Denník a lode. Najlepšie **nová hra v prázdnom slote** (stará hra ide ďalej tiež). Sleduj, či vždy vieš, čo robiť, prečo a kam. V lodenici (E) si pozri Cesta ďalej a Vylepšenia. Zlúčené 22. 12.
