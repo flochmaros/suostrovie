@@ -277,10 +277,11 @@ export async function doLode() { const k = hra.kanoe; await chodA(k.poz.x, k.poz
 export async function cesta(x, z, R = 220, o = {}) { najedz(80); const a = await doLode(); if (a !== true) return a; const r = await plavA(x, z, { tol: 20, max: 1200, plachta: true, pristan: R, stop: () => /breh/.test(napoveda()) && vzd(x, z) < R * 1.25, ...o }); return { ...r, von: vystup(), trat: r.trat.slice(-3) }; }
 
 // ---------- trasa po mori: A* po mriezke, voda aspon 2 m hlboka aj okolo ----------
+const odstupU = () => (hra.kanoe?.stat?.dlzka > 15 ? 17 : 12);      // velka lod potrebuje viac miesta medzi skalami
 export function trasa(x, z, R = 0) {
   const G = 16, a = poz(), m = 500, x0 = Math.min(a.x, x) - m, z0 = Math.min(a.z, z) - m, W = Math.ceil((Math.abs(a.x - x) + 2 * m) / G), H = Math.ceil((Math.abs(a.z - z) + 2 * m) / G);
   const hod = new Float32Array(W * H), X = i => x0 + (i % W) * G, Z = i => z0 + Math.floor(i / W) * G, id = (x, z) => Math.round((z - z0) / G) * W + Math.round((x - x0) / G);
-  const vol = i => { if (!hod[i]) { let v = 1; for (const [p, q] of [[0, 0], [9, 0], [-9, 0], [0, 9], [0, -9]]) if (vyskaTerenu(X(i) + p, Z(i) + q) > -1.6) v = 2; if (v === 1 && utesPod(X(i), Z(i), 12)) v = 2; hod[i] = v; } return hod[i] === 1; };
+  const vol = i => { if (!hod[i]) { let v = 1; for (const [p, q] of [[0, 0], [9, 0], [-9, 0], [0, 9], [0, -9]]) if (vyskaTerenu(X(i) + p, Z(i) + q) > -1.6) v = 2; if (v === 1 && utesPod(X(i), Z(i), odstupU())) v = 2; hod[i] = v; } return hod[i] === 1; };
   const s = id(a.x, a.z), g = new Float32Array(W * H).fill(Infinity), od = new Int32Array(W * H).fill(-1), q = []; g[s] = 0;
   const dal = i => Math.hypot(X(i) - x, Z(i) - z), push = (i, f) => { q.push([f, i]); let k = q.length - 1; while (k) { const p = (k - 1) >> 1; if (q[p][0] <= q[k][0]) break; [q[p], q[k]] = [q[k], q[p]]; k = p; } };
   const pop = () => { const v = q[0], l = q.pop(); if (q.length) { q[0] = l; let k = 0; for (;;) { let c = 2 * k + 1; if (c >= q.length) break; if (c + 1 < q.length && q[c + 1][0] < q[c][0]) c++; if (q[k][0] <= q[c][0]) break; [q[c], q[k]] = [q[k], q[c]]; k = c; } } return v[1]; };
@@ -294,7 +295,7 @@ export function trasa(x, z, R = 0) {
     }
   }
   const b = []; for (let i = naj; i !== -1; i = od[i]) b.push([X(i), Z(i)]); b.reverse();
-  const jasno = (p, q) => { const L = Math.hypot(q[0] - p[0], q[1] - p[1]); for (let d = 0; d < L; d += 8) for (const o of [-9, 0, 9]) if (vyskaTerenu(p[0] + (q[0] - p[0]) * d / L - (q[1] - p[1]) / L * o, p[1] + (q[1] - p[1]) * d / L + (q[0] - p[0]) / L * o) > -1.5 || (!o && utesPod(p[0] + (q[0] - p[0]) * d / L, p[1] + (q[1] - p[1]) * d / L, 11))) return false; return true; };
+  const jasno = (p, q) => { const L = Math.hypot(q[0] - p[0], q[1] - p[1]); for (let d = 0; d < L; d += 8) for (const o of [-9, 0, 9]) if (vyskaTerenu(p[0] + (q[0] - p[0]) * d / L - (q[1] - p[1]) / L * o, p[1] + (q[1] - p[1]) * d / L + (q[0] - p[0]) / L * o) > -1.5 || (!o && utesPod(p[0] + (q[0] - p[0]) * d / L, p[1] + (q[1] - p[1]) * d / L, odstupU() - 1))) return false; return true; };
   const v = [b[0]]; for (let i = 0; i < b.length - 1;) { let j = Math.min(b.length - 1, i + 90); while (j > i + 1 && !jasno(b[i], b[j])) j--; v.push(b[j]); i = j; }
   return { body: v.slice(1), zvysok: Math.round(najD), n };
 }

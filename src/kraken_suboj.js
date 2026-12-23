@@ -732,7 +732,9 @@ export function aktualizujKraken(dt, cas, { lod, vKanoe, naPalube, hrac }) {
 }
 
 // F: háčik pre kapitána v člne a hľadanosť (hladanost.js)
-export const krakenPre = () => ({ boj: S.mode === 'lod' || S.mode === 'peso', vyhra: S.vyhra, x: S.cx, z: S.cz });
+// vyhra plati aj po nacitani ulozenia (strazca majaka 4 je porazeny), inak by sa prieliv znova zatarasil
+const porazil = () => S.vyhra || !!majaky.find(m => m.def.pasmo === 4)?.porazeny;
+export const krakenPre = () => ({ boj: S.mode === 'lod' || S.mode === 'peso', vyhra: porazil(), x: S.cx, z: S.cz });
 
 // ---------- ladenie z konzoly ----------
 export function stavKraken() {
@@ -740,7 +742,7 @@ export function stavKraken() {
   const r = {
     mod: S.mode, faza: S.faza, hp: e ? Math.round(e.hp) : null, hpPercent: e ? Math.round(e.hp / e.def.zdravie * 100) : null, mrtvy: !!e?.mrtvy, hlava: S.H.stav, utok: S.H.typ, final: Math.round(S.final),
     chapadla: S.ch.map(c => `${c.stav}${c.typ ? ':' + c.typ : ''}:${Math.round(c.hp)}`), odsekle: S.odsekle || 0, vir: +S.virSila.toFixed(2), virPotah: S.virPotah ?? 0, atrament: +S.atr.toFixed(1),
-    poz: e ? [Math.round(e.x - S.cx), Math.round(e.z - S.cz)] : null, stred: [S.cx, S.cz], chapPoz: S.ch.filter(c => c.stav !== 'padlo' && c.stav !== 'ustup').flatMap(c => c.hit.map(h => [h.x, h.y, h.z])), nepristupny: !!e?.nepristupny, prehra: S.prehraN || 0, vyhra: S.vyhra,
+    poz: e ? [Math.round(e.x - S.cx), Math.round(e.z - S.cz)] : null, stred: [S.cx, S.cz], chapPoz: S.ch.filter(c => c.stav !== 'padlo' && c.stav !== 'ustup').flatMap(c => c.hit.map(h => [h.x, h.y, h.z])), nepristupny: !!e?.nepristupny, prehra: S.prehraN || 0, vyhra: porazil(),
   };
   r.skok = f => {
     if (!e) return 'kraken este nie je v lagune (priplav sa)';

@@ -199,11 +199,14 @@ export function odtlacOdBariery(lod, kruhy) {
 
 export function narazUtesu(lod, kruhy, dt) {
   lod.casUtes = Math.max(0, (lod.casUtes ?? 0) - dt);
+  lod.casTohoUtesu = Math.max(0, (lod.casTohoUtesu ?? 0) - dt);
   const v = lod.rych.length();
   if (lod.casUtes > 0 || v <= POSKODENIE.odRychlosti) return 0;
-  let tvrda = true;                                         // bariera (M7): pomaly dotyk je zadarmo, trhaju ju az narazy nad ~4 m/s
-  if (!kruhy.some(([x, z, r]) => { const u = utesPod(x, z, r * 0.6); if (u && u.pas !== 'bariera') tvrda = false; return u; })) return 0;
+  let tvrda = true, utes = null;                                         // bariera (M7): pomaly dotyk je zadarmo, trhaju ju az narazy nad ~4 m/s
+  if (!kruhy.some(([x, z, r]) => { const u = utesPod(x, z, r * 0.6); if (u && u.pas !== 'bariera') tvrda = false; if (u) utes = u; return u; })) return 0;
   if (tvrda && v < 4) return 0;
+  if (utes === lod.utesPosl && lod.casTohoUtesu > 0) return 0;   // ta ista skala trha len raz za chvilu: dlha lod sa cez nu stihne dostat
+  lod.utesPosl = utes; lod.casTohoUtesu = 6;
   lod.casUtes = POSKODENIE.cas;
   lod.rych.multiplyScalar(POSKODENIE.brzda);
   if (lod.posadka) lod.voda = Math.min(1, lod.voda + POSKODENIE.voda);
