@@ -179,6 +179,8 @@ export default {
       pp.setY(i, Math.max(0, 0.9 - Math.abs(pz + 1.2) * 0.8) + Math.sin(px * 2.3) * 0.12 + rr() * 0.1);
       if (Math.abs(px) > 2 || pz > 1.5) { pp.setX(i, px + (rr() - 0.5) * 0.7); pp.setZ(i, pz + (rr() - 0.5) * 0.7); }
     }
+    const px0 = mx - 2.6, pz0 = mz + 0.6, y0 = P.vyska(px0, pz0);                  // kopiruje teren, inak nou presvita trava
+    for (let i = 0; i < pp.count; i++) { const a = pp.getX(i), b = pp.getZ(i); pp.setY(i, pp.getY(i) + 0.05 + P.vyska(px0 + a * Math.cos(0.3) + b * Math.sin(0.3), pz0 - a * Math.sin(0.3) + b * Math.cos(0.3)) - y0); }
     plGeo.computeVertexNormals();
     const plachta = new T.Mesh(plGeo, PLACHTA);
     plachta.position.set(mx - 2.6, P.vyska(mx - 2.6, mz + 0.6) + 0.06, mz + 0.6); plachta.rotation.y = 0.3; objekty.push(plachta);
