@@ -8,6 +8,7 @@ import { RECEPTY } from '/src/obsah/recepty.js';
 import { PREDMETY } from '/src/obsah/predmety.js';
 import { zoznamZvierat } from '/src/zivocichy_lov.js';
 import { jeOdomknuty, objavRecept } from '/src/recepty_odomknute.js';
+import { utesPod } from '/src/utesy.js';
 import { stav as zdr } from '/src/preziti.js';
 import { zoznamNepriatelov } from '/src/nepriatelia.js';
 
@@ -162,11 +163,12 @@ export function plav(x, z, { tol = 12, max = 600, plachta = false, stop = null, 
     const s = stop?.(); if (s) return { r: 'stop', s, t: Math.round(t), trat };
     let ciel = smerK(x, z); const p = poz(), D = Math.min(45, vzd(x, z) - 4);
     const volno = a => { for (let d = 6; d < D; d += 5) if (vyskaTerenu(p.x - Math.sin(a) * d, p.z - Math.cos(a) * d) > -1.3) return false; return true; };
+    const pomaly = !!(utesPod(p.x, p.z, 26) || utesPod(p.x - Math.sin(k.smer) * 30, p.z - Math.cos(k.smer) * 30, 20));   // medzi skalami pomaly
     let naBreh = false; if (pristan) for (let d = 4, C = vzd(x, z); d < C; d += 4) if (vyskaTerenu(p.x - Math.sin(ciel) * d, p.z - Math.cos(ciel) * d) > -1.3) { naBreh = C - d < pristan && d < 70; break; }
     if (D > 6 && !naBreh && !volne) for (const o of [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.3, -1.3, 1.8, -1.8, 2.4, -2.4]) if (volno(ciel + o * str)) { ciel += o * str; break; }
     const od = Math.atan2(Math.sin(ciel - k.smer), Math.cos(ciel - k.smer));
-    const kl = cuv > 0 ? ['KeyS', str > 0 ? 'KeyA' : 'KeyD'] : (Math.abs(od) > 1 && k.rychlost() > 2) || (naBreh && k.rychlost() > 3.5) ? [] : ['KeyW']; if (cuv <= 0) { if (od > 0.08) kl.push('KeyA'); else if (od < -0.08) kl.push('KeyD'); }
-    if (plachta && k.plachtaTah + 1 && !naBreh) { kl.push('ShiftLeft'); const dm = k.plachtaIdeal - k.plachtaM; if (dm > 0.08) kl.push('ArrowRight'); else if (dm < -0.08) kl.push('ArrowLeft'); } if (k.voda > 0.15) kl.push('KeyV');
+    const kl = cuv > 0 ? ['KeyS', str > 0 ? 'KeyA' : 'KeyD'] : (Math.abs(od) > 1 && k.rychlost() > 2) || ((naBreh || pomaly) && k.rychlost() > (naBreh ? 3.5 : 4)) ? [] : ['KeyW']; if (cuv <= 0) { if (od > 0.08) kl.push('KeyA'); else if (od < -0.08) kl.push('KeyD'); }
+    if (plachta && !pomaly && !naBreh) { kl.push('ShiftLeft'); const dm = k.plachtaIdeal - k.plachtaM; if (dm > 0.08) kl.push('ArrowRight'); else if (dm < -0.08) kl.push('ArrowLeft'); } if (k.voda > 0.15) kl.push('KeyV');
     hra.otoc(k.smer, -0.2); krok(0.2, kl); t += 0.2; tk += 0.2; cuv -= 0.2;
     if (tk > 5) { const q = poz(); if (Math.hypot(q.x - posl.x, q.z - posl.z) < 3) { cuv = 2.5; str = -str; } posl = q; tk = 0; trat.push([Math.round(q.x), Math.round(q.z), +k.rychlost().toFixed(1), Math.round(k.trup), +k.voda.toFixed(2)]); }
   }
@@ -278,12 +280,12 @@ export async function cesta(x, z, R = 220, o = {}) { najedz(80); const a = await
 export function trasa(x, z, R = 0) {
   const G = 16, a = poz(), m = 500, x0 = Math.min(a.x, x) - m, z0 = Math.min(a.z, z) - m, W = Math.ceil((Math.abs(a.x - x) + 2 * m) / G), H = Math.ceil((Math.abs(a.z - z) + 2 * m) / G);
   const hod = new Float32Array(W * H), X = i => x0 + (i % W) * G, Z = i => z0 + Math.floor(i / W) * G, id = (x, z) => Math.round((z - z0) / G) * W + Math.round((x - x0) / G);
-  const vol = i => { if (!hod[i]) { let v = 1; for (const [p, q] of [[0, 0], [9, 0], [-9, 0], [0, 9], [0, -9]]) if (vyskaTerenu(X(i) + p, Z(i) + q) > -1.6) v = 2; hod[i] = v; } return hod[i] === 1; };
+  const vol = i => { if (!hod[i]) { let v = 1; for (const [p, q] of [[0, 0], [9, 0], [-9, 0], [0, 9], [0, -9]]) if (vyskaTerenu(X(i) + p, Z(i) + q) > -1.6) v = 2; if (v === 1 && utesPod(X(i), Z(i), 12)) v = 2; hod[i] = v; } return hod[i] === 1; };
   const s = id(a.x, a.z), g = new Float32Array(W * H).fill(Infinity), od = new Int32Array(W * H).fill(-1), q = []; g[s] = 0;
   const dal = i => Math.hypot(X(i) - x, Z(i) - z), push = (i, f) => { q.push([f, i]); let k = q.length - 1; while (k) { const p = (k - 1) >> 1; if (q[p][0] <= q[k][0]) break; [q[p], q[k]] = [q[k], q[p]]; k = p; } };
   const pop = () => { const v = q[0], l = q.pop(); if (q.length) { q[0] = l; let k = 0; for (;;) { let c = 2 * k + 1; if (c >= q.length) break; if (c + 1 < q.length && q[c + 1][0] < q[c][0]) c++; if (q[k][0] <= q[c][0]) break; [q[c], q[k]] = [q[k], q[c]]; k = c; } } return v[1]; };
   push(s, dal(s)); let naj = s, najD = dal(s), n = 0;
-  while (q.length && n++ < 150000) {
+  while (q.length && n++ < 400000) {
     const i = pop(), d = dal(i); if (d < najD) { najD = d; naj = i; } if (d < G * 1.5) break;
     for (const [p, r] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
       const cx = i % W + p, cz = Math.floor(i / W) + r; if (cx < 0 || cz < 0 || cx >= W || cz >= H) continue; const j = cz * W + cx; if (g[i] > 40 && !vol(j)) continue;
@@ -292,7 +294,7 @@ export function trasa(x, z, R = 0) {
     }
   }
   const b = []; for (let i = naj; i !== -1; i = od[i]) b.push([X(i), Z(i)]); b.reverse();
-  const jasno = (p, q) => { const L = Math.hypot(q[0] - p[0], q[1] - p[1]); for (let d = 0; d < L; d += 8) for (const o of [-9, 0, 9]) if (vyskaTerenu(p[0] + (q[0] - p[0]) * d / L - (q[1] - p[1]) / L * o, p[1] + (q[1] - p[1]) * d / L + (q[0] - p[0]) / L * o) > -1.5) return false; return true; };
+  const jasno = (p, q) => { const L = Math.hypot(q[0] - p[0], q[1] - p[1]); for (let d = 0; d < L; d += 8) for (const o of [-9, 0, 9]) if (vyskaTerenu(p[0] + (q[0] - p[0]) * d / L - (q[1] - p[1]) / L * o, p[1] + (q[1] - p[1]) * d / L + (q[0] - p[0]) / L * o) > -1.5 || (!o && utesPod(p[0] + (q[0] - p[0]) * d / L, p[1] + (q[1] - p[1]) * d / L, 11))) return false; return true; };
   const v = [b[0]]; for (let i = 0; i < b.length - 1;) { let j = Math.min(b.length - 1, i + 90); while (j > i + 1 && !jasno(b[i], b[j])) j--; v.push(b[j]); i = j; }
   return { body: v.slice(1), zvysok: Math.round(najD), n };
 }
@@ -301,7 +303,7 @@ export async function plavTrasou(x, z, o = {}) {
   for (let i = 0; i < T.body.length; i++) {
     const [bx, bz] = T.body[i], posl = i === T.body.length - 1;
     while (true) {
-      const r = plav(bx, bz, { ...o, tol: posl ? 14 : 16, max: 25, pristan: 0, plachta: o.plachta, stop, volne: true });
+      const r = plav(bx, bz, { ...o, tol: posl ? 14 : utesPod(bx, bz, 40) ? 7 : 16, max: 25, pristan: 0, plachta: o.plachta, stop, volne: true });
       if (Math.min(zdr.hlad, zdr.smad) < 45) najedz(75);
       if (r.r === true) break; if (r.r !== false) return { ...r, t: Math.round(simulovane - t0), trat };
       if (simulovane - t0 > (o.max ?? 1200)) return { r: false, t: Math.round(simulovane - t0), kde: poz(), ciel: [bx, bz], i, trat };

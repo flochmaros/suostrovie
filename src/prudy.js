@@ -575,7 +575,7 @@ function unesLod(l, dt, riadi, aktivna, sp, moze) {
   if (aktivna && moze && !kt && !zatarasene && !(p === VIR && PODM.bojKraken)) hladajUnik(l, vPrude ? p : null, s);
   else l._unik = null;
   const u = l._u = (l._u || 0) + ((l._unik ? 1 : 0) - (l._u || 0)) * (1 - Math.exp(-dt * 2.5));
-  const a = 1 - Math.exp(-dt / ZAB), k = JAZDA * (1 - UNIK.brzda * u);
+  const a = 1 - Math.exp(-dt / ZAB), k = (aktivna ? JAZDA : JAZDA_PLAVEC) * (1 - UNIK.brzda * u);   // prazdnu lod nesie ako plavca, aby si ju po prevrateni dohonil
   pv.x += (v.vx * k - pv.x) * a; pv.z += (v.vz * k - pv.z) * a;
   const bokom = l._unik ? (s ? p.hw * UNIK.bok : UNIK.vir) : 0, a2 = 1 - Math.exp(-dt / 0.5);
   pb.x += ((l._unik?.x ?? 0) * bokom - pb.x) * a2; pb.z += ((l._unik?.z ?? 0) * bokom - pb.z) * a2;
