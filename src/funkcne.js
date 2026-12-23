@@ -125,12 +125,12 @@ export function obsluha(d, h) {
     const hotove = st.sl.filter(s => s.hotove);
     const vlozit = v && TAB[v.id] && st.sl.length < MAX;
     const info = [];
-    if (pec) info.push(st.p > 0 ? `${UI.ohen} ${mmss(st.p)}` : 'vyhasnutá');
+    if (pec) info.push(st.p > 0 ? `${UI.ohen} ${mmss(st.p)}` : st.sl.some(s => !s.hotove) ? 'nehorí – prilož drevo' : 'vyhasnutá');
     const bezi = st.sl.filter(s => !s.hotove);
-    if (bezi.length) info.push(`${pec ? 'pečie' : 'suší'} sa ${bezi.length}× (${mmss(Math.max(...bezi.map(s => s.t)))})`);
+    if (bezi.length) info.push(pec && !st.p ? `čaká ${bezi.length}×` : `${pec ? 'pečie' : 'suší'} sa ${bezi.length}× (${mmss(Math.max(...bezi.map(s => s.t)))})`);
     const inf = info.length ? ' · ' + info.join(' · ') : '';
     if (hotove.length) return { text: `<kbd>E</kbd> vybrať ${hotove.length}× ${PREDMETY[TAB[hotove[0].typ]].ikona}${inf}`, akcia: () => {
-      for (const s of hotove) { if (h.pridaj(TAB[s.typ], 1)) { h.oznam('Batoh je plný'); break; } st.sl.splice(st.sl.indexOf(s), 1); h.oznam(`+1 ${PREDMETY[TAB[s.typ]].ikona} ${PREDMETY[TAB[s.typ]].meno}`); }
+      for (const s of hotove) { if (h.pridaj(TAB[s.typ], 1)) { h.oznam('Batoh je plný'); break; } st.sl.splice(st.sl.indexOf(s), 1); if (pec) dispatchEvent(new CustomEvent('lov', { detail: { typ: 'upec' } })); h.oznam(`+1 ${PREDMETY[TAB[s.typ]].ikona} ${PREDMETY[TAB[s.typ]].meno}`); }
     } };
     if (vlozit) return { text: `<kbd>E</kbd> ${pec ? 'vložiť do pece' : 'zavesiť na sušiak'}: ${v.ikona} ${v.meno}${inf}`, akcia: () => {
       h.odober(v.id, 1); st.sl.push({ typ: v.id, t: pec ? CAS_PECE * (1 + st.sl.length * 0.25) : CAS_SUSENIA, hotove: false });

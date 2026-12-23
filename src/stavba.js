@@ -244,7 +244,7 @@ export function aktualizujStavby(o) {
       else if (zaplat(rezim.rec)) {
         if (!s.specialne) poloz(p);
         sluzby.pad?.();
-        if (!mozeZaplatit(rezim.rec) || s.specialne) { sluzby.oznam?.(`${rezim.rec.ikona ?? ''} ${rezim.rec.meno ?? rezim.typ} postavené`); zrusStavanie(); return ''; }
+        if (!mozeZaplatit(rezim.rec) || s.specialne) { sluzby.oznam?.(`${rezim.rec.ikona ?? ''} Postavené: ${rezim.rec.meno ?? rezim.typ}`); zrusStavanie(); return ''; }
       }
     }
   }

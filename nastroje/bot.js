@@ -6,6 +6,7 @@ import * as INV from '/src/inventar.js';
 import { uzlyPri, vyskaTerenu } from '/src/svet.js';
 import { RECEPTY } from '/src/obsah/recepty.js';
 import { PREDMETY } from '/src/obsah/predmety.js';
+import { zoznamZvierat } from '/src/zivocichy_lov.js';
 import { stav as zdr } from '/src/preziti.js';
 import { zoznamNepriatelov } from '/src/nepriatelia.js';
 
@@ -150,7 +151,7 @@ export function nastup() {
   E(/nastúpiť/); return hra.vKanoe || { d0, d: vzd(k.poz.x, k.poz.y), nap: napoveda() };
 }
 // plavi sa na (x, z): kormidluje A/D, pádluje, plytcinu obchadza; plachta = drzi Shift
-export function plav(x, z, { tol = 12, max = 600, plachta = false, stop = null, pristan = 0 } = {}) {   // pristan = polomer ciela (m): na breh v nom ide rovno a pomaly
+export function plav(x, z, { tol = 12, max = 600, plachta = false, stop = null, pristan = 0, volne = false } = {}) {   // pristan = polomer ciela (m): na breh v nom ide rovno a pomaly
   const k = hra.kanoe; let t = 0, tk = 0, posl = { ...poz() }, cuv = 0, str = 1; const trat = [];
   while (t < max) {
     if (!hra.vKanoe && !zdr.mrtvy) return { r: 'nie som v lodi', t: Math.round(t), kde: poz(), trat };
@@ -160,10 +161,10 @@ export function plav(x, z, { tol = 12, max = 600, plachta = false, stop = null, 
     let ciel = smerK(x, z); const p = poz(), D = Math.min(45, vzd(x, z) - 4);
     const volno = a => { for (let d = 6; d < D; d += 5) if (vyskaTerenu(p.x - Math.sin(a) * d, p.z - Math.cos(a) * d) > -1.3) return false; return true; };
     let naBreh = false; if (pristan) for (let d = 4, C = vzd(x, z); d < C; d += 4) if (vyskaTerenu(p.x - Math.sin(ciel) * d, p.z - Math.cos(ciel) * d) > -1.3) { naBreh = C - d < pristan && d < 70; break; }
-    if (D > 6 && !naBreh) for (const o of [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.3, -1.3, 1.8, -1.8, 2.4, -2.4]) if (volno(ciel + o * str)) { ciel += o * str; break; }
+    if (D > 6 && !naBreh && !volne) for (const o of [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.3, -1.3, 1.8, -1.8, 2.4, -2.4]) if (volno(ciel + o * str)) { ciel += o * str; break; }
     const od = Math.atan2(Math.sin(ciel - k.smer), Math.cos(ciel - k.smer));
     const kl = cuv > 0 ? ['KeyS', str > 0 ? 'KeyA' : 'KeyD'] : (Math.abs(od) > 1 && k.rychlost() > 2) || (naBreh && k.rychlost() > 3.5) ? [] : ['KeyW']; if (cuv <= 0) { if (od > 0.08) kl.push('KeyA'); else if (od < -0.08) kl.push('KeyD'); }
-    if (plachta) kl.push('ShiftLeft'); if (k.voda > 0.15) kl.push('KeyV');
+    if (plachta && k.plachtaTah + 1 && !naBreh) { kl.push('ShiftLeft'); const dm = k.plachtaIdeal - k.plachtaM; if (dm > 0.08) kl.push('ArrowRight'); else if (dm < -0.08) kl.push('ArrowLeft'); } if (k.voda > 0.15) kl.push('KeyV');
     hra.otoc(k.smer, -0.2); krok(0.2, kl); t += 0.2; tk += 0.2; cuv -= 0.2;
     if (tk > 5) { const q = poz(); if (Math.hypot(q.x - posl.x, q.z - posl.z) < 3) { cuv = 2.5; str = -str; } posl = q; tk = 0; trat.push([Math.round(q.x), Math.round(q.z), +k.rychlost().toFixed(1), Math.round(k.trup), +k.voda.toFixed(2)]); }
   }
@@ -174,25 +175,27 @@ export const vystup = () => { E(/vystúpiť/); return !hra.vKanoe; };
 // ---------- boj ----------
 export const zbran = { id: null };          // co brat do ruky na obranu (null = co prave drzi)
 let branimSa = false;
+const utocnici = () => [...zoznamNepriatelov().filter(e => !e.mrtvy && !e.def?.boss && e.stav !== 'tula' && vzd(e.x, e.z) < 4.5), ...zoznamZvierat().filter(e => e.druh === 'prasa' && !e.mrtvy && e.hp > 0 && !/ryje|chod|stoj|spi|utek/.test(e.stav))];
 export function branSa() {                    // bezny nepriatel na dosah: otoc sa a zabi ho (straz majaka nie)
   if (branimSa || hra.vKanoe) return;
-  const e = zoznamNepriatelov().find(e => !e.mrtvy && !e.def?.boss && e.stav !== 'tula' && vzd(e.x, e.z) < 4.5);
+  const e = utocnici().find(e => vzd(e.x, e.z) < 7);
   if (!e) return;
   branimSa = true; if (zbran.id) doRuky(zbran.id);
   try { boj({ max: 25, dosah: 6, uhyb: false, boss: false }); } finally { branimSa = false; }
 }
 export function omdlel() { document.getElementById('smrt-znova').click(); krok(0.5); return co(); }
 // bije najblizsieho nepriatela; pri napriahnuti ustupi (ako hrac, co cita telegraf)
-export function boj({ max = 180, dosah = 60, uhyb = true, silny = false, koniec = 0, boss = true } = {}) {
+export function boj({ max = 180, dosah = 60, uhyb = true, silny = false, koniec = 0, boss = true, lakaj = 0 } = {}) {
   let t = 0, uderov = 0; const zac = zdr.zdravie, zapis = [];
   while (t < max) {
     if (zdr.mrtvy) return { r: 'mrtvy', t: Math.round(t), uderov, zapis };
     if (zdr.zdravie < koniec) return { r: 'malo zdravia', t: Math.round(t), uderov, zapis };
-    const e = zoznamNepriatelov().filter(e => !e.mrtvy && e.x !== undefined && (boss || !e.def.boss)).map(e => ({ e, d: vzd(e.x, e.z) })).filter(o => o.d < dosah).sort((a, b) => a.d - b.d)[0];
+    const e = (boss ? zoznamNepriatelov() : utocnici()).filter(e => !e.mrtvy && e.x !== undefined).map(e => ({ e, d: vzd(e.x, e.z) })).filter(o => o.d < dosah).sort((a, b) => a.d - b.d)[0];
     if (!e) return { r: true, t: Math.round(t), uderov, zdravie: Math.round(zdr.zdravie), zac: Math.round(zac), zapis };
     if (Math.floor(t / 10) !== Math.floor((t - 0.1) / 10)) zapis.push([Math.round(t), e.e.stav, Math.round(e.e.hp), Math.round(zdr.zdravie), +e.d.toFixed(1)]);
     const dos = (e.e.def?.polomer ?? 0.5) + 1.3;
-    if (uhyb && /napriah|utok|dupot|vypad/.test(e.e.stav)) { hra.otoc(smerK(e.e.x, e.e.z) + Math.PI + 0.5, -0.2); krok(0.1, ['KeyW', 'ShiftLeft']); t += 0.1; continue; }
+    if (uhyb && /napriah|utok|dupot|vypad/.test(e.e.stav)) { hra.otoc(smerK(e.e.x, e.e.z) + (/vypad|vrh/.test(e.e.typ) ? Math.PI * 0.55 : Math.PI + 0.5), -0.2); krok(0.1, ['KeyW', 'ShiftLeft']); t += 0.1; continue; }
+    if (lakaj && e.e.stav === 'honi' && e.d < lakaj && !(e.e.omraceny > 0)) { hra.otoc(smerK(e.e.x, e.e.z) + Math.PI * (e.d < lakaj * 0.7 ? 0.7 : 0.5), -0.2); krok(0.1, ['KeyW', 'ShiftLeft']); t += 0.1; continue; }   // pocka na jeho utok a bije v oddychu
     hra.otoc(smerK(e.e.x, e.e.z), -0.2);
     if (e.d > dos) { krok(0.1, ['KeyW', 'ShiftLeft']); t += 0.1; }
     else { klik(silny ? 0.65 : 0.05); krok(0.3); t += 0.4; uderov++; }
@@ -239,7 +242,7 @@ export async function cakaj(s = 25) {
   const t0 = performance.now(); while (praca && !praca.hotovo && performance.now() - t0 < s * 1000) await new Promise(r => setTimeout(r, 200));
   return JSON.stringify({ hotovo: praca?.hotovo, L: praca?.L.splice(0), co: co(), lod: { p: [hra.kanoe.poz.x, hra.kanoe.poz.y].map(Math.round), trup: Math.round(hra.kanoe.trup), voda: +hra.kanoe.voda.toFixed(2), v: +hra.kanoe.rychlost().toFixed(1) }, hl: hlasky(30) });
 }
-export async function plavA(x, z, o = {}) { const t0 = simulovane, trat = []; while (true) { const r = plav(x, z, { ...o, max: 30 }); trat.push(...r.trat.slice(-1)); if (r.r !== false) return { ...r, t: Math.round(simulovane - t0), trat: trat.slice(-8) }; if (simulovane - t0 > (o.max ?? 900)) return { r: false, t: Math.round(simulovane - t0), trat: trat.slice(-10) }; await oddych(); } }
+export async function plavA(x, z, o = {}) { if (vzd(x, z) > 150 && !o.rovno) return plavTrasou(x, z, o); const t0 = simulovane, trat = []; while (true) { const r = plav(x, z, { ...o, max: 30 }); trat.push(...r.trat.slice(-1)); if (r.r !== false) return { ...r, t: Math.round(simulovane - t0), trat: trat.slice(-8) }; if (simulovane - t0 > (o.max ?? 900)) return { r: false, t: Math.round(simulovane - t0), trat: trat.slice(-10) }; await oddych(); } }
 export async function chodA(x, z, o = {}) { const t0 = simulovane; while (true) { const r = chod(x, z, { ...o, max: 30 }); if (r !== false) return r; if (simulovane - t0 > (o.max ?? 240)) return { r: false, kde: poz(), y: h.poz.y }; await oddych(); } }
 // nova stranka: spusti posledny slot a pocka na svet (volat z konzoly po reload)
 export async function spanok(hod = 6) {            // bez postele: precka noc pri ohni, prikladá a je
@@ -258,3 +261,54 @@ export async function zasoba(co, { sek = 'kamenna_sekera', kr = 'kamenny_krompac
   if (co.list && !mam('list')) { trhaj('list', ['papradie'], co.list); await oddych(); }
   return Object.fromEntries(Object.entries(co).filter(([id, n]) => INV.pocet(id) < n).map(([id, n]) => [id, `${INV.pocet(id)}/${n}`]));
 }
+// ujde na `d` m a caka, kym sa zahoji (je sa, co ma)
+export async function zahoj(na = 90, x, z, max = 600) {
+  const t0 = simulovane; if (x !== undefined) await chodA(x, z, { tol: 4, max: 60 });
+  while (zdr.zdravie < na && !zdr.mrtvy && simulovane - t0 < max) { najedz(75); branSa(); krok(3); await oddych(); }
+  return { zdr: Math.round(zdr.zdravie), s: Math.round(simulovane - t0), hlad: Math.round(zdr.hlad) };
+}
+
+// po nacitani stranky: await B.start() spusti posledny slot
+export async function doLode() { const k = hra.kanoe; await chodA(k.poz.x, k.poz.y, { tol: 4, max: 200, stop: () => /nastúpiť/.test(napoveda()) }); return nastup(); }
+export async function cesta(x, z, R = 220, o = {}) { najedz(80); const a = await doLode(); if (a !== true) return a; const r = await plavA(x, z, { tol: 20, max: 1200, plachta: true, pristan: R, stop: () => /breh/.test(napoveda()) && vzd(x, z) < R * 1.25, ...o }); return { ...r, von: vystup(), trat: r.trat.slice(-3) }; }
+
+// ---------- trasa po mori: A* po mriezke, voda aspon 2 m hlboka aj okolo ----------
+export function trasa(x, z, R = 0) {
+  const G = 16, a = poz(), m = 500, x0 = Math.min(a.x, x) - m, z0 = Math.min(a.z, z) - m, W = Math.ceil((Math.abs(a.x - x) + 2 * m) / G), H = Math.ceil((Math.abs(a.z - z) + 2 * m) / G);
+  const hod = new Float32Array(W * H), X = i => x0 + (i % W) * G, Z = i => z0 + Math.floor(i / W) * G, id = (x, z) => Math.round((z - z0) / G) * W + Math.round((x - x0) / G);
+  const vol = i => { if (!hod[i]) { let v = 1; for (const [p, q] of [[0, 0], [9, 0], [-9, 0], [0, 9], [0, -9]]) if (vyskaTerenu(X(i) + p, Z(i) + q) > -1.6) v = 2; hod[i] = v; } return hod[i] === 1; };
+  const s = id(a.x, a.z), g = new Float32Array(W * H).fill(Infinity), od = new Int32Array(W * H).fill(-1), q = []; g[s] = 0;
+  const dal = i => Math.hypot(X(i) - x, Z(i) - z), push = (i, f) => { q.push([f, i]); let k = q.length - 1; while (k) { const p = (k - 1) >> 1; if (q[p][0] <= q[k][0]) break; [q[p], q[k]] = [q[k], q[p]]; k = p; } };
+  const pop = () => { const v = q[0], l = q.pop(); if (q.length) { q[0] = l; let k = 0; for (;;) { let c = 2 * k + 1; if (c >= q.length) break; if (c + 1 < q.length && q[c + 1][0] < q[c][0]) c++; if (q[k][0] <= q[c][0]) break; [q[c], q[k]] = [q[k], q[c]]; k = c; } } return v[1]; };
+  push(s, dal(s)); let naj = s, najD = dal(s), n = 0;
+  while (q.length && n++ < 150000) {
+    const i = pop(), d = dal(i); if (d < najD) { najD = d; naj = i; } if (d < G * 1.5) break;
+    for (const [p, r] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+      const cx = i % W + p, cz = Math.floor(i / W) + r; if (cx < 0 || cz < 0 || cx >= W || cz >= H) continue; const j = cz * W + cx; if (g[i] > 40 && !vol(j)) continue;
+      if (g[i] <= 40 && vyskaTerenu(X(j), Z(j)) > -0.8) continue;
+      const c = g[i] + G * Math.hypot(p, r); if (c < g[j]) { g[j] = c; od[j] = i; push(j, c + dal(j)); }
+    }
+  }
+  const b = []; for (let i = naj; i !== -1; i = od[i]) b.push([X(i), Z(i)]); b.reverse();
+  const jasno = (p, q) => { const L = Math.hypot(q[0] - p[0], q[1] - p[1]); for (let d = 0; d < L; d += 8) for (const o of [-9, 0, 9]) if (vyskaTerenu(p[0] + (q[0] - p[0]) * d / L - (q[1] - p[1]) / L * o, p[1] + (q[1] - p[1]) * d / L + (q[0] - p[0]) / L * o) > -1.5) return false; return true; };
+  const v = [b[0]]; for (let i = 0; i < b.length - 1;) { let j = Math.min(b.length - 1, i + 90); while (j > i + 1 && !jasno(b[i], b[j])) j--; v.push(b[j]); i = j; }
+  return { body: v.slice(1), zvysok: Math.round(najD), n };
+}
+export async function plavTrasou(x, z, o = {}) {
+  const t0 = simulovane, T = trasa(x, z), stop = o.stop; const trat = [];
+  for (let i = 0; i < T.body.length; i++) {
+    const [bx, bz] = T.body[i], posl = i === T.body.length - 1;
+    while (true) {
+      const r = plav(bx, bz, { ...o, tol: posl ? 14 : 16, max: 25, pristan: 0, plachta: o.plachta, stop, volne: true });
+      if (Math.min(zdr.hlad, zdr.smad) < 45) najedz(75);
+      if (r.r === true) break; if (r.r !== false) return { ...r, t: Math.round(simulovane - t0), trat };
+      if (simulovane - t0 > (o.max ?? 1200)) return { r: false, t: Math.round(simulovane - t0), kde: poz(), ciel: [bx, bz], i, trat };
+      await oddych();
+    }
+    trat.push([Math.round(bx), Math.round(bz), Math.round(simulovane - t0), Math.round(hra.kanoe.trup)]);
+  }
+  const r = await plavA(x, z, { ...o, rovno: true, max: 120 }); return { ...r, t: Math.round(simulovane - t0), trat };
+}
+
+// opravi trup (G) pri lodi, kym je co a z coho
+export function opravLod() { let n = 0; const k = hra.kanoe; while (n < 12) { const t = k.trup; krok(0.1, [], ['KeyG']); if (k.trup <= t) break; n++; } return [Math.round(k.trup), n]; }

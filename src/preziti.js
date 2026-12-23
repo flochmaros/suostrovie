@@ -112,10 +112,12 @@ function zranTichy(n, pricina) {
   if (stav.zdravie <= 0) umri(pricina);
 }
 
+const PRICINY = { hlad: 'od hladu', smad: 'od smädu', chlad: 'od zimy', lava: 'v láve', jed: 'od jedu', nepriatel: 'v boji', bledy: 'v tme' };   // aby hrac vedel, preco
 function umri(pricina) {
   if (stav.mrtvy) return;
   stav.zdravie = 0;
   stav.mrtvy = true;
+  const t = document.getElementById('smrt-text'); if (t) t.textContent = `Omdlel si ${PRICINY[pricina] ?? 'od zranení'}…`;
   if (udalosti.priSmrti) udalosti.priSmrti(pricina);
 }
 
