@@ -405,7 +405,10 @@ void main() {
   // pena: pri brehu (tenka voda) pulzuje s vlnami + na hrebenoch
   float breh = 1.0 - smoothstep(0.0, 0.55, hrubka);
   float vlnenie = 0.5 + 0.5 * sin(uCas * 1.6 - hrubka * 9.0 + pena2 * 3.0);
-  float pena = breh * smoothstep(0.42, 0.52, sumPeny + vlnenie * 0.3 + breh * 0.3);
+  // tenka voda na piesku: uzky penovy lem na okraji + potrhana cipka za nim (nie suvisla biela plocha)
+  float lem = 1.0 - smoothstep(0.015, 0.075 + min(hVoda * 0.003, 0.6), hrubka + (pena1 - 0.5) * 0.09);
+  float cipka = smoothstep(0.5, 0.72, pena1 * 0.7 + pena2 * 0.35 + vlnenie * 0.16);
+  float pena = max(lem * 0.85, breh * cipka * 0.8);
   pena += smoothstep(0.55, 0.85, vVyska) * smoothstep(0.3, 0.6, sumPeny) * 0.7;
   if (pS > 0.02) {                       // prud: mierne zeleno-tyrkysovy odtien + svetlejsie pruhy
     float pSs = smoothstep(0.03, 0.5, pS);

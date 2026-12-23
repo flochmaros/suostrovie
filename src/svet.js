@@ -430,7 +430,7 @@ matTeren.onBeforeCompile = sh => {
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       float hl = uPriliv - vSvetP.y;
       totalEmissiveRadiance += vec3(0.85, 1.0, 0.95) * kaustika(vSvetP.xz, uCas * 1.3) * diffuseColor.rgb * (1.0 - 0.995 * uNoc) * uKaust
-        * smoothstep(0.0, 0.5, hl) * (1.0 - smoothstep(3.0, 12.0, hl)) * 2.3;`);
+        * smoothstep(0.4, 1.0, hl) * (1.0 - smoothstep(3.0, 12.0, hl)) * 2.3;`);
 };
 
 const FARBY = {
@@ -554,10 +554,26 @@ function postavTeren(o) {
 }
 
 // naplaveniny na ciare prilivu: drevo, riasy, musle (+ kamene na skalnatych usekoch) - len ozdoba, lacne InstancedMesh
+// kopka vyplavenych chaluh: zvlnene stuhy cez seba (jeden splosteny kamen vyzeral ako diera v piesku)
+function geoChaluha() {
+  const p = [], r = rng(417);
+  for (let k = 0; k < 9; k++) {
+    const a0 = k / 9 * 6.283 + r() * 0.6, L = 0.3 + r() * 0.32, ohyb = (r() - 0.5) * 3, vlna = r() * 6;
+    let x = (r() - 0.5) * 0.12, z = (r() - 0.5) * 0.12, a = a0, pred = null;
+    for (let i = 0; i <= 6; i++) {
+      const t = i / 6, w = 0.035 * Math.sin(Math.PI * (0.15 + 0.8 * t)) + 0.004, y = 0.012 + 0.05 * Math.sin(Math.PI * t) * (0.4 + 0.6 * Math.abs(Math.sin(t * 5 + vlna)));
+      const l = [x - Math.sin(a) * w, y, z + Math.cos(a) * w], q = [x + Math.sin(a) * w, y + 0.012, z - Math.cos(a) * w];
+      if (pred) p.push(...pred[0], ...l, ...pred[1], ...pred[1], ...l, ...q);
+      pred = [l, q]; a += ohyb / 6 + Math.sin(i * 1.7 + vlna) * 0.35; x += Math.cos(a) * L / 6; z += Math.sin(a) * L / 6;
+    }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.computeVertexNormals();
+  return g;
+}
 const NAPL = (() => {
   const mat = new THREE.MeshStandardMaterial({ roughness: 0.9 });
   return {
-    riasa: { geo: new THREE.IcosahedronGeometry(0.28, 0).scale(1.7, 0.1, 0.7), mat, farby: [0x4a4a26, 0x5c4c2c, 0x3e4424] },
+    riasa: { geo: geoChaluha(), mat: new THREE.MeshStandardMaterial({ roughness: 0.75, side: THREE.DoubleSide }), farby: [0x4a4a26, 0x5c4c2c, 0x3e4424] },
     drevo: { geo: new THREE.CylinderGeometry(0.05, 0.08, 1.6, 5).rotateZ(Math.PI / 2), mat, farby: [0xa09684, 0x8a7f70, 0xb5ab98] },
     musla: { geo: new THREE.ConeGeometry(0.05, 0.08, 5).rotateX(-1.3), mat, farby: [0xf0e6d6, 0xe8c0a8, 0xd8ccb8] },
     kamen: { geo: new THREE.IcosahedronGeometry(0.45, 0).scale(1, 0.55, 0.85), mat, farby: [0x8a857c, 0x76726a, 0x9a948a] },
