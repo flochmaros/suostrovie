@@ -382,14 +382,20 @@ const pl = [];                                                        // plavaju
 const _m = new THREE.Matrix4(), _col = new THREE.Color(), _o = new THREE.Object3D();
 const _v = { vx: 0, vz: 0, sila: 0, id: null };
 
-function textura() {
-  const c = document.createElement('canvas'); c.width = 64; c.height = 16;
-  const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 64, 0);
-  gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.18, 'rgba(255,255,255,.9)'); gr.addColorStop(0.7, 'rgba(255,255,255,.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = gr; g.fillRect(0, 0, 64, 16);
-  g.globalCompositeOperation = 'destination-in';
-  const gv = g.createLinearGradient(0, 0, 0, 16); gv.addColorStop(0, 'rgba(0,0,0,0)'); gv.addColorStop(0.5, 'rgba(0,0,0,1)'); gv.addColorStop(1, 'rgba(0,0,0,0)');
-  g.fillStyle = gv; g.fillRect(0, 0, 64, 16);
+function textura() {                       // potrhany pruh peny: niekolko tenkych vlakien, konce sa stratia
+  const W = 256, H = 32, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'), id = g.createImageData(W, H);
+  const hh = (i, j) => { const q = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return q - Math.floor(q); };
+  const sm = t => t * t * (3 - 2 * t);
+  const sum = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = sm(x - i), v = sm(y - j); return (hh(i, j) * (1 - u) + hh(i + 1, j) * u) * (1 - v) + (hh(i, j + 1) * (1 - u) + hh(i + 1, j + 1) * u) * v; };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const a = x / W, b = Math.abs(y / H * 2 - 1 + 0.35 * (sum(x / 45, 3) - 0.5));
+    const obal = Math.pow(Math.sin(Math.PI * a), 0.8) * Math.max(0, 1 - b * b * 1.3);
+    const n = sum(x / 34, y / 4) * 0.6 + sum(x / 11, y / 2.2 + 9) * 0.4;
+    const k = (y * W + x) * 4; id.data[k] = id.data[k + 1] = id.data[k + 2] = 255;
+    id.data[k + 3] = Math.round(255 * Math.min(1, Math.max(0, (n - 0.42) * 3.2)) * obal * 0.75);
+  }
+  g.putImageData(id, 0, 0);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 

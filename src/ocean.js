@@ -256,6 +256,19 @@ float sumP(vec2 p) {
   vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(hashP(i), hashP(i + vec2(1, 0)), f.x), mix(hashP(i + vec2(0, 1)), hashP(i + vec2(1, 1)), f.x), f.y);
 }
+// pruhy prudu: vzor v 16 pevnych smeroch, medzi susednymi sa prelina. (Otacat suradnice priamo podla prudu sa neda: v zakrute sa vzor
+// natacal okolo stredu sveta a z toho boli huste zubate ciary a hranate stvorce.)
+float pruhySmer(vec2 q, float i, float blizko) {
+  i = mod(i, 16.0);
+  float u = i * 0.39269908;
+  vec2 d = vec2(cos(u), sin(u));
+  vec2 c = vec2(dot(q, d), dot(q, vec2(-d.y, d.x))) + i * 37.0;
+  return mix(sumP(vec2(c.x / 70.0, c.y / 7.0)), sumP(vec2(c.x / 15.0, c.y / 1.5)) * 0.65 + sumP(vec2(c.x / 5.0, c.y / 0.6)) * 0.35, blizko);
+}
+float pruhyPrudu(vec2 q, vec2 dir, float blizko) {
+  float a = atan(dir.y, dir.x) / 0.39269908, i = floor(a), w = smoothstep(0.3, 0.7, a - i);
+  return mix(pruhySmer(q, i, blizko), pruhySmer(q, i + 1.0, blizko), w);
+}
 // hustota planktonu: velke svietiace polia (zatoky) + slaby zaklad vsade
 float planktonZona(vec2 p) {
   float n = sumP(p / 230.0) * 0.65 + sumP(p / 70.0) * 0.35;
@@ -330,10 +343,8 @@ void main() {
     float f0 = fract(uCas / PT), f1 = fract(uCas / PT + 0.5);
     float w0 = 1.0 - abs(2.0 * f0 - 1.0), w1 = 1.0 - w0;
     vec2 q0 = p - fv * f0 * PT, q1 = p - fv * f1 * PT;
-    vec2 c0 = vec2(dot(q0, dir), dot(q0, per)), c1 = vec2(dot(q1, dir), dot(q1, per));
     float blizko = exp(-dist / 200.0);
-    float pr0 = mix(sumP(vec2(c0.x / 70.0, c0.y / 7.0)), sumP(vec2(c0.x / 15.0, c0.y / 1.5)) * 0.65 + sumP(vec2(c0.x / 5.0, c0.y / 0.6)) * 0.35, blizko);
-    float pr1 = mix(sumP(vec2(c1.x / 70.0, c1.y / 7.0)), sumP(vec2(c1.x / 15.0, c1.y / 1.5)) * 0.65 + sumP(vec2(c1.x / 5.0, c1.y / 0.6)) * 0.35, blizko);
+    float pr0 = pruhyPrudu(q0, dir, blizko), pr1 = pruhyPrudu(q1, dir, blizko);
     float prN = pr0 * w0 + pr1 * w1;
     float pruh = smoothstep(0.52, 0.8, prN);
     // vlnky zo textury sa posuvaju s vodou

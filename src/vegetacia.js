@@ -166,6 +166,15 @@ export function postavVegetaciu(o, skupina, r, h, zobrate) {
   };
   const sklon = b => Math.abs(h(b.x + 1, b.z) - b.y) + Math.abs(h(b.x, b.z + 1) - b.y);
 
+  // rastlina so sirokym spodkom na svahu: posadit nizsie, aby dolna strana nevisela vo vzduchu (bez r(), aby sa nezmenilo rozmiestnenie)
+  const SIROKE = { ker: 1.05, ibistek: 1.05, bobule: 0.8, hibiskus: 0.7, balvan: 1.05 };
+  const zapust = (druh, x, z, y, m) => {
+    const R = (SIROKE[druh] || 0) * m;
+    if (!R) return 0;
+    const dole = Math.min(h(x + R, z), h(x - R, z), h(x, z + R), h(x, z - R));
+    return Math.min(Math.max(0, y - dole), 0.65 * m);
+  };
+
   const davky = new Map();             // "druh:varianta" -> [{x,y,z,rot,nx,nz,mierka,odtien,uzol}]
   const pridaj = (druh, v, x, y, z, mierka, odtien, uzol, naklon = 0.1) => {
     const D = dlazdica(druh), k = druh + ':' + v + ':' + Math.floor(x / D) + ':' + Math.floor(z / D);   // dlazdica (vykon)
@@ -206,7 +215,8 @@ export function postavVegetaciu(o, skupina, r, h, zobrate) {
       if (b.y < 0.4 || !volne(b.x, b.z, 2.5)) return;
       obsad(b.x, b.z);
       const mierka = 0.8 + r() * 1.0, db = druhB(b);
-      pridaj(db, Math.floor(r() * DRUHY[db].varianty.length), b.x, b.y - 0.15 * mierka, b.z, mierka, 0.1,
+      if (sklon(b) > 1.25) { r(); r(); r(); r(); pocty.balvan = (pocty.balvan || 0) + 1; return; }   // na kolmej stene by visel; pocitadlo a nahoda idu dalej (stare ulozenia)
+      pridaj(db, Math.floor(r() * DRUHY[db].varianty.length), b.x, b.y - 0.15 * mierka - zapust('balvan', b.x, b.z, b.y, mierka), b.z, mierka, 0.1,
         uzol('balvan', b.x, b.y, b.z, 0.85 * mierka, 0.3), 0.4);
       return;
     }
@@ -227,7 +237,7 @@ export function postavVegetaciu(o, skupina, r, h, zobrate) {
     const v = Math.floor(r() * DRUHY[druh].varianty.length);
     const uz = uzol(druh, b.x, b.y, b.z, P.rK * mierka, P.rZ);
     if (uz) uz.vyska = (DRUHY[druh].varianty[v].vyska || 6) * mierka;     // vyska koruny (pre liany)
-    pridaj(druh, v, b.x, b.y + P.dy, b.z, mierka, P.odtien, uz, P.naklon);
+    pridaj(druh, v, b.x, b.y + P.dy - zapust(druh, b.x, b.z, b.y, mierka), b.z, mierka, P.odtien, uz, P.naklon);
   };
   // rucne zhluky (len rucne ostrovy): V.zhluky(h, P) -> [[druh, x, z, mierka?], ...] v lokalnych suradniciach, napr. zahonky pri domoch
   const zhluky = V?.zhluky ? V.zhluky(POMOC) : [];
@@ -256,7 +266,7 @@ export function postavVegetaciu(o, skupina, r, h, zobrate) {
         const druh = podrast[Math.floor(r() * podrast.length)], P = PRAVIDLA[druh];
         if (V && !zonaBodu({ x, y, z })?.[druh]) continue;          // rucny ostrov: podrast len tam, kde ho zona dovoluje
         const mierka = P.m[0] + r() * (P.m[1] - P.m[0]), v = Math.floor(r() * DRUHY[druh].varianty.length);
-        pridaj(druh, v, x, y + P.dy, z, mierka, P.odtien, uzol(druh, x, y, z, P.rK * mierka, P.rZ), P.naklon);
+        pridaj(druh, v, x, y + P.dy - zapust(druh, x, z, y, mierka), z, mierka, P.odtien, uzol(druh, x, y, z, P.rK * mierka, P.rZ), P.naklon);
       }
     }
     if (u.typ !== 'akacia' && r() < 0.35) {               // liana: dlzka modelu 3.6 m (LIANA_L v modely.js), vrch pod korunou

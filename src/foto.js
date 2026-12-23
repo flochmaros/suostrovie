@@ -76,6 +76,24 @@ function rozloz(z) {
   return { kam: bod(z.kam), na: bod(z.na), lod: z.lod };
 }
 
+// obhliadka vsetkych rucnych ostrovov: <id>_more (z vody) a <id>_plaz (z brehu do vnutrozemia); 'ostrovy' = den, 'ostrovy_zapad', 'ostrovy_noc'
+const HODINY = { ostrovy: 10, ostrovy_zapad: 18.2, ostrovy_noc: 23.2 };
+function obhliadka(hodina) {
+  const von = [];
+  for (const o of MENOVANE_OSTROVY) {
+    von.push({ meno: o.id + '_more', ostrov: o.id, kam: [o.R * 0.75, 12, o.R * 1.25], na: [0, 8, 0], hodina });
+    let naj = null;                                        // plaz: bod tesne nad vodou, co najblizsie k juhu
+    for (let i = 0; i < 48; i++) for (let d = o.R * 1.4; d > o.R * 0.3; d -= 3) {
+      const a = Math.PI / 2 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 24, u = Math.cos(a) * d, v = Math.sin(a) * d, h = vyskaTerenu(o.x + u, o.z + v);
+      if (h < 0.7) continue;
+      if (h < 1.8 && !naj) naj = [u, v];
+      break;
+    }
+    if (naj) von.push({ meno: o.id + '_plaz', ostrov: o.id, zem: true, kam: [naj[0], 2.2, naj[1]], na: [naj[0] * 0.6, 2.5, naj[1] * 0.6], hodina });
+  }
+  return von;
+}
+
 // kridla brany nemaju meno: su to diely osady vo vzdialenosti pol sirky od stredu otvoru. Otocia sa len na obrazku.
 function pootvorBranu(scena) {
   const b = PEVNOST.brana, stred = new THREE.Vector3(b.x, b.y, b.z), v = new THREE.Vector3(), t = new THREE.Vector3(), spat = [];
@@ -200,8 +218,8 @@ export function vytvorFoto({ g, ocean, hrac, lod, cas, nastavCas }) {
     const porovnaj = co === 'porovnaj';
     const [sada, faza, len] = porovnaj ? [a, b, c] : [co, null, a];
     if (porovnaj && faza !== 'pred' && faza !== 'po') return "hra.foto('porovnaj', sada, 'pred' alebo 'po')";
-    const zabery = SADY[sada]?.filter(z => !len || z.meno === len);
-    if (!zabery?.length) return 'neznama sada alebo zaber; sady: ' + Object.keys(SADY).join(', ');
+    const zabery = (HODINY[sada] ? obhliadka(HODINY[sada]) : SADY[sada])?.filter(z => !len || z.meno === len || z.meno.startsWith(len + '_'));
+    if (!zabery?.length) return 'neznama sada alebo zaber; sady: ' + [...Object.keys(SADY), ...Object.keys(HODINY)].join(', ');
     return seria(zabery, porovnaj ? `${sada}/${faza}` : sada);
   };
 }

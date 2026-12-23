@@ -619,6 +619,8 @@ export function vytvorKanoe(scena, x, z, { pena, zvuky }, druh = 'kanoe') {
       const kroky = Math.ceil(dt / 0.02), h = dt / kroky;
       for (let i = 0; i < kroky; i++) {
         k.vy += (F.wy * F.wy * (cY - k.y) - 2 * F.zy * F.wy * k.vy) * h; k.y += k.vy * h;
+        const od = k.y - cY;                          // vo vysokych vlnach pruzina nestiha: lod nesmie visiet nad vodou ani zajst pod nu
+        if (Math.abs(od) > 0.3) { k.y = cY + Math.sign(od) * 0.3; if (od * k.vy > 0) k.vy = 0; }
         k.vPitch += (F.wp * F.wp * (cP - k.pitch) - 2 * F.zp * F.wp * k.vPitch) * h; k.pitch += k.vPitch * h;
         k.vRoll += (F.wr * F.wr * (cR - k.roll) - 2 * F.zr * F.wr * k.vRoll) * h; k.roll += k.vRoll * h;
       }

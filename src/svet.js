@@ -392,8 +392,9 @@ matTeren.onBeforeCompile = sh => {
   sh.fragmentShader = 'uniform float uCas;\nuniform float uPriliv;\nuniform float uNoc;\nvarying vec3 vSvetP;\nvarying vec4 vPiesok;\nvarying vec3 vDet;\n' + KAUSTIKA + SUM_T + sh.fragmentShader
     .replace('#include <color_fragment>', `#include <color_fragment>
       // prechod piesok -> trava: nie ostra ciara, ale trsy travy v piesku (sum v 2 velkostiach)
-      float trs = sumT(vSvetP.xz * 0.8) * 0.55 + sumT(vSvetP.xz * 3.1) * 0.45;
-      diffuseColor.rgb = mix(vPiesok.rgb, diffuseColor.rgb, smoothstep(0.42, 0.58, vPiesok.w + (trs - 0.5) * 0.8));
+      float blizkoT = exp(-length(vViewPosition) / 16.0);        // zblizka jemne steblá, z dialky len mäkký prechod (bez blikania)
+      float trs = sumT(vSvetP.xz * 0.8) * 0.4 + sumT(vSvetP.xz * 3.1) * 0.3 + mix(0.5, sumT(vSvetP.xz * vec2(13.0, 9.0)) * 0.6 + sumT(vSvetP.xz * vec2(23.0, 31.0)) * 0.4, blizkoT) * 0.3;
+      diffuseColor.rgb = mix(vPiesok.rgb, diffuseColor.rgb, smoothstep(0.3, 0.7, vPiesok.w + (trs - 0.5) * 0.9));
       float nadVodou = vSvetP.y - uPriliv;
       float jemny = sin(vSvetP.x * 2.3 + sin(vSvetP.z * 1.7)) * sin(vSvetP.z * 2.1 + sin(vSvetP.x * 1.3))
                   + 0.5 * sin(vSvetP.x * 7.1 + vSvetP.z * 3.3) * sin(vSvetP.z * 6.3 - vSvetP.x * 2.9);
@@ -409,9 +410,11 @@ matTeren.onBeforeCompile = sh => {
       if (vDet.x > 0.01) {
         vec2 pp = vSvetP.xz * 3.4, gi = floor(pp), gf = fract(pp);
         vec2 oj = vec2(hashT(gi), hashT(gi + 7.3)) * 0.4 + 0.3;
-        float rad = 0.2 + 0.18 * hashT(gi + 3.1), kam = smoothstep(rad, rad - 0.08, length(gf - oj));
-        vec3 kc = mix(vec3(0.07, 0.065, 0.06), vec3(0.34, 0.31, 0.27), hashT(gi + 11.7));
-        diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * 0.5, kc, kam), vDet.x);
+        vec2 od = gf - oj; od += (vec2(sumT(pp * 2.7), sumT(pp * 2.7 + 9.0)) - 0.5) * 0.3;            // nepravidelny tvar, nie kruh
+        float uk = hashT(gi + 5.7) * 3.1416; od = vec2(od.x * cos(uk) - od.y * sin(uk), (od.x * sin(uk) + od.y * cos(uk)) * 1.5);
+        float rad = (0.1 + 0.2 * hashT(gi + 3.1)) * step(0.3, hashT(gi + 19.1)), kam = smoothstep(rad, rad - 0.1, length(od)) * step(0.01, rad);
+        vec3 kc = diffuseColor.rgb * 0.6 + mix(vec3(0.02), vec3(0.1, 0.092, 0.08), hashT(gi + 11.7));
+        diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * 0.8, kc, kam), vDet.x);
       }
       if (vDet.y > 0.01) {
         float f1 = sumT(vSvetP.xz * 0.9) * 0.6 + sumT(vSvetP.xz * 3.7) * 0.4;

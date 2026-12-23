@@ -131,14 +131,17 @@ function materialSkaly() {
 
 // pena: ploche kruhy s hrubym okrajom, pulzuju (lamu sa vlny); texturu kreslime na platno
 function texturaPeny() {
-  const N = 128, c = document.createElement('canvas'); c.width = c.height = N;
+  const N = 256, c = document.createElement('canvas'); c.width = c.height = N;
   const g = c.getContext('2d'), r = rng(11), id = g.createImageData(N, N);
+  const krok = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const hh = (i, j) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
+  const sum = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = krok(0, 1, x - i), v = krok(0, 1, y - j); return (hh(i, j) * (1 - u) + hh(i + 1, j) * u) * (1 - v) + (hh(i, j + 1) * (1 - u) + hh(i + 1, j + 1) * u) * v; };
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const d = Math.hypot(x - N / 2, y - N / 2) / (N / 2), uhol = Math.atan2(y - N / 2, x - N / 2);
-    const okraj = 0.62 + 0.14 * Math.sin(uhol * 7 + 1) + 0.08 * Math.sin(uhol * 13 + 2);
-    const kruh = d < okraj ? Math.min(1, (okraj - d) * 4) : 0, vnutro = d < 0.3 ? 0.5 : 1;
-    const smum = 0.55 + 0.45 * Math.sin(x * 0.55 + Math.sin(y * 0.4) * 2) * Math.sin(y * 0.5 + Math.sin(x * 0.3) * 2);
-    const a = kruh * vnutro * Math.min(1, smum + 0.5) * (0.88 + r() * 0.12), k = (y * N + x) * 4;
+    // potrhana pena: prstenec okolo skaly, von sa rozpada na flaky (predtym hviezdica s ostrym okrajom)
+    const n = sum(x / 26, y / 26) * 0.45 + sum(x / 12 + 7, y / 12) * 0.33 + sum(x / 5, y / 5 + 3) * 0.22;
+    const prsten = krok(0.98, 0.5, d + 0.1 * Math.sin(uhol * 3 + 1)) * (0.45 + 0.55 * krok(0.1, 0.4, d));
+    const a = prsten * krok(0.62, 0.98, n + prsten * 0.3) * (0.7 + r() * 0.15), k = (y * N + x) * 4;
     id.data[k] = 245; id.data[k + 1] = 250; id.data[k + 2] = 252; id.data[k + 3] = Math.round(255 * a);
   }
   g.putImageData(id, 0, 0);

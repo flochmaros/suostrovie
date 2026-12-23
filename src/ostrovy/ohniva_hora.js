@@ -375,8 +375,11 @@ export default {
     const DYM = [[CX, CZ, 11, 1], [CX - 9, CZ + 6, 7, 0.7], [62, -38, 5, 0.45]];
     let pocet = 0;
     for (const d of DYM) pocet += d[2];
-    const dym = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8),
-      P.mat(0x8c8682, { transparent: true, opacity: 0.32, depthWrite: false, roughness: 1 }), pocet);
+    const dym = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 20, 14),
+      new THREE.MeshStandardMaterial({ color: 0x8c8682, transparent: true, opacity: 0.6, depthWrite: false, roughness: 1 }), pocet);
+    dym.material.onBeforeCompile = sh => {              // okraj gule sa strati, inak bolo vidno jednotlive gule
+      sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'diffuseColor.a *= pow(max(dot(normalize(vNormal), normalize(vViewPosition)), 0.0), 2.2);\n#include <opaque_fragment>');
+    };
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), S = new THREE.Vector3(), V = new THREE.Vector3(), farba = new THREE.Color();
     let i = 0;
     for (const [x, z, n, k] of DYM) {
