@@ -443,7 +443,8 @@ function kresliMinimapu(hra) {
   const n = najblizsiOstrov(p.x, p.z);
   let t = 'Otvorené more';
   if (n && (jeNavstiveny(n.o) || jeOdkryte(n.o.x, n.o.z))) {
-    const mn = jeNavstiveny(n.o) || ostrovPri(p.x, p.z, 1.3) === n.o ? menoOstrova(n.o) : 'Neznámy ostrov';
+    const cu = cielUlohy();
+    const mn = jeNavstiveny(n.o) || (cu?.meno && cu.meno === n.o.meno) || ostrovPri(p.x, p.z, 1.3) === n.o ? menoOstrova(n.o) : 'Neznámy ostrov';
     t = ostrovPri(p.x, p.z, 1.15) === n.o ? `<b>${mn}</b>` : `<b>${mn}</b> · ${Math.round(n.d)} m ${strana(n.o.x - p.x, n.o.z - p.z)}`;
   }
   miniPopis.innerHTML = t + (dev.zapnuty ? `<br><span style="opacity:.75">${Math.round(p.x)}, ${Math.round(p.z)}</span>` : '');

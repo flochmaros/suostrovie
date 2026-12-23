@@ -18,7 +18,7 @@ const OBNOVA_ZDRAVIA = 0.6;          // za sekundu pri hlade aj smade > 60
 const TEPLO_OHNA = 0.5;              // za sekundu navyse pri horiacom ohni (ak nie si hladny/smadny)
 
 // ---- premoknutie a oddych (ladenie cisel) ----
-const MOK_DAZD = 2.0;                // mokrota (0-100) za sekundu pri dazdi sily 1 (bezny dazd ma ~0.65)
+const MOK_DAZD = 1.0;                // mokrota (0-100) za sekundu pri dazdi sily 1 (bezny dazd ma ~0.65)
 const MOK_BURKA = 1.6;               // nasobok pri burke
 const MOK_PLAVANIE = 40;             // za sekundu pri plavani/potapani (hned mokry)
 const SCHNE_SLNKO = 0.35;            // za sekundu na slnku (krat poc.svetlo, ked neprsi)

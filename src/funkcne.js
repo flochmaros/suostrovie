@@ -141,8 +141,8 @@ export function obsluha(d, h) {
     return { text: `Vyber do ruky ${co}${pec && !st.p ? ' a pridaj ' + UI.drevo + ' drevo' : ''}${inf}`, akcia: null };
   }
   if (d.typ === 'hamaka') {
-    const noc = h.hodina >= 19 || h.hodina < 5;
-    return { text: noc ? '<kbd>E</kbd> prespať noc v hamake' : '<kbd>E</kbd> zdriemnuť si (nastaví miesto prebudenia)', akcia: () => h.spi(d, noc) };
+    const noc = h.hodina >= 18 || h.hodina < 5.5;
+    return { text: noc ? '<kbd>E</kbd> prespať noc v hamake' : '<kbd>E</kbd> zdriemnuť si hodinku (od 18:00 prespíš celú noc)', akcia: () => h.spi(d, noc) };
   }
   return null;
 }

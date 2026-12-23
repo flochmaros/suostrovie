@@ -120,7 +120,12 @@ function miestoUlohy(u) {
   switch (u.typ) {
     case 'sprava': { const f = polohaFlase(0) || polohaFlase(1); return f && { x: f.x, z: f.z, blizko: 6 }; }
     case 'blizko': return { x: u.ciel[0], z: u.ciel[1] };
-    case 'majak_blizko': case 'majak': { const m = polohaMajaka(u.ciel); return m && { x: m.x, z: m.z, meno: m.ostrov?.meno }; }
+    case 'majak_blizko': case 'majak': { const m = polohaMajaka(u.ciel);
+      if (m && u.typ === 'majak') for (const [id, n] of m.def.potreby) if ((m.vlozene[id] || 0) + pocet(id) < n) {     // najprv chybajuca surovina, potom majak
+        const s = ctx.naZemi(id), p = ctx.poz();
+        if (s && Math.hypot(s.position.x - p.x, s.position.z - p.z) < 200) return { x: s.position.x, z: s.position.z, meno: PREDMETY[id].meno, blizko: 2 };
+      }
+      return m && { x: m.x, z: m.z, meno: m.ostrov?.meno }; }
     case 'zabi': { const m = majaky.find(m => m.def.strazca === u.ciel); return m ? { x: m.x, z: m.z, meno: m.ostrov?.meno } : null; }
     case 'pevnost': return u.ciel === 'lod' ? PEVNOST.lod : PEVNOST.stred;
     default: return null;

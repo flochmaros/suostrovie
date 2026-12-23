@@ -309,7 +309,7 @@ export function aktualizujMajak(dt, t, { hrac, tma = 0, pesi = true }) {
     if (!m.lit) {
       let b = m.boss;
       if (b && b.mrtvy) { m.porazeny = true; }
-      else if (b && !b.suboj && (d > 140 || !zivy)) { m.zostalo = Math.min(1, b.hp / b.def.zdravie + 0.15); odstranNepriatela(b); m.boss = b = null; }     // hrac zomrel / odisiel -> strazca sa vylieci len ciastocne (spawne sa znova)
+      else if (b && !b.suboj && (d > 140 || !zivy)) { { const z = b.hp / b.def.zdravie; m.zostalo = z + (1 - z) * 0.5; } odstranNepriatela(b); m.boss = b = null; }     // hrac zomrel / odisiel -> strazca sa vylieci len ciastocne (spawne sa znova)
       if (!b && !m.porazeny && !m.def.strazcaV && m.def.strazca !== 'kraken' && zivy && pesi && d < 55 && NEPRIATELIA[m.def.strazca]) {
         const [sx, sz] = NEPRIATELIA[m.def.strazca].voda ? (m.bodVoda ||= m.ostrov.strazcaBod ? [m.ostrov.x + m.ostrov.strazcaBod[0], m.ostrov.z + m.ostrov.strazcaBod[1]] : vodnyBod(m.x, m.z)) : suchyBod(m.x, m.z, m.smer, 11);
         m.boss = spawnNepriatela(m.def.strazca, sx, sz);

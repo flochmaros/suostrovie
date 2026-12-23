@@ -176,10 +176,10 @@ export function postavVegetaciu(o, skupina, r, h, zobrate) {
   };
 
   const davky = new Map();             // "druh:varianta" -> [{x,y,z,rot,nx,nz,mierka,odtien,uzol}]
-  const pridaj = (druh, v, x, y, z, mierka, odtien, uzol, naklon = 0.1) => {
+  const pridaj = (druh, v, x, y, z, mierka, odtien, uzol, naklon = 0.1, strom = null) => {
     const D = dlazdica(druh), k = druh + ':' + v + ':' + Math.floor(x / D) + ':' + Math.floor(z / D);   // dlazdica (vykon)
     if (!davky.has(k)) davky.set(k, []);
-    davky.get(k).push({ x, y, z, rot: r() * 6.28, nx: (r() - 0.5) * naklon, nz: (r() - 0.5) * naklon, mierka, odtien, uzol });
+    davky.get(k).push({ x, y, z, rot: r() * 6.28, nx: (r() - 0.5) * naklon, nz: (r() - 0.5) * naklon, mierka, odtien, uzol, strom });
   };
   const uzly = [];
   const pocty = {};
@@ -270,8 +270,9 @@ export function postavVegetaciu(o, skupina, r, h, zobrate) {
       }
     }
     if (u.typ !== 'akacia' && r() < 0.35) {               // liana: dlzka modelu 3.6 m (LIANA_L v modely.js), vrch pod korunou
-      const s = 0.8 + r() * 0.6, a = r() * Math.PI * 2, d = 0.3 + r() * 0.8, vrch = u.y + (u.vyska || 6) - 0.4;
-      pridaj('liana', 0, u.x + Math.cos(a) * d, vrch - 3.6 * s, u.z + Math.sin(a) * d, s, 0.05, null, 0.03);
+      const s = 0.8 + r() * 0.6; r(); r();       // (r() navyse drzi poradie nahody) stred instancie = kmen, model je posunuty o 0.65 m: s kmenom aj zmizne pred kamerou
+      const vrch = u.y + (u.vyska || 6) - 0.4;
+      pridaj('liana', 0, u.x, vrch - 3.6 * s, u.z, s, 0.05, null, 0.03, u);      // visi na strome u: zmizne s nim
     }
   }
 
@@ -312,9 +313,10 @@ export function postavVegetaciu(o, skupina, r, h, zobrate) {
       m4.compose(p3.set(it.x, it.y, it.z), q, s3);
       const t = (r() - 0.5) * it.odtien * 2, jas = 1 + (r() - 0.5) * it.odtien * 1.5;   // trochu zltsie/modrejsie + jas
       farba.setRGB((1 + t * 0.5) * jas, (1 + t * 0.15) * jas, (1 - t * 0.6) * jas);
-      const skry = it.uzol && it.uzol.zniceny;
+      const skry = (it.uzol && it.uzol.zniceny) || (it.strom && (it.strom.zniceny || it.strom.typ === 'palma'));   // ohnuta palma ma korunu inde, liana by visela vo vzduchu
       zak.setMatrixAt(i, skry ? NULA : m4); zak.setColorAt(i, farba);
       if (plod) { plod.setMatrixAt(i, skry ? NULA : m4); plod.setColorAt(i, farba); }
+      if (it.strom && !skry) (it.strom.visi ||= []).push({ im: zak, i, poz: p3.clone(), q: q.clone(), s: s3.clone() });
       if (it.uzol) {
         const cast = (im, plodova) => ({ im, i, poz: p3.clone(), q: q.clone(), s: s3.clone(), plod: plodova });
         it.uzol.casti = plod ? [cast(zak, false), cast(plod, true)] : [cast(zak, false)];
@@ -505,6 +507,10 @@ export function aktualizujUzly(dt, casHry) {
     }
     os.set(u.osX, 0, u.osZ).normalize();
     qPad.setFromAxisAngle(os, uhol);
+    if (u.pad >= 0 && u.visi) for (const c of u.visi) {        // liany zoťatého stromu
+      const k = Math.max(0, 1 - u.pad / 0.5);
+      mScr.compose(c.poz, c.q, sScr.copy(c.s).multiplyScalar(k)); c.im.setMatrixAt(c.i, k > 0 ? mScr : NULA); c.im.instanceMatrix.needsUpdate = true;
+    }
     for (const c of u.casti) {
       if (c.plod && u.skryty) continue;
       mScr.compose(c.poz, qScr.copy(qPad).multiply(c.q), sScr.copy(c.s).multiplyScalar(mierka));

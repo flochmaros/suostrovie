@@ -7,6 +7,7 @@ import { vyskaTerenu, uzlyPri } from './svet.js';
 import { vyskaVody } from './ocean.js';
 import { postavModel } from './postava.js';
 import { odtlacOdStien, vyskaPodlahy } from './stavba.js';
+import { odtlacOdLodenice } from './lodenica.js';
 import { odtlacOdPevnosti, vyskaPevnosti } from './pevnost.js';
 import { vyskaMosta } from './mosty.js';
 import { vyskaStrechy, odtlacOdJaskyne } from './horor_zona.js';
@@ -82,7 +83,7 @@ export function vytvorHraca(scena) {
     animuj(dt, stav, v, padloFaza = 0) {
       cas += dt;
       const beh = THREE.MathUtils.clamp((v - 4) / 4, 0, 1);           // 0 = chodza, 1 = beh
-      faza += dt * (stav === 'plavanie' || stav === 'potapanie' ? 2.2 + v * 0.6 : 1.6 + v * 1.25);
+      faza += (h.vBoji && h.rych.x * Math.sin(h.smer) + h.rych.z * Math.cos(h.smer) > 0.5 ? -1 : 1) * dt * (stav === 'plavanie' || stav === 'potapanie' ? 2.2 + v * 0.6 : 1.6 + v * 1.25);
       const s = Math.sin(faza), c = Math.cos(faza);
       // cielove uhly (kladne x = koncatina dopredu; koleno zaporne = ohnutie)
       const t = { sL: 0, sP: 0, kL: -0.05, kP: -0.05, rL: 0.05, rP: 0.05, rLz: -0.1, rPz: 0.1, lL: 0.15, lP: 0.15,
@@ -323,6 +324,7 @@ export function vytvorHraca(scena) {
       }
 
       odtlacOdPevnosti(h.poz);                                         // hradby, domy, jaskyna (pevnost.js)
+      odtlacOdLodenice(h.poz);
       odtlacOdStien(h.poz);                                            // steny zo stavania
       odtlacOdMajaka(h.poz);                                           // maják je pevny
       odtlacOdJaskyne(h.poz);                                          // steny jaskyne a zatopeny vchod
@@ -348,6 +350,8 @@ export function vytvorHraca(scena) {
       lastYaw = yaw;
       if (h.mierenie || hodT >= 0 || h.nabijaSa) h.smer = tlmUhol(h.smer, yaw, 20, dt);       // pri miereni sa pozeras tam, kam kamera
       else if (utokT >= 0 || nab >= 0) h.smer = tlmUhol(h.smer, smerU ?? yaw, 22, dt);
+      // nepriatel nablizku a cuvas (S): ostanes celom k nemu, neotocis sa mu chrbtom
+      else if (dlzka > 0 && h.vBoji && mx * Math.sin(yaw) + mz * Math.cos(yaw) > 0.5 * dlzka) h.smer = tlmUhol(h.smer, Math.atan2(mx, mz), 14, dt);
       else if (dlzka > 0) h.smer = tlmUhol(h.smer, Math.atan2(-mx, -mz), 14, dt);
       model.position.copy(h.poz);
       model.rotation.set(0, h.smer, 0);

@@ -447,7 +447,7 @@ udalostiPreziti.priZobudeni = () => {
   oziv();
   let s = postel ? { x: postel[0], z: postel[1] } : start.hrac;   // zobudis sa pri hamake, ak si v nej spal
   const breh = vKanoe || naPalube ? null : brehPriLodi(Math.min(700, Math.hypot(s.x - hrac.poz.x, s.z - hrac.poz.z)));   // lod je blizsie ako postel: zobudis sa pri nej (nie cez pol mapy)
-  if (breh) { s = breh; oznam(`${UI.lod} Zobudil si sa pri svojej lodi`); }
+  if (breh) { s = breh; oznam(`${UI.lod} Zobudil si sa pri svojej lodi${postel ? ' – je bližšie než hamaka' : ''}`); }
   if (vKanoe || naPalube) vystup([s.x, s.z]);
   hrac.poz.set(s.x, vyskaTerenu(s.x, s.z), s.z); hrac.rych.set(0, 0, 0); hrac.vy = 0;
   prinesLod(s);
@@ -846,7 +846,7 @@ function aktualizuj(dt) {
   bod('strely+polozene');
   aktualizujZivocichy(dt, cas, hrac.poz, kanoe.poz, vKanoe);
   bod('zivocichy');
-  { const h = hodinaHry(); aktualizujNepriatelov(dt, cas, hrac, { pesi: !vKanoe && !naPalube, noc: h >= 19.5 || h < 5.5 }); }
+  { const h = hodinaHry(); aktualizujNepriatelov(dt, cas, hrac, { pesi: !vKanoe && !naPalube, noc: h >= 19.5 || h < 5.5 }); hrac.vBoji = zoznamNepriatelov().some(e => !e.mrtvy && e.stav !== 'tula' && Math.hypot(e.x - hrac.poz.x, e.z - hrac.poz.z) < 10); }
   { const h = hodinaHry(); aktualizujBledych(dt, { hrac, kamera, cas, pesi: !vKanoe && !naPalube, noc: h >= 20 || h < 5 || stavStrachu.vynutNoc }); }
   bod('nepriatelia+bledi');
   aktualizujKraken(dt, cas, { lod: kanoe, vKanoe, naPalube, hrac });

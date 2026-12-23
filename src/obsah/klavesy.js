@@ -40,6 +40,7 @@ export const KLAVESY = [
     [['W', 'S'], 'pádlovať vpred / vzad'],
     [['A', 'D'], 'zatáčať'],
     [['drž Shift'], 'vytiahnuť plachtu'],
+    [['ružica'], 'tyrkysová šípka = kam fúka, biela čiara = tvoja plachta, žltý bod = kam ju natočiť, sivý výsek = proti vetru nejde'],
     [['←', '→'], 'plachtu pritiahnuť / povoliť'],
     [['↓'], 'rýchlo povoliť plachtu'],
     [['drž V'], 'vylievať vodu'],

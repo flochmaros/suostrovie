@@ -57,6 +57,19 @@ export function polozLodenicu(x, z, smer = null) {
   return true;
 }
 
+// rozostavany trup na podperach je pevny (aj ked sa hra nacita s hracom vnutri, vytlaci ho von)
+export function odtlacOdLodenice(p) {
+  for (const l of lodenice) {
+    const dx = p.x - l.x, dz = p.z - l.z;
+    if (dx * dx + dz * dz > 64 || p.y > l.model.position.y + 1.4) continue;
+    const c = Math.cos(l.smer), s = Math.sin(l.smer), lx = dx * c - dz * s, lz = dx * s + dz * c;
+    const z = Math.max(-0.1, Math.min(4.5, lz)), ox = lx, oz = lz - z, d = Math.hypot(ox, oz), R = 0.85;
+    if (d >= R) continue;
+    const nx = d > 1e-3 ? ox / d * R : R, nz = d > 1e-3 ? z + oz / d * R : z;
+    p.x = l.x + nx * c + nz * s; p.z = l.z - nx * s + nz * c;
+  }
+}
+
 // stoji p pod strechou lodenice? zaroven: ked je kamera nad strechou, strecha spriehladnie, aby nezakryla hraca
 const PRIEHLADNE = LISTY.clone(); PRIEHLADNE.transparent = true; PRIEHLADNE.opacity = 0.16; PRIEHLADNE.depthWrite = false;
 export function podLodenicou(p, kamera) {

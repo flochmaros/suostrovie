@@ -890,7 +890,7 @@ export const M = {
   hibiskus: material(0.08, { gradH: 2.0, zar: [0.45, 0.2, 0.6] }),
   alien: material(0.03, { gradH: 1.3, zar: [0.1, 0.8, 0.9] }),
   svetlo: material(0.02, { gradH: 2.2, zar: [0.2, 0.9, 0.95] }),
-  liana: material(0.01, { gradH: LIANA_L, zar: [0.1, 0.5, 0.4] }),
+  liana: material(0.01, { gradH: LIANA_L, zar: [0.1, 0.5, 0.4], cely: true }),
 };
 
 // ---------- varianty (vyrobia sa raz pri starte) ----------
@@ -924,7 +924,7 @@ export const DRUHY = {
   hibiskus: D('hibiskus', false, [[211, 0xe0304a], [212, 0xf07ab0], [213, 0xf5d040]].map(([s, f]) => hibiskus(s, f))),
   spiral: D('alien', false, [221, 222].map(spiralnaPapradie)),
   svetlonos: D('svetlo', false, [231, 232].map(svetlonos)),
-  liana: D('liana', false, [241].map(liana)),
+  liana: D('liana', false, [241].map(liana).map(v => { v.zaklad.translate(0.65, 0, 0); return v; })),
   hlina: D('kamen', true, [251, 252].map(s => len(hlinaJama(s)))),
   sira: D('kamen', true, [261, 262].map(siraVyver)),
   gumovnik: D('strom', true, [271, 272].map(gumovnik)),
