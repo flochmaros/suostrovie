@@ -24,7 +24,7 @@ function postav() {
     <div class="riadok"><b class="sila"></b><small class="naraz"></small></div>
     <div class="plachta"></div>
     <div class="front"></div>
-    <div class="klavesy"><kbd>←</kbd><kbd>→</kbd> plachta · <kbd>↓</kbd> povoľ</div>`;
+    <div class="klavesy"><span><kbd>←</kbd> <kbd>→</kbd> plachta</span> <span><kbd>↓</kbd> povoľ</span></div>`;
   document.body.appendChild(koren);
   const q = s => koren.querySelector(s);
   e = { rameno: q('.rameno'), ideal: q('.ideal'), sipka: q('.sipka'), sila: q('.sila'), naraz: q('.naraz'), plachta: q('.plachta'), front: q('.front'), klavesy: q('.klavesy') };
@@ -57,7 +57,7 @@ export function aktualizujVietorHud(dt, { lod = null, vLodi = false } = {}) {
   let t = '', c = '';
   if (lod.kotva) t = '⚓ Na kotve – plachta zvinutá';
   else if (!ma) t = 'Vesluješ – vietor skoro necítiš';
-  else if (!hore) t = 'Plachta zvinutá (<kbd>Shift</kbd>)';
+  else if (!hore) t = '<kbd>Shift</kbd> zdvihnúť plachtu';
   else if (al < PL.mrtvaMax - 0.1) { t = 'Proti vetru – križuj!'; c = 'zle'; }
   else if (lod.vyvetrava > 0.5) { t = 'Plachta vyvetráva – pritiahni'; c = 'stred'; }
   else { const u = Math.round(lod.ucinnost * 100); t = `Plachta ${u} %`; c = u >= 70 ? 'dobre' : u >= 35 ? 'stred' : 'zle'; }

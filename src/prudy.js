@@ -518,10 +518,10 @@ function ukazNazov(p, prvy) {
     document.body.appendChild(nazovEl);
   }
   const zablok = p.kraken && !PODM.krakenVyhra;
-  nazovEl.innerHTML = `<span class="pn-male">${zablok ? 'Zatarasené – kraken ešte žije' : p.past ? 'Nebezpečný prúd' : prvy ? 'Nový prúd objavený' : 'Morský prúd'}</span><span class="pn-meno">${p.meno}</span>`;
+  nazovEl.innerHTML = `<span class="pn-male">${zablok ? 'Zatarasené – kraken ešte žije' : p.past ? 'Nebezpečný prúd' : prvy ? 'Nový prúd objavený' : 'Morský prúd'}</span><span class="pn-meno">${p.meno}</span>${prvy && !zablok && prudy.filter(q => q.videny).length <= 3 ? '<span class="pn-rada">Nesie ťa sám, smer ukazuje mapa (N).<br>Von: zatoč naprieč (A alebo D) a pádluj (W)</span>' : ''}`;
   nazovEl.classList.toggle('past', !!p.past || zablok); nazovEl.classList.toggle('prvy', !!prvy);
   nazovEl.classList.remove('ukaz'); void nazovEl.offsetWidth; nazovEl.classList.add('ukaz');
-  nazovCas = prvy ? 4.2 : 3;
+  nazovCas = prvy ? 7 : 3;
   if (prvy) fanfara();
 }
 function fanfara() {                                     // kratka trojtonova fanfara (Web Audio)

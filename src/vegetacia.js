@@ -440,7 +440,8 @@ export function najdiCiel(uzly, x, z, fx, fz) {
   for (const u of uzly) {
     if (u.zniceny || !u.zdroj) continue;                   // pamiatky (kolizne kruhy) sa neudieraju
     const dx = u.x - x, dz = u.z - z, d = Math.hypot(dx, dz);
-    if (d < u.rZasah + 1.4 && d < najD && (d < 0.6 || (dx * fx + dz * fz) / d > 0.35)) { naj = u; najD = d; }
+    if (d < Math.max(u.rZasah + 1.4, u.rKolizia + 1.2) && d < najD &&   // velky balvan: hrac sa k stredu nedostane blizsie nez po kolizny kruh
+      (d < 0.6 || (dx * fx + dz * fz) / d > 0.35)) { naj = u; najD = d; }
   }
   return naj;
 }

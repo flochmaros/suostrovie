@@ -126,6 +126,15 @@ function miestoUlohy(u) {
   }
 }
 
+// maják: kolko z ktorej suroviny uz je (vlozene + v batohu)
+function zasoby(u) {
+  const m = u.typ === 'majak' && polohaMajaka(u.ciel);
+  if (!m) return '';
+  return `<div class="u-tip u-zasoby">${m.def.potreby.map(([id, n]) => {
+    const x = Math.min(n, (m.vlozene[id] || 0) + pocet(id));
+    return `<span style="white-space:nowrap;opacity:${x >= n ? 0.65 : 1}">${x >= n ? '✔' : PREDMETY[id].ikona} ${PREDMETY[id].meno} <b>${x}/${n}</b></span>`;
+  }).join(' · ')}</div>`;
+}
 function vykresliHud() {
   const h = $('uloha-hud');
   if (!h) return;
@@ -148,6 +157,7 @@ function vykresliHud() {
       + (a.u.preco ? `<div class="u-preco">${a.u.preco}</div>` : '')
       + (n > 1 ? `<div class="u-postup"><span class="u-pas"><i style="width:${Math.min(x, n) / n * 100}%"></i></span><b class="uloha-p">${Math.min(x, n)}/${n}</b></div>` : '')
       + (ciel ? '<div class="u-smer"><svg viewBox="0 0 24 24"><path d="M12 2l8 19-8-5-8 5z"/></svg><span></span></div>' : '')
+      + zasoby(a.u)
       + (a.u.tip ? `<div class="u-tip">${a.u.tip}</div>` : '') + '</div>';
   } else { ciel = null; html = `<div class="u-blok"><div class="u-nadpis">${UI.dennik} Denník</div><div class="u-text">Hlavný príbeh máš zatiaľ dohraný.</div></div>`; }
   if (v) {

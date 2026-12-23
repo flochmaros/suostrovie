@@ -24,5 +24,6 @@
 #vietorHud .front:empty { display: none; }
 #vietorHud .front.blizko { color: var(--cervena); animation: vietorBlik 1s infinite; }
 #vietorHud .klavesy { margin-top: 3px; font-size: 10.5px; opacity: .65; }
-#vietorHud kbd { font: inherit; padding: 0 3px; border: 1px solid var(--okraj-skla); border-radius: 4px; background: var(--sklo-svetle); }
+#vietorHud .klavesy span { display: block; white-space: nowrap; }
+#vietorHud kbd { font: inherit; min-width: 0; margin: 0; padding: 0 4px; border: 1px solid var(--okraj-skla); border-radius: 4px; background: var(--sklo-svetle); }
 @keyframes vietorBlik { 50% { opacity: .45; } }

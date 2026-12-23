@@ -1,5 +1,5 @@
 /* Nazov morskeho prudu pri vstupe (src/prudy.js): maly napis pod stredom hore, zjavi sa a po par sekundach zmizne. Farby z tema.css. */
-#prudNazov { position: fixed; top: 17%; left: 50%; transform: translate(-50%, -8px); text-align: center; pointer-events: none; opacity: 0; z-index: 30;
+#prudNazov { position: fixed; top: 28%; left: 50%; transform: translate(-50%, -8px); text-align: center; pointer-events: none; opacity: 0; z-index: 30;
   font-family: var(--font-nadpis); color: var(--text-svetly); text-shadow: 0 2px 10px rgba(2,24,40,.7); }
 #prudNazov .pn-male { display: block; font: 700 13px var(--font-text); letter-spacing: 2.4px; text-transform: uppercase; color: var(--pena); opacity: .9; }
 #prudNazov .pn-meno { display: block; font-size: 34px; font-weight: 800; color: var(--piesok); line-height: 1.1; }
@@ -8,7 +8,8 @@
 #prudNazov.past .pn-male { color: var(--cervena); }
 #prudNazov.prvy .pn-meno { color: var(--zlata); font-size: 38px; }
 #prudNazov.ukaz { animation: prudNazov 3.2s ease-out forwards; }
-#prudNazov.prvy.ukaz { animation-duration: 4.4s; }
+#prudNazov.prvy.ukaz { animation-duration: 7.2s; }
+#prudNazov .pn-rada { display: block; margin-top: 4px; font: 600 16px/1.35 var(--font-text); color: var(--text-svetly); }
 #prudNazov.ukaz::after { animation: prudCiara 1.1s ease-out .25s forwards; }
 @keyframes prudNazov { 0% { opacity: 0; transform: translate(-50%, -8px); } 12% { opacity: 1; transform: translate(-50%, 0); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, 4px); } }
 @keyframes prudCiara { to { width: 220px; } }
