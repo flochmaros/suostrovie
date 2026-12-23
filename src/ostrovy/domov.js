@@ -88,7 +88,9 @@ export default {
     nahodne: ['palica', 'kamen', 'kokos', 'palica'],
     pevne: [['musla', 88, 30], ['musla', 95, 40], ['musla', 100, 24], ['musla', -150, -24]],
     // kamene okolo startu a cestou k flasi: sekera (2) + taborak (5) + lodenica (6)
-    neskor: [['kamen', 97, 15], ['kamen', 92, 21], ['kamen', 96, 31], ['kamen', 89, 37], ['kamen', 84, 45], ['kamen', 95, -3], ['kamen', 87, 3], ['kamen', 82, 15], ['kamen', 78, 28], ['kamen', 74, 9], ['palica', 90, 12], ['palica', 86, 30]],
+    neskor: [['kamen', 97, 15], ['kamen', 92, 21], ['kamen', 96, 31], ['kamen', 89, 37], ['kamen', 84, 45], ['kamen', 95, -3], ['kamen', 87, 3], ['kamen', 82, 15], ['kamen', 78, 28], ['kamen', 74, 9], ['palica', 90, 12], ['palica', 86, 30],
+      // naplaveny naklad z vraku: dosky a lana pri debnach a sudoch
+      ['drevo', 101, -24.5], ['drevo', 103.8, -21.5], ['drevo', 109.8, -15], ['vlakno', 110.6, -17.2], ['drevo', 114, -25.8], ['vlakno', 98.4, -15.2], ['drevo', 99, 23]],
   },
   start: { hrac: [102, 8], kanoe: [131, 10] },
   flase: [[90, 52], [-165, -37]],
@@ -97,7 +99,7 @@ export default {
   pamiatky(P) {
     const T = P.THREE, objekty = [], kolizie = [];
     const DREVO = P.mat(0x7a5232), TMAVE = P.mat(0x5a3a22), SUD = P.mat(0x8a5a30), OBRUC = P.mat(0x3c3a36, { metalness: 0.4, roughness: 0.6 });
-    const BEDNA = P.mat(0xa8763e), PLACHTA = P.mat(0xe8dcbc, { side: T.DoubleSide }), NAPLAV = P.mat(0xc9b896), KAMEN = P.mat(0x8c867c);
+    const BEDNA = P.mat(0x9a7446, { flatShading: true }), LATA = P.mat(0x6f4d2c, { flatShading: true }), PLACHTA = P.mat(0xe8dcbc, { side: T.DoubleSide }), NAPLAV = P.mat(0xa08c6c, { flatShading: true }), KAMEN = P.mat(0x8c867c);
     const UHLIE = P.mat(0x2a2420);
     const o3 = new T.Object3D();
     // InstancedMesh z poloziek [x, z, dy, rotY, rotX, rotZ, mierka] (x, z lokalne na ostrove, y = teren + dy)
@@ -190,8 +192,13 @@ export default {
       [96, -22, 0.35, 2.4, 0, Math.PI / 2], [108, 16, 0.3, 0.9, 0, Math.PI / 2], [121, -30, 0.3, 0.2, 0, 1.4]];
     instancie(sudGeo, SUD, sudy);
     instancie(obrGeo, OBRUC, sudy);
-    instancie(new T.BoxGeometry(0.8, 0.7, 0.8), BEDNA, [[102, -23, 0.3, 0.4], [102.9, -22.4, 0.3, 1.1, 0, 0, 0.8], [111, -16, 0.2, 0.7, 0.25, 0.1],
-      [94, -8, 0.3, 2.2], [115, -27, 0.1, 0.5, 0.4, 0.3, 1.1], [100, 22, 0.25, 1.7, 0, 0.2, 0.9]]);
+    // debna: dosky s medzerami + tmavsie rohove laty
+    const doska = (w, h, d, x, y, z) => new T.BoxGeometry(w, h, d).translate(x, y, z);
+    const bedGeo = mergeGeometries([doska(0.7, 0.62, 0.7, 0, 0, 0), ...[-0.24, 0, 0.24].flatMap(y => [doska(0.76, 0.2, 0.76, 0, y * 0.98, 0)]), ...[-0.24, 0, 0.24].map(x => doska(0.22, 0.72, 0.74, x, 0, 0))]);
+    const lataGeo = mergeGeometries([-1, 1].flatMap(a => [-1, 1].map(b => doska(0.1, 0.76, 0.1, a * 0.36, 0, b * 0.36))).concat([-1, 1].flatMap(b => [-1, 1].flatMap(y => [doska(0.82, 0.09, 0.05, 0, y * 0.33, b * 0.39), doska(0.05, 0.09, 0.82, b * 0.39, y * 0.33, 0)]))));
+    const bedny = [[102, -23, 0.3, 0.4], [102.9, -22.4, 0.3, 1.1, 0, 0, 0.8], [111, -16, 0.2, 0.7, 0.25, 0.1],
+      [94, -8, 0.3, 2.2], [115, -27, 0.1, 0.5, 0.4, 0.3, 1.1], [100, 22, 0.25, 1.7, 0, 0.2, 0.9]];
+    instancie(bedGeo, BEDNA, bedny); instancie(lataGeo, LATA, bedny);
     // ulomky dosiek a naplavene drevo (vybielene) po plaziach ostrova
     instancie(new T.BoxGeometry(2.2, 0.08, 0.38), DREVO, [[105, -30, 0.08, 0.9], [112, -21, 0.08, 2.4, 0, 0.2], [98, -18, 0.06, 0.2],
       [116, -8, 0.06, 1.4], [108, -3, 0.06, 2.9, 0, 0.1], [92, -26, 0.06, 0.6]]);

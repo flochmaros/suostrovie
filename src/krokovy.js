@@ -24,6 +24,7 @@ const bezDia = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const box = document.createElement('div');
 box.id = 'krok-panel';
 box.innerHTML = `<style>
+body:has(#batoh[style*="flex"],#batoh[style*="block"]) #krok-panel{top:auto;bottom:4px}   /* nezakryva karty okna */
 #krok-panel{position:fixed;top:6px;left:50%;transform:translateX(-50%);width:min(620px,60vw);z-index:9999;background:#0b2a36e6;color:#fff;border-radius:10px;padding:6px 10px;font:600 13px/1.35 system-ui,sans-serif}
 #krok-panel input{width:100%;box-sizing:border-box;font:600 14px system-ui;padding:4px 8px;border-radius:6px;border:0;background:#fff;color:#111}
 #krok-von{margin-top:4px;max-height:92px;overflow:auto;white-space:pre-wrap}

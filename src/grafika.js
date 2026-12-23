@@ -186,6 +186,8 @@ export function vytvorGrafiku() {
       slnko.shadow.map?.dispose(); slnko.shadow.map = null;     // vytvori sa nova pri dalsom kresleni
     }
     krokTiena = (2 * S) / q.tien;
+    slnko.shadow.radius = q.tien >= 2048 ? 2 : 1.4;             // makke okraje (len PCF): tenke palmove listy inak robia vlnity vzor
+    slnko.shadow.normalBias = Math.max(0.04, krokTiena * 1.6);
     const typ = q.tienPcfSoft ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
     if (renderer.shadowMap.type !== typ) {
       renderer.shadowMap.type = typ;

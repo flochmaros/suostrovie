@@ -437,10 +437,10 @@ function kresliMinimapu(hra) {
   const n = najblizsiOstrov(p.x, p.z);
   let t = 'Otvorené more';
   if (n && (jeNavstiveny(n.o) || jeOdkryte(n.o.x, n.o.z))) {
-    const mn = jeNavstiveny(n.o) ? menoOstrova(n.o) : 'Neznámy ostrov';
+    const mn = jeNavstiveny(n.o) || ostrovPri(p.x, p.z, 1.3) === n.o ? menoOstrova(n.o) : 'Neznámy ostrov';
     t = ostrovPri(p.x, p.z, 1.15) === n.o ? `<b>${mn}</b>` : `<b>${mn}</b> · ${Math.round(n.d)} m ${strana(n.o.x - p.x, n.o.z - p.z)}`;
   }
-  miniPopis.innerHTML = `${t}<br><span style="opacity:.75">${Math.round(p.x)}, ${Math.round(p.z)}</span>`;
+  miniPopis.innerHTML = t + (dev.zapnuty ? `<br><span style="opacity:.75">${Math.round(p.x)}, ${Math.round(p.z)}</span>` : '');
   miniNavi.textContent = cl ? `▶ ${cl.n} · ${vzdialenost(Math.hypot(cl.x - p.x, cl.z - p.z))} ${strana(cl.x - p.x, cl.z - p.z)}` : '';
 }
 const vzdialenost = d => d >= 1000 ? (d / 1000).toFixed(1) + ' km' : Math.round(d) + ' m';

@@ -1,6 +1,8 @@
 /* UI: varenie – styly tejto casti (tema premenne v tema.css) */
 
 /* zlata hviezdicka pri ikone dokonaleho jedla (ikony3d.js ju prida hned za obrazok) */
+.ikona { position: relative; }
+.ikona .ik-hviezda { position: absolute; left: auto; right: -.35em; top: -.3em; width: auto; }
 .ik-hviezda { display: inline-block; vertical-align: bottom; width: 0; position: relative; left: -.5em; font: 900 .5em/1 sans-serif;
   color: var(--zlata); text-shadow: 0 0 2px #000, 0 0 3px #000, 0 0 8px var(--zlata); pointer-events: none; }
 

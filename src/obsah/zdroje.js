@@ -9,7 +9,7 @@ export const ZDROJE = {
   pahyl: { zivoty: 3, material: 'drevo', nastroj: 'sekera', rukou: 0.4,
     vynos: [['drevo', [2, 3]], ['palica', [1, 2]]] },
   palma: { zivoty: 4, material: 'drevo', nastroj: 'sekera', rukou: 0.4,
-    vynos: [['drevo', 2], ['list', 2], ['kokos', 1, 0.6]],
+    vynos: [['drevo', 3], ['list', 2], ['kokos', 1, 0.6]],
     zber: { text: 'Striasť kokosy', vynos: [['kokos', [1, 3]]], cas: 6 } },
   strom: { zivoty: 5, material: 'drevo', nastroj: 'sekera', rukou: 0.3,
     vynos: [['drevo', 3], ['palica', [1, 2]]],

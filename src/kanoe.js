@@ -571,7 +571,7 @@ export function vytvorKanoe(scena, x, z, { pena, zvuky }, druh = 'kanoe') {
       }
       if (narazil) {
         if (Math.abs(vf) > 3) zvuky.uder('drevo');
-        if (Math.abs(vf) > 2.5) poskod((Math.abs(vf) - 2.5) * VODA.narazBreh, 'Trup narazil do brehu!');
+        if (Math.abs(vf) > 2.5 && (k._viazne?.naraz ?? 9) > 3) poskod((Math.abs(vf) - 2.5) * VODA.narazBreh, 'Trup narazil do brehu!');
         k.rych.multiplyScalar(-0.15);
       } else k.poz.set(nx, nz);
       // padluje dopredu a nehybe sa: poradit cuvanie

@@ -290,11 +290,14 @@ function pushMat(ch, typ, m, farba) {
   d.c.push(tmpC.r, tmpC.g, tmpC.b);
   return d.c.length / 3 - 1;
 }
+const VYSKA_MORE = { vetva: 1.25, vejar: 0.7, mozg: 0.35, ane: 0.55, trava: 0.7 };   // vyska modelu pri mierke 1: nad hladinu pri odlive (-0.6 m) nesmie trcat
 function pridaj(ch, typ, x, y, z, o = {}) {
-  const s = o.s ?? 1;
+  let s = o.s ?? 1, sy = o.sy ?? s;
+  const vyska = VYSKA_MORE[typ];
+  if (vyska) { const max = Math.max(0.12, (-0.75 - y) / vyska); if (sy > max) { s *= Math.max(0.4, max / sy); sy = max; } }
   dummy.position.set(x, y, z);
   dummy.rotation.set(o.rx ?? 0, o.ry ?? 0, o.rz ?? 0, 'XYZ');
-  dummy.scale.set(s, o.sy ?? s, s);
+  dummy.scale.set(s, sy, s);
   dummy.updateMatrix();
   return pushMat(ch, typ, dummy.matrix, o.col);
 }

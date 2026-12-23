@@ -33,7 +33,7 @@ import { initMore, aktualizujMore, najdiMorskyZber, udalosti as moreUdalosti, vy
 import { initUtesy, aktualizujUtesy } from './utesy.js';
 import { initPrudy, aktualizujPrudy, konzolaPrudov, cit as prudCit } from './prudy.js';
 import { prepniKotvu, ulozKotvu, nacitajKotvu } from './kotva.js';
-import { aktualizujVietorHud } from './vietor_hud.js';
+import { aktualizujVietorHud, uzly } from './vietor_hud.js';
 import { initPocasie, aktualizujPocasie, casText, ulozPocasie, nacitajPocasie, MLHA, POD_VODOU, nastavPocasie, spustiFront, zrusFront, stavBurky, silaBurky, zonaBurky, nastavVietor, nastavFazu, nociDoSplnu, nastavSplnO, menoFazy, fazaMesiaca, tmaNoci, sekundDoHodiny, stavDna, snapExpozicia } from './pocasie.js';
 import { hodinaHry as hodinaZCasuHry, hodinaZCasu } from './obsah/den_noc.js';
 import { initNastavenia } from './nastavenia.js';
@@ -566,7 +566,7 @@ function hud(dt, p) {
   $('kompas').innerHTML = `<span class="smer">${STRANY[Math.round(s / 45) % 8]} ${Math.round(s)}°</span><br>`
     + `Vietor → ${STRANY[Math.round(v / 45) % 8]} ${'▮'.repeat(Math.round(vietor.sila * 5))}<br>`
     + `${Math.cos(cas * 2 * Math.PI / 300) > 0 ? 'Príliv ↑' : 'Odliv ↓'} ${pr >= 0 ? '+' : ''}${pr.toFixed(1)} m<br>${casText(poc)}${poc.burka ? ' · ⛈' : poc.dazd > 0.3 ? ' · 🌧' : ''}`;
-  const stav = vKanoe ? `${kanoe.stat.nazov} · <b>${(kanoe.rychlost() * 1.944).toFixed(0)}</b> uzlov` + (kanoe.plachtaV > 0.5 ? ` · plachta ${Math.round(kanoe.ucinnost * 100)} %` : '')
+  const stav = vKanoe ? `${kanoe.stat.nazov} · ${uzly(kanoe.rychlost() * 1.944).replace(/^\d+/, '<b>$&</b>')}` + (kanoe.plachtaV > 0.5 ? ` · plachta ${Math.round(kanoe.ucinnost * 100)} %` : '')
     : hrac.potapa ? 'Potápaš sa' : hrac.plava ? 'Plávaš' : 'Pešo';
   // stav lode: trup a voda v lodi (cervene, ked hrozi potopenie)
   const lodStav = vKanoe || naPalube ? (() => {

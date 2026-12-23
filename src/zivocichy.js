@@ -43,15 +43,30 @@ const sf = (r, ws = 8, hs = 6) => new THREE.SphereGeometry(r, ws, hs);
 const kuzel = (r, h, ws = 5) => new THREE.ConeGeometry(r, h, ws);
 
 // ---------- modely (nos / predok smeruje do +z) ----------
+// valcek medzi dvoma bodmi (clanok nohy, rameno)
+function clanok(a, b, r1, r2, c) {
+  const u = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(u), L = d.length();
+  return farba(new THREE.CylinderGeometry(r2, r1, L * 1.08, 5).translate(0, L / 2, 0)
+    .applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())).translate(...a), c);
+}
 const geoKrabTelo = spoj([
-  farba(sf(0.18).scale(1, 0.5, 0.75).translate(0, 0.1, 0), 0xd9532b),
-  farba(sf(0.07, 6, 5).translate(-0.24, 0.11, 0.2), 0xe8683a), farba(sf(0.07, 6, 5).translate(0.24, 0.11, 0.2), 0xe8683a),
-  farba(sf(0.03, 5, 4).translate(-0.06, 0.22, 0.12), 0x111111), farba(sf(0.03, 5, 4).translate(0.06, 0.22, 0.12), 0x111111),
+  farba(sf(0.18).scale(1, 0.5, 0.75).translate(0, 0.12, 0), 0xd9532b),
+  farba(sf(0.15).scale(1, 0.4, 0.75).translate(0, 0.085, 0), 0xe9a071),
+  ...[-1, 1].flatMap(q => [
+    clanok([q * 0.13, 0.11, 0.07], [q * 0.23, 0.13, 0.14], 0.028, 0.024, 0xc9482a),
+    clanok([q * 0.23, 0.13, 0.14], [q * 0.19, 0.13, 0.22], 0.024, 0.03, 0xc9482a),
+    farba(sf(0.062, 7, 5).scale(0.8, 0.75, 1.15).translate(q * 0.18, 0.13, 0.27), 0xe8683a),
+    farba(new THREE.ConeGeometry(0.026, 0.1, 5).rotateX(Math.PI / 2 - 0.15).rotateY(q * -0.3).translate(q * 0.2, 0.145, 0.36), 0xf0a070),
+    farba(new THREE.ConeGeometry(0.02, 0.085, 5).rotateX(Math.PI / 2 + 0.2).rotateY(q * 0.3).translate(q * 0.155, 0.12, 0.35), 0xf0a070),
+    clanok([q * 0.055, 0.18, 0.1], [q * 0.065, 0.235, 0.125], 0.01, 0.01, 0xc9482a),
+    farba(sf(0.025, 6, 5).translate(q * 0.065, 0.245, 0.13), 0x111111),
+  ]),
 ]);
 function nohyKraba(zn) {
   const a = [];
-  for (let i = 0; i < 3; i++) {
-    a.push(farba(new THREE.BoxGeometry(0.22, 0.025, 0.025).rotateZ(zn * -0.4).translate(zn * 0.27, 0.07, -0.08 + i * 0.07), 0xb8401f));
+  for (let i = 0; i < 4; i++) {
+    const z = 0.05 - i * 0.055, r = (i - 1.2) * -0.045, kol = [zn * 0.265, 0.16, z + r], pata = [zn * 0.35, 0.005, z + r * 1.8];
+    a.push(clanok([zn * 0.13, 0.1, z], kol, 0.02, 0.016, 0xc9482a), clanok(kol, pata, 0.016, 0.006, 0xa83a1c));
   }
   return spoj(a);
 }

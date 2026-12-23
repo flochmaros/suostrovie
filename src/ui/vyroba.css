@@ -7,9 +7,11 @@
   border: 1px solid var(--okraj-skla); border-radius: 28px; box-shadow: var(--tien), inset 0 1px 0 rgba(255,255,255,.22); }
 #hud #batoh, #hud #stavba { z-index: 8; }
 body.v-okne #minimapa { visibility: hidden; }
-#hud #batoh { flex-direction: column; gap: 12px; padding: 14px 20px 20px; top: 47%; max-height: none; }
+#hud #batoh { flex-direction: column; gap: 12px; padding: 14px 20px 20px; top: max(8px, calc(47vh - 370px)); transform: translateX(-50%); max-height: none; }   /* pevny vrch + karty v strede: pri prepinani neskacu */
 
-#batoh-hlava { display: flex; align-items: center; gap: 16px; }
+#batoh-hlava { display: flex; align-items: center; gap: 16px; position: relative; }
+#batoh:not([data-pohlad="sklad"]):not([data-pohlad="lodenica"]) #batoh-karty { margin: 0 auto; }
+#batoh:not([data-pohlad="sklad"]):not([data-pohlad="lodenica"]) .okno-zatvor { position: absolute; right: 0; top: 50%; transform: translateY(-50%); max-width: 130px; text-align: right; }
 #batoh-karty { display: flex; gap: 4px; padding: 4px; border-radius: 26px; background: var(--sklo-jemne); }
 #batoh-karty span { padding: 3px 26px; border-radius: 22px; font: 600 18px var(--font-nadpis); cursor: pointer; opacity: .78; transition: background .12s; }
 #batoh-karty span:hover { opacity: 1; background: var(--sklo-svetle); }
@@ -28,7 +30,7 @@ body.v-okne #minimapa { visibility: hidden; }
 #hud #batoh[data-pohlad="postava"] #batoh-mriezka { grid-template-columns: repeat(6, 64px); }
 
 .inv-hlava { display: flex; align-items: center; gap: 12px; justify-content: space-between; margin-bottom: 8px; }
-.inv-hlava small { font-size: 12px; opacity: .75; max-width: 440px; }
+.inv-hlava small { font-size: 12px; opacity: .75; max-width: 520px; }
 #sklad-box h2 { margin: 0 0 8px; font-size: 22px; }
 
 /* ---------- policka ---------- */

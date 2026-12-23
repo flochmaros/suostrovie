@@ -132,7 +132,7 @@ export function initVystroj(hrac, oznam, kam, iskry) {
       e.title = p ? `${p.meno} – ${VYBAVA[id].efekt} (klik = zložiť)` : `${e.dataset.meno}: ťahaj sem kus výstroje z batohu`;
     }
     const r = obrana();
-    box.querySelector('#pb-obrana').innerHTML = `🛡 Obrana: −${proc(r.o)} %<small>${r.sada ? 'Celá sada: bonus +' + proc(r.bonus) + ' %' + (OHEN_SADY[r.sada] ? ', láva −' + proc(OHEN_SADY[r.sada]) + ' %' : '') : 'Celá sada (4 kusy) dá +' + proc(BONUS_SADY) + ' %'}</small>`;
+    box.querySelector('#pb-obrana').innerHTML = `🛡 Obrana: ${r.o > 0 ? '−' + proc(r.o) + ' % zranenia' : 'žiadna'}<small>${r.sada ? 'Celá sada: bonus +' + proc(r.bonus) + ' %' + (OHEN_SADY[r.sada] ? ', láva −' + proc(OHEN_SADY[r.sada]) + ' %' : '') : 'Celá sada (4 kusy) dá +' + proc(BONUS_SADY) + ' %'}</small>`;
     hud.style.display = r.o > 0 ? 'block' : 'none'; hud.textContent = '🛡 −' + proc(r.o) + ' %';
   }
   const prepocitaj = () => {

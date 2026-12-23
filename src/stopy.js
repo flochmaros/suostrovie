@@ -16,19 +16,18 @@ const FARBA_SUCHY = new THREE.Color(0x6b5a3c), FARBA_MOKRY = new THREE.Color(0x4
 function textura() {
   const c = document.createElement('canvas'); c.width = 64; c.height = 128;
   const g = c.getContext('2d');
-  g.fillStyle = '#fff';
-  g.beginPath(); g.ellipse(32, 38, 15, 26, 0, 0, Math.PI * 2); g.fill();       // chodidlo (zhora = špička)
-  g.beginPath(); g.ellipse(32, 98, 12, 20, 0, 0, Math.PI * 2); g.fill();      // päta
-  g.clearRect(0, 58, 64, 20);
-  g.beginPath(); g.ellipse(32, 66, 11, 16, 0, 0, Math.PI * 2); g.fill();      // priehlavok
+  g.fillStyle = '#fff'; g.filter = 'blur(2px)';
+  const el = (x, y, a, b, r = 0) => { g.beginPath(); g.ellipse(x, y, a, b, r, 0, Math.PI * 2); g.fill(); };
+  el(31, 50, 15, 17, 0.15); el(33, 74, 10, 20, 0.05); el(32, 98, 11.5, 14);                       // brusko, klenba, päta (zhora = špička)
+  for (const [x, y, r] of [[19, 26, 6], [29, 21, 4.6], [37, 23, 4.2], [44, 28, 3.8], [49, 35, 3.4]]) el(x, y, r, r * 1.15);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
 
 export function initStopy(scena, h) {
   hrac = h;
-  const geo = new THREE.PlaneGeometry(0.36, 0.74); geo.rotateX(-Math.PI / 2);
-  const mat = new THREE.MeshBasicMaterial({ map: textura(), transparent: true, opacity: 0.75, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const geo = new THREE.PlaneGeometry(0.3, 0.6); geo.rotateX(-Math.PI / 2);
+  const mat = new THREE.MeshBasicMaterial({ map: textura(), transparent: true, opacity: 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   im = new THREE.InstancedMesh(geo, mat, STOPY.max);
   im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   im.frustumCulled = false; im.renderOrder = 2; im.count = 0;

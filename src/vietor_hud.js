@@ -30,6 +30,9 @@ function postav() {
   e = { rameno: q('.rameno'), ideal: q('.ideal'), sipka: q('.sipka'), sila: q('.sila'), naraz: q('.naraz'), plachta: q('.plachta'), front: q('.front'), klavesy: q('.klavesy') };
 }
 
+// 1 uzol, 2 uzly, 5 uzlov
+export const uzly = v => { const n = Math.round(v); return `${n} ${n === 1 ? 'uzol' : n > 1 && n < 5 ? 'uzly' : 'uzlov'}`; };
+
 export function aktualizujVietorHud(dt, { lod = null, vLodi = false } = {}) {
   if (!koren) postav();
   koren.style.display = vLodi && lod ? '' : 'none';
@@ -52,7 +55,7 @@ export function aktualizujVietorHud(dt, { lod = null, vLodi = false } = {}) {
   e.ideal.setAttribute('transform', `translate(${xi.toFixed(1)} ${yi.toFixed(1)})`);
   e.rameno.style.opacity = hore ? 1 : 0.25;
   // texty
-  e.sila.textContent = `${Math.round(vietor.sila * 18)} uzlov`;
+  e.sila.textContent = `Vietor ${uzly(vietor.sila * 18)}`;
   e.naraz.textContent = vietor.naraz > 0.2 ? 'náraz!' : '';
   let t = '', c = '';
   if (lod.kotva) t = '⚓ Na kotve – plachta zvinutá';
