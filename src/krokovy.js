@@ -27,7 +27,7 @@ box.innerHTML = `<style>
 #krok-panel{position:fixed;top:6px;left:50%;transform:translateX(-50%);width:min(620px,60vw);z-index:9999;background:#0b2a36e6;color:#fff;border-radius:10px;padding:6px 10px;font:600 13px/1.35 system-ui,sans-serif}
 #krok-panel input{width:100%;box-sizing:border-box;font:600 14px system-ui;padding:4px 8px;border-radius:6px;border:0;background:#fff;color:#111}
 #krok-von{margin-top:4px;max-height:92px;overflow:auto;white-space:pre-wrap}
-#dev{display:none!important}</style>
+#dev{display:none!important}#majak-boss{top:128px!important}</style>
 <input id="krok-vstup" type="text" autocomplete="off" aria-label="Ťah" placeholder="Ťah, napr.: W 3; vpravo 45; E   (Enter = vykonaj, ? = pomoc)"><div id="krok-von" aria-live="polite">Hra stojí, kým nenapíšeš ťah. Napíš ? pre pomoc.</div>`;
 document.body.appendChild(box);
 const vstup = box.querySelector('input'), von = box.querySelector('#krok-von');
@@ -72,9 +72,9 @@ function tah(txt) {
   if (co === 'ESC' && zamok) { document.exitPointerLock(); return null; }   // skutocny prehliadac pri Esc uvolni mys (= pauza)
   const kody = co.split('+').map(kod);
   if (kody.includes(null)) return `nerozumiem „${txt}“ (napíš ?)`;
-  kody.forEach(k => udalost(k, true));
+  kody.forEach((k, i) => { udalost(k, true); if (k === 'Mys2' && i < kody.length - 1) bez(0.5); });   // najprv zamierit, potom nabijat
   const r = bez(c || 1 / 60);
-  kody.reverse().forEach(k => udalost(k, false));
+  kody.reverse().forEach((k, i) => { udalost(k, false); if (k === 'Mys0' && i < kody.length - 1) bez(0.1); });   // vystrel skor, nez pusti mierenie
   return r || bez(0.2);
 }
 function vykonaj(txt) {

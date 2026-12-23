@@ -220,10 +220,10 @@ predmet('kyj', { kopa: 1, meno: 'Kyj', ikona: ik('wood-club', '#9a6638'), popis:
 predmet('klepetovy_kyj', { kopa: 1, meno: 'Klepetový kyj', ikona: ik('claw-hammer', '#d0452f'), popis: 'Pomalý, ale drtivý. Veľký odhod a omráči nepriateľa. Zdvihni ho nad hlavu a buchni.',
   nastroj: { ...nastroj('klepeto', 3, { drevo: 1, kamen: 0.15, list: 1.5 }, 90), zivocichy: 12 }, drzanie: drzanie(0.15), model: klepetovyKyj() });
 
-predmet('bambusova_ostep', { kopa: 1, meno: 'Bambusový oštep', ikona: ik('stone-spear', '#a5c75a'), popis: 'Ľahký oštep na lov a ryby. Bodá ďaleko (3 m).',
-  nastroj: nastroj('ostep', 1.2, { drevo: 0.3, kamen: 0.05, list: 1 }, 30), drzanie: drzanie(0.5, 0.35), model: ostep(C.bambus) });
+predmet('bambusova_ostep', { kopa: 1, meno: 'Bambusový oštep', ikona: ik('stone-spear', '#a5c75a'), popis: 'Ľahký oštep na boj, lov a ryby. Bodá ďaleko (3 m) a zraní oveľa viac ako sekera.',
+  nastroj: { ...nastroj('ostep', 1.2, { drevo: 0.3, kamen: 0.05, list: 1 }, 45), zivocichy: 4 }, drzanie: drzanie(0.5, 0.35), model: ostep(C.bambus) });
 predmet('kamenna_ostep', { kopa: 1, meno: 'Kamenný oštep', ikona: ik('stone-spear', '#a19d95'), popis: 'Oštep s kamenným hrotom, vydrží viac.',
-  nastroj: nastroj('ostep', 1.8, { drevo: 0.3, kamen: 0.05, list: 1 }, 60), drzanie: drzanie(0.5, 0.35), model: ostep(C.kamen2) });
+  nastroj: { ...nastroj('ostep', 1.8, { drevo: 0.3, kamen: 0.05, list: 1 }, 60), zivocichy: 5.5 }, drzanie: drzanie(0.5, 0.35), model: ostep(C.kamen2) });
 
 // ---- legendarne zbrane z trofeji strazcov 2-5 ----
 // styl = bojovy styl (utoky, animacie, dosah v boj.js); horenie = s, kolko nepriatel hori; vodaBonus = nasobok poskodenia vo vode

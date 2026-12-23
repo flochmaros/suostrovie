@@ -468,7 +468,11 @@ initTahak(() => {                                        // F1: ktore skupiny kl
 initVystroj(hrac, t => oznam(t), kam, triesky);
 let napovedaZbrane = false;
 initInventar(() => { hrac.drz(vybranyPredmet()); if (!napovedaZbrane && hrac.zbran !== 'pest') { napovedaZbrane = true; oznam('⚔ Ľavé tlačidlo = sek, klikaj rýchlo = kombo, podrž = silný úder'); } });
-initUlohy({ naZemi: typ => najblizsiPredmet(hrac.poz.x, hrac.poz.z, 200, typ), poz: () => (vKanoe || naPalube ? { x: kanoe.poz.x, z: kanoe.poz.y } : hrac.poz), smer: () => kam.yaw, lodUroven: () => Math.max(0, ...lode.map(maxPasmo)), lodenice: () => ulozLodenice().map(([x, z]) => ({ x, z })), oznam, zvuk: () => zvuky.zober(),
+const najblizsiStrom = () => {
+  const u = uzlyPri(hrac.poz.x, hrac.poz.z).filter(u => !u.zniceny && (u.typ === 'palma' || u.typ === 'strom')).sort((a, b) => Math.hypot(a.x - hrac.poz.x, a.z - hrac.poz.z) - Math.hypot(b.x - hrac.poz.x, b.z - hrac.poz.z))[0];
+  return u && { position: { x: u.x, z: u.z } };
+};
+initUlohy({ naZemi: typ => typ === 'drevo' ? najblizsiStrom() : najblizsiPredmet(hrac.poz.x, hrac.poz.z, 200, typ), lod: () => ({ x: kanoe.poz.x, z: kanoe.poz.y }), poz: () => (vKanoe || naPalube ? { x: kanoe.poz.x, z: kanoe.poz.y } : hrac.poz), smer: () => kam.yaw, lodUroven: () => Math.max(0, ...lode.map(maxPasmo)), lodenice: () => ulozLodenice().map(([x, z]) => ({ x, z })), oznam, zvuk: () => zvuky.zober(),
   zavrel: cezEsc => { if (cezEsc) $('start').style.display = 'flex'; else zamkni(); } });   // po Esc prehliadac mys nezamkne hned -> pauza
 addEventListener('lov', e => hlasUlohy(e.detail.typ, e.detail.id));   // strelba a lov (strely.js, zivocichy_lov.js, nepriatelia.js, harpuna.js)
 addEventListener('vyrobene', e => { const r = e.detail; if (r.vysledok) hlasUlohy('vyrob', r.vysledok[0]); if (r.id) hlasUlohy('vyrob', r.id); });

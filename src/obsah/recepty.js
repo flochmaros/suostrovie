@@ -16,7 +16,7 @@ recept({ id: 'kamenna_sekera', skupina: N, vysledok: ['kamenna_sekera', 1], suro
 recept({ id: 'kamenny_krompac', kluc: 'kamen', skupina: N, vysledok: ['kamenny_krompac', 1], suroviny: [['palica', 1], ['kamen', 3], ['vlakno', 2]] });
 recept({ id: 'kamenny_noz', skupina: N, vysledok: ['kamenny_noz', 1], suroviny: [['palica', 1], ['kamen', 1], ['vlakno', 1]] });
 recept({ id: 'kyj', objav: true, kluc: 'drevo', skupina: N, vysledok: ['kyj', 1], suroviny: [['drevo', 2], ['vlakno', 1]] });
-recept({ id: 'bambusova_ostep', objav: true, kluc: 'bambus', skupina: N, vysledok: ['bambusova_ostep', 1], suroviny: [['bambus', 2], ['vlakno', 1]] });
+recept({ id: 'bambusova_ostep', kluc: 'bambus', skupina: N, vysledok: ['bambusova_ostep', 1], suroviny: [['bambus', 2], ['vlakno', 1]] });
 // druhy stupen: lepsie materialy, vacsia trvanlivost
 recept({ id: 'lasturova_sekera', objav: true, kluc: 'musla', stanica: 'ponk', skupina: N, vysledok: ['lasturova_sekera', 1], suroviny: [['palica', 1], ['musla', 3], ['vlakno', 3], ['kamen', 1]] });
 recept({ id: 'spevneny_krompac', kluc: 'kamenny_krompac', stanica: 'ponk', skupina: N, vysledok: ['spevneny_krompac', 1], suroviny: [['drevo', 1], ['palica', 1], ['kamen', 4], ['vlakno', 3]] });

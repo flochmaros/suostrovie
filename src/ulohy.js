@@ -112,7 +112,8 @@ function miestoUlohy(u) {
     if (m) return { x: m.position.x, z: m.position.z, meno: PREDMETY[id].meno, blizko: 2 };
   }
   if (u.kde === 'ohen') { const p = ctx.poz(), dal = o => Math.hypot(o.x - p.x, o.z - p.z), o = [...zoznamOhnov()].sort((a, b) => dal(a) - dal(b))[0]; return o && { x: o.x, z: o.z, meno: hori(o) ? 'Táborák' : 'Vyhasnutý táborák', blizko: 3 }; }
-  if (u.kde === 'lodenica') { const l = najblizsie(ctx.lodenice(), ctx.poz()); return l && { ...l, meno: 'Lodenica', blizko: 12 }; }
+  if (u.kde === 'lodenica') { const l = najblizsie(ctx.lodenice(), ctx.poz()), k = ctx.lod();
+    if (l && u.typ === 'lod' && !ctx.lodenice().some(b => Math.hypot(b.x - k.x, b.z - k.z) < 30)) return { ...k, meno: 'Tvoja loď', blizko: 4 };   /* najprv dovez lod */ return l && { ...l, meno: 'Lodenica', blizko: 12 }; }
   if (u.kde === 'dielna') { const o = ostrov('ohniva_hora'), b = zDielne(0, 91); return o && { x: o.x + b[0], z: o.z + b[1], meno: 'Dielňa predkov' }; }
   if (u.kde) { const o = ostrov(u.kde); return o && { x: o.x, z: o.z, meno: o.meno, blizko: o.R }; }
   switch (u.typ) {

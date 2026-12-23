@@ -45,6 +45,7 @@ export const oddychNasobok = () => (oddych.zostava > 0 ? 1 - Math.min(ODDYCH_MAX
 export function nastavMokrotu(v) { stav.mokrota = clamp(v); }
 
 let blesk = 0;            // cervene zablesnutie po zraneni (0..1)
+let casLiecby = 0;
 let casVarovania = 0;     // rate-limit varovani
 let posHlad = 100, posSmad = 100; // na detekciu prechodu pod prah
 
@@ -95,6 +96,9 @@ export function aktualizujPreziti(dt, { beh = false, plava = false, vKanoe = fal
     stav.zdravie = clamp(stav.zdravie + TEPLO_OHNA * dt);
   }
 
+  // ranený a nehoji sa: povedz preco (raz za 90 s)
+  casLiecby = Math.max(0, casLiecby - dt);
+  if (stav.zdravie < 45 && !casLiecby && !stav.mrtvy && (stav.hlad <= 60 || stav.smad <= 60)) { casLiecby = 90; udalosti.priVarovani?.('Zdravie sa hojí, až keď si najedený a napitý (oba pásiky nad 60 %) – jedz a pi (F)'); }
   casVarovania = Math.max(0, casVarovania - dt);
   blesk = Math.max(0, blesk - dt * 1.5);
   if (posHlad > 20 && stav.hlad <= 20) varuj('Si hladný');

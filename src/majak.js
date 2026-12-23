@@ -193,7 +193,7 @@ const CSS = `
 #majak-panel{position:fixed;left:24px;top:34%;width:270px;padding:12px 14px;border-radius:18px;background:var(--sklo);border:1px solid var(--okraj-skla);color:var(--text-svetly);font:600 14px var(--font-text);display:none;z-index:6;pointer-events:none;box-shadow:0 4px 16px #0008}
 #majak-panel h4{margin:0 0 6px;font-size:16px;color:#ffd24a}#majak-panel div{display:flex;gap:6px;align-items:center;padding:2px 0}
 #majak-panel .ok{color:#8fe08a}#majak-panel .nie{color:#f3a89b}#majak-panel svg,#majak-sprava svg{width:1.2em;height:1.2em}#majak-panel small{display:block;margin-top:6px;opacity:.75;font-weight:500}
-#majak-boss{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);width:min(520px,60vw);display:none;z-index:6;text-align:center;color:#f3e7c8;font:700 17px Georgia,serif;text-shadow:0 2px 4px #000}
+#majak-boss{position:fixed;left:50%;top:76px;transform:translateX(-50%);width:min(400px,34vw);display:none;z-index:6;text-align:center;color:#f3e7c8;font:700 17px Georgia,serif;text-shadow:0 2px 4px #000}
 #majak-boss .l{height:14px;margin-top:4px;border-radius:7px;background:rgba(20,10,8,.8);box-shadow:0 0 0 2px #000a;overflow:hidden}#majak-boss .l i{display:block;height:100%;background:linear-gradient(#e86a4a,#a8281c);transition:width .15s}
 #majak-boss.f2 .l i{background:linear-gradient(#ff8a30,#d01808)}
 #majak-sprava{position:fixed;left:50%;top:30%;transform:translateX(-50%);width:min(460px,86vw);padding:20px 24px;border-radius:6px;background:#e9d9ac;color:#3a2a14;font:italic 17px/1.45 Georgia,serif;display:none;z-index:7;pointer-events:none;box-shadow:0 8px 30px #000a}
@@ -309,10 +309,11 @@ export function aktualizujMajak(dt, t, { hrac, tma = 0, pesi = true }) {
     if (!m.lit) {
       let b = m.boss;
       if (b && b.mrtvy) { m.porazeny = true; }
-      else if (b && !b.suboj && (d > 140 || !zivy)) { odstranNepriatela(b); m.boss = b = null; }     // hrac zomrel / odisiel -> strazca sa vylieci (spawne sa znova)
+      else if (b && !b.suboj && (d > 140 || !zivy)) { m.zostalo = Math.min(1, b.hp / b.def.zdravie + 0.15); odstranNepriatela(b); m.boss = b = null; }     // hrac zomrel / odisiel -> strazca sa vylieci len ciastocne (spawne sa znova)
       if (!b && !m.porazeny && !m.def.strazcaV && m.def.strazca !== 'kraken' && zivy && pesi && d < 55 && NEPRIATELIA[m.def.strazca]) {
         const [sx, sz] = NEPRIATELIA[m.def.strazca].voda ? (m.bodVoda ||= m.ostrov.strazcaBod ? [m.ostrov.x + m.ostrov.strazcaBod[0], m.ostrov.z + m.ostrov.strazcaBod[1]] : vodnyBod(m.x, m.z)) : suchyBod(m.x, m.z, m.smer, 11);
         m.boss = spawnNepriatela(m.def.strazca, sx, sz);
+        if (m.boss && m.zostalo) m.boss.hp *= m.zostalo;
       }
       if (m.boss && !m.boss.mrtvy && !m.boss.suboj && (d < 60 || (m.def.strazcaV && Math.hypot(hx - m.boss.x, hz - m.boss.z) < 55))) bossNaOko = m.boss;
     }
