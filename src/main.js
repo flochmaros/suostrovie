@@ -402,6 +402,15 @@ const zamkni = () => platno.requestPointerLock()?.catch?.(() => {});
 initVstup(platno, zamknuta => { if (!zamknuta) zatvorTahak(); $('start').style.display = zamknuta || jeOtvoreny() || jeDennik() || jeHrniec() || dialogOtvoreny() || jeNpcMenu() || jeDialogPrezivsi() || jeDialogInf() || jeDialogPrace() || dev.zapnuty || stavPreziti.mrtvy ? 'none' : 'flex'; });
 udalostiPreziti.priVarovani = t => oznam(t);
 udalostiPreziti.priSmrti = () => document.exitPointerLock();
+// sucho pri najblizsej priviazanej / zakotvenej lodi do `max` m od hraca
+function brehPriLodi(max) {
+  const l = lode.filter(l => l.uviazana || l.kotva).map(l => ({ l, d: Math.hypot(l.poz.x - hrac.poz.x, l.poz.y - hrac.poz.z) })).filter(o => o.d < max).sort((a, b) => a.d - b.d)[0]?.l;
+  if (l) for (let r = 3; r <= 110; r += 1.5) for (let i = 0; i < 24; i++) {
+    const x = l.poz.x + Math.cos(i * 0.2618) * r, z = l.poz.y + Math.sin(i * 0.2618) * r, v = vyskaTerenu(x, z);
+    if (v > 0.7 && v < 6) return { x, z };
+  }
+  return null;
+}
 // omdlel si daleko od miesta prebudenia: priliv prinesie poslednu lod k brehu (inak by si na ostrove uviazol bez lode)
 function prinesLod(s) {
   if (lode.some(l => Math.hypot(l.poz.x - s.x, l.poz.y - s.z) < 250)) return;
@@ -415,7 +424,9 @@ function prinesLod(s) {
 }
 udalostiPreziti.priZobudeni = () => {
   oziv();
-  const s = postel ? { x: postel[0], z: postel[1] } : start.hrac;   // zobudis sa pri hamake, ak si v nej spal
+  let s = postel ? { x: postel[0], z: postel[1] } : start.hrac;   // zobudis sa pri hamake, ak si v nej spal
+  const breh = vKanoe || naPalube ? null : brehPriLodi(Math.min(700, Math.hypot(s.x - hrac.poz.x, s.z - hrac.poz.z)));   // lod je blizsie ako postel: zobudis sa pri nej (nie cez pol mapy)
+  if (breh) { s = breh; oznam(`${UI.lod} Zobudil si sa pri svojej lodi`); }
   if (vKanoe || naPalube) vystup([s.x, s.z]);
   hrac.poz.set(s.x, vyskaTerenu(s.x, s.z), s.z); hrac.rych.set(0, 0, 0); hrac.vy = 0;
   prinesLod(s);

@@ -199,7 +199,7 @@ predmet('obsidianovy_krompac', { kopa: 1, meno: 'Obsidiánový krompáč', ikona
 predmet('obsidianovy_noz', { kopa: 1, meno: 'Obsidiánový nôž', ikona: ik('plain-dagger', '#56487e'), popis: 'Ostrejší ako oceľ, no krehký.',
   nastroj: nastroj('noz', 1.8, { drevo: 0.5, kamen: 0, list: 3.5 }, 30), drzanie: drzanie(0.08, 0.7), model: noz(0.26, 0x1a1d21, C.drevo) });
 predmet('obsidianovy_mec', { kopa: 1, meno: 'Obsidiánový meč', ikona: ik('shard-sword', '#56487e'), popis: 'Zbraň s obrovským poškodením. Čepeľ je krehká. Kombo 3 sekov.',
-  nastroj: { ...nastroj('mec', 2.2, { drevo: 0.6, kamen: 0, list: 3 }, 28), zivocichy: 9 }, drzanie: drzanie(0.12, 0.7),
+  nastroj: { ...nastroj('mec', 2.2, { drevo: 0.6, kamen: 0, list: 3 }, 60), zivocichy: 9 }, drzanie: drzanie(0.12, 0.7),
   model: mec({ L: 0.68, W: 0.03, hrub: 0.007, telo: 0x22252c, ostrie: 0x8a8fa8, zastita: 0x4a3f36 }) });
 
 // zelezo (mociarna ruda -> Dielna predkov na Ohnivej hore): odolne; sekera a krompac silnejsie nez obsidian, mec o nieco slabsi

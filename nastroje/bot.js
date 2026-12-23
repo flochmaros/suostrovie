@@ -7,6 +7,7 @@ import { uzlyPri, vyskaTerenu } from '/src/svet.js';
 import { RECEPTY } from '/src/obsah/recepty.js';
 import { PREDMETY } from '/src/obsah/predmety.js';
 import { zoznamZvierat } from '/src/zivocichy_lov.js';
+import { jeOdomknuty, objavRecept } from '/src/recepty_odomknute.js';
 import { stav as zdr } from '/src/preziti.js';
 import { zoznamNepriatelov } from '/src/nepriatelia.js';
 
@@ -122,6 +123,7 @@ export function rubaj(id, typy, nastroj, kolko, { max = 40, dosah = 200 } = {}) 
 export function vyrob(id, n = 1) {
   const r = RECEPTY.find(r => r.id === id || r.vysledok?.[0] === id);
   if (!r) return 'neznamy recept';
+  if (r.objav && !jeOdomknuty(r) && r.suroviny.every(([s, k]) => INV.pocet(s) >= k)) objavRecept(r);   // v okne: spravna kombinacia na rohozi
   for (let i = 0; i < n; i++) if (!INV.vyrob(r)) return { nejde: id, chyba: r.suroviny.filter(([s, k]) => INV.pocet(s) < k).map(([s, k]) => `${s} ${INV.pocet(s)}/${k}`), dostupny: INV.jeDostupny(r), r: r.stanica };
   INV.obnov(); krok(0.1); return true;
 }
@@ -181,11 +183,11 @@ export function branSa() {                    // bezny nepriatel na dosah: otoc 
   const e = utocnici().find(e => vzd(e.x, e.z) < 7);
   if (!e) return;
   branimSa = true; if (zbran.id) doRuky(zbran.id);
-  try { boj({ max: 25, dosah: 6, uhyb: false, boss: false }); } finally { branimSa = false; }
+  try { boj({ max: 25, dosah: 8, uhyb: e.id === 'lavovy_jaster', boss: false }); } finally { branimSa = false; }
 }
 export function omdlel() { document.getElementById('smrt-znova').click(); krok(0.5); return co(); }
 // bije najblizsieho nepriatela; pri napriahnuti ustupi (ako hrac, co cita telegraf)
-export function boj({ max = 180, dosah = 60, uhyb = true, silny = false, koniec = 0, boss = true, lakaj = 0 } = {}) {
+export function boj({ max = 180, dosah = 60, uhyb = true, silny = false, koniec = 0, boss = true, lakaj = 0, uteky = null } = {}) {
   let t = 0, uderov = 0; const zac = zdr.zdravie, zapis = [];
   while (t < max) {
     if (zdr.mrtvy) return { r: 'mrtvy', t: Math.round(t), uderov, zapis };
@@ -194,7 +196,7 @@ export function boj({ max = 180, dosah = 60, uhyb = true, silny = false, koniec 
     if (!e) return { r: true, t: Math.round(t), uderov, zdravie: Math.round(zdr.zdravie), zac: Math.round(zac), zapis };
     if (Math.floor(t / 10) !== Math.floor((t - 0.1) / 10)) zapis.push([Math.round(t), e.e.stav, Math.round(e.e.hp), Math.round(zdr.zdravie), +e.d.toFixed(1)]);
     const dos = (e.e.def?.polomer ?? 0.5) + 1.3;
-    if (uhyb && /napriah|utok|dupot|vypad/.test(e.e.stav)) { hra.otoc(smerK(e.e.x, e.e.z) + (/vypad|vrh/.test(e.e.typ) ? Math.PI * 0.55 : Math.PI + 0.5), -0.2); krok(0.1, ['KeyW', 'ShiftLeft']); t += 0.1; continue; }
+    if (uhyb && /napriah|utok|dupot|vypad/.test(e.e.stav)) { if (uteky) { const q = uteky(e.e); hra.otoc(smerK(q[0], q[1]), -0.2); krok(0.1, ['KeyW', 'ShiftLeft']); t += 0.1; continue; } hra.otoc(smerK(e.e.x, e.e.z) + (/vypad|vrh/.test(e.e.typ) ? Math.PI * 0.55 : Math.PI + 0.5), -0.2); krok(0.1, ['KeyW', 'ShiftLeft']); t += 0.1; continue; }
     if (lakaj && e.e.stav === 'honi' && e.d < lakaj && !(e.e.omraceny > 0)) { hra.otoc(smerK(e.e.x, e.e.z) + Math.PI * (e.d < lakaj * 0.7 ? 0.7 : 0.5), -0.2); krok(0.1, ['KeyW', 'ShiftLeft']); t += 0.1; continue; }   // pocka na jeho utok a bije v oddychu
     hra.otoc(smerK(e.e.x, e.e.z), -0.2);
     if (e.d > dos) { krok(0.1, ['KeyW', 'ShiftLeft']); t += 0.1; }
@@ -257,7 +259,7 @@ export async function zasoba(co, { sek = 'kamenna_sekera', kr = 'kamenny_krompac
   if (co.vlakno && !mam('vlakno')) { trava(co.vlakno, 80); await oddych(); }
   const nastroj = async (id) => { if (INV.pocet(id)) return true; if (INV.pocet('kamen') < 3) zober('kamen', 3, { max: 8 }); if (INV.pocet('vlakno') < 2) trava(4); if (!INV.pocet('palica')) trhaj('palica', ['ker'], 1); await oddych(); return vyrob(id) === true; };
   for (let i = 0; i < 12 && co.drevo && !mam('drevo'); i++) { await nastroj(sek); rubaj('drevo', ['palma', 'strom', 'pahyl', 'mangrova', 'akacia'], sek, co.drevo, { max: 4 }); await oddych(); }
-  for (let i = 0; i < 12 && co.kamen && !mam('kamen'); i++) { await nastroj(kr); rubaj('kamen', ['balvan'], kr, co.kamen, { max: 3 }); await oddych(); }
+  for (let i = 0; i < 12 && co.kamen && !mam('kamen'); i++) { await nastroj(kr); await taz('kamen', 'balvan', kr, co.kamen, { max: 3 }); await oddych(); }
   if (co.list && !mam('list')) { trhaj('list', ['papradie'], co.list); await oddych(); }
   return Object.fromEntries(Object.entries(co).filter(([id, n]) => INV.pocet(id) < n).map(([id, n]) => [id, `${INV.pocet(id)}/${n}`]));
 }
@@ -312,3 +314,43 @@ export async function plavTrasou(x, z, o = {}) {
 
 // opravi trup (G) pri lodi, kym je co a z coho
 export function opravLod() { let n = 0; const k = hra.kanoe; while (n < 12) { const t = k.trup; krok(0.1, [], ['KeyG']); if (k.trup <= t) break; n++; } return [Math.round(k.trup), n]; }
+
+// ---------- trasa pesi: A* po mriezke 2.5 m, len kde sa da vyjst ----------
+export function trasaPesi(x, z, { tol = 3, sklon = 0.9, okraj = 90, voda = false } = {}) {
+  const G = 2.5, a = poz(), x0 = Math.min(a.x, x) - okraj, z0 = Math.min(a.z, z) - okraj, W = Math.ceil((Math.abs(a.x - x) + 2 * okraj) / G), H = Math.ceil((Math.abs(a.z - z) + 2 * okraj) / G);
+  const X = i => x0 + (i % W) * G, Z = i => z0 + Math.floor(i / W) * G, vys = new Float32Array(W * H).fill(NaN), V = i => { if (vys[i] !== vys[i]) vys[i] = vyskaTerenu(X(i), Z(i)); return vys[i]; };
+  const plne = new Set(); for (const u of uzlyPri(a.x, a.z) || []) if (u.rKolizia && !u.zniceny) { const r = u.rKolizia + 0.4; for (let p = -Math.ceil(r / G); p <= Math.ceil(r / G); p++) for (let q = -Math.ceil(r / G); q <= Math.ceil(r / G); q++) { const i = Math.round((u.z - z0) / G + q) * W + Math.round((u.x - x0) / G + p); if (i >= 0 && i < W * H && Math.hypot(X(i) - u.x, Z(i) - u.z) < r) plne.add(i); } }
+  const s = Math.round((a.z - z0) / G) * W + Math.round((a.x - x0) / G), g = new Float32Array(W * H).fill(Infinity), od = new Int32Array(W * H).fill(-1), dal = i => Math.hypot(X(i) - x, Z(i) - z);
+  const kos = []; const vloz = (i, f) => { (kos[f | 0] ||= []).push(i); }; g[s] = 0; vloz(s, dal(s)); let naj = s, najD = dal(s);
+  hladaj: for (let f = 0; f < kos.length; f++) while (kos[f]?.length) {
+    const i = kos[f].pop(), d = dal(i); if (d < najD) { najD = d; naj = i; } if (d < tol) break hladaj;
+    for (const [p, r] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+      const cx = i % W + p, cz = Math.floor(i / W) + r; if (cx < 0 || cz < 0 || cx >= W || cz >= H) continue; const j = cz * W + cx; if (plne.has(j)) continue;
+      const L = G * Math.hypot(p, r), dh = V(j) - V(i); if (V(j) < 0.2 && V(i) > 0.2 && !voda) continue; if (dh / L > sklon || dh / L < -1.6) continue;
+      const c = g[i] + L * (1 + Math.abs(dh / L)); if (c < g[j] - 0.01) { g[j] = c; od[j] = i; vloz(j, Math.max(f, c + dal(j))); }
+    }
+  }
+  const b = []; for (let i = naj; i !== -1; i = od[i]) b.push([X(i), Z(i)]); return { body: b.reverse(), zvysok: +najD.toFixed(1) };
+}
+export async function id(x, z, o = {}) {       // ide po trase; vrati true alebo kde uviazol
+  for (let pokus = 0; pokus < 4; pokus++) {
+    const T = trasaPesi(x, z, o); let zle = null;
+    for (let i = 2; i < T.body.length + 1; i += 2) { const b = T.body[Math.min(i, T.body.length - 1)]; const r = chod(b[0], b[1], { tol: 1.6, max: 7, stop: o.stop }); if (r === 'mrtvy' || r === 'stop') return r; if (r !== true) { zle = [b, +vyskaTerenu(b[0], b[1]).toFixed(1), +h.poz.y.toFixed(1)]; break; } await oddych(); if (zdr.hlad < 40 || zdr.smad < 40) najedz(65); }
+    if (!zle) return vzd(x, z) < (o.tol ?? 3) + 3 || { zvysok: T.zvysok, kde: Object.values(poz()).map(Math.round) };
+    if (pokus === 3) return { uviazol: zle, zvysok: T.zvysok };
+  }
+}
+// tazi uzly s trasou; vynecha nedostupne
+export async function taz(id_, typ, nastroj, kolko, { max = 12, dosah = 400 } = {}) {
+  const vyn = new Set(), zle = []; let n = 0;
+  while (INV.pocet(id_) < kolko && n++ < max && !zdr.mrtvy) {
+    const c = uzly(typ).filter(o => !vyn.has(o.u) && o.d < dosah)[0]; if (!c) break; vyn.add(c.u);
+    const r = await id(c.u.x, c.u.z, { tol: 3 }); if (r === 'mrtvy') return r; if (r !== true) { zle.push([Math.round(c.u.x), Math.round(c.u.z), JSON.stringify(r).slice(0, 80)]); continue; }
+    if (INV.pocet(nastroj) < 1 && vyrob(nastroj) !== true) return { stop: 'nemam ' + nastroj, ma: INV.pocet(id_) };
+    rubaj(id_, [typ], nastroj, kolko, { max: 1, dosah: 8 }); await oddych();
+  }
+  return { ma: INV.pocet(id_), zle: zle.slice(0, 5), n };
+}
+
+export function pripraveny() { zdr.zdravie = 100; zdr.hlad = zdr.smad = 95; zdr.mokrota = 0; }      // najedeny a zdravy hrac (preskoci dlhe cakanie)
+export function oblec(id_) { const i = INV.sloty.findIndex(s => s?.typ === id_); if (i < 0) return 'nemam'; INV.prepniBatoh(true, 'batoh'); const el = document.querySelector(`#batoh .slot[data-i="${i}"]`); el?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, button: 2 })); el?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 2 })); INV.prepniBatoh(false); return INV.pocet(id_) === 0; }

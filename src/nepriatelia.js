@@ -133,6 +133,7 @@ function zabi(e) {
     if (e.def.boss) { if (n > 0) polozTrvalo(id, n, e.x + rnd(-1.4, 1.4), e.z + rnd(-1.4, 1.4)); }   // korist strazcu sa uklada (nestrati sa po odchode ani po nacitani)
     else for (let i = 0; i < n; i++) polozPredmet(id, e.x + rnd(-0.7, 0.7), e.z + rnd(-0.7, 0.7));
   }
+  if (!e.def.boss) casSpawn = Math.max(casSpawn, 20);   // po vyhranom suboji chvila pokoja (inak hned prisiel dalsi)
   e.priSmrti?.(e);
   udalosti.priZabiti?.(e.id, e.def);
 }
