@@ -873,6 +873,7 @@ function material(vietor, opts = {}) {
 }
 const FS = { side: THREE.FrontSide };
 export const M = {
+  mangrova: material(0.0012, { gradH: 3, cely: true }),              // nizka koruna: vyrez pri kamere zacina uz od 2,2 m
   strom: material(0.0012, { gradH: 7, cely: true }),                 // kmen + koruna + plody stromov (rovnaky vietor, aby plody neodbiehali)
   banan: material(0.012, { cely: true }),
   bambus: material(0.004, { cely: true }),
@@ -900,7 +901,7 @@ const len = g => ({ zaklad: g, plody: null });
 export const DRUHY = {
   palma: D('strom', true, [1, 2, 3].map(palma)),
   strom: D('strom', true, [11, 12].map(strom)),
-  mangrova: D('strom', true, [71, 72].map(mangrova)),
+  mangrova: D('mangrova', true, [71, 72].map(mangrova)),
   mango: D('strom', true, [81, 82].map(mango)),
   akacia: D('strom', true, [91, 92].map(akacia)),
   banan: D('banan', false, [[101, 0xa9c43f], [102, 0xe8c32a], [103, 0x7fb83a, true]].map(([s, f, w]) => banan(s, f, w))),

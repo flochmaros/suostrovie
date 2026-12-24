@@ -18,7 +18,7 @@ const SMER = new THREE.Vector3(), CIEL = new THREE.Vector3(), POHLAD = new THREE
 export const CITLIVOST = 0.0032;
 
 export function vytvorKameru(kamera) {
-  const k = { yaw: -Math.PI / 2, pitch: 0.28, vzdialenost: 6, akt: 6, ciel: new THREE.Vector3(), prvy: true, otras: 0, mier: 0, zoom: 0, boj: 0 };
+  const k = { yaw: -Math.PI / 2, pitch: 0.28, vzdialenost: 6, akt: 6, ciel: new THREE.Vector3(), prvy: true, otras: 0, mier: 0, zoom: 0, boj: 0, nadBoss: 0 };
   k.zatras = sila => { k.otras = Math.max(k.otras, sila); };
   const p = new THREE.Vector3();
 
@@ -55,12 +55,17 @@ export function vytvorKameru(kamera) {
     d = Math.min(d, Math.max(vzdialenostKJaskyni(CIEL, SMER, d), 0.6));
     d = Math.min(d, Math.max(vzdialenostKPevnosti(CIEL, SMER, d + 0.3) - 0.3, 0.6));     // piratska pevnost, veza, paseracka jaskyna
     uClonaHrac.value.set(CIEL.x, CIEL.z);
-    uClona.value = volna || vKanoe ? 0 : Math.min(k.akt, 9);
+    uClona.value = volna || vKanoe ? 0 : Math.min(k.akt, 13);
     k.akt = d < k.akt ? d : tlm(k.akt, d, 5, dt);           // priblizenie hned, oddialenie plynule
     kamera.position.set(
       CIEL.x + Math.sin(k.yaw) * Math.cos(pp) * k.akt,
       CIEL.y + Math.sin(pp) * k.akt,
       CIEL.z + Math.cos(k.yaw) * Math.cos(pp) * k.akt);
+    if (bossBlizko) {                                       // strazca vbehol do zaberu: kamera sa zdvihne ponad jeho chrbat
+      const db = Math.hypot(kamera.position.x - bossBlizko.x, kamera.position.z - bossBlizko.z);
+      k.nadBoss = tlm(k.nadBoss, db < 7 ? 4.5 * (1 - db / 7) + 1.5 : 0, 6, dt); 
+    } else k.nadBoss = tlm(k.nadBoss, 0, 3, dt);
+    kamera.position.y += k.nadBoss;
     // na strmom svahu / schodisku nesmie kamera ostat pod zemou (vysoke steny rieši skratenie vyssie, tie nedvihame)
     const podZemou = vyskaTerenu(kamera.position.x, kamera.position.z) + 0.45 - kamera.position.y;
     if (podZemou > 0 && podZemou < 2.5) kamera.position.y += podZemou;

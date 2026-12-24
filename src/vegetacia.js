@@ -255,7 +255,7 @@ export function postavVegetaciu(o, skupina, r, h, zobrate) {
   }
 
   // vrstvy pod korunami: podrast zhlukmi okolo kmenov (3-5 rastlin) a liany visiace z korun
-  const KORUNY = new Set(['palma', 'strom', 'mango', 'akacia', 'gumovnik']);
+  const KORUNY = new Set(['palma', 'strom', 'mango', 'akacia', 'gumovnik']);   // mangrova nie: liany a podrast do vody nepatria
   const podrast = ['ker', 'papradie', 'monstera', 'hibiskus', 'kvet', 'spiral', 'bobule', 'ibistek'].filter(d => B[d]);
   for (const u of uzly.slice()) {
     if (!KORUNY.has(u.typ)) continue;

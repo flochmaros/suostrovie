@@ -86,7 +86,7 @@ export function initNepriatelia(scena) {
 }
 export function spawnNepriatela(druh, x, z) {
   const def = NEPRIATELIA[druh]; if (!def || !skupina) return null;
-  const e = { id: druh, def, ...MODELY[druh](), x, z, hd: rnd(0, 6.28), hp: def.zdravie, stav: 'tula', t: rnd(0.5, 2), ph: rnd(0, 6), v: 0,
+  const e = { id: druh, def, ...MODELY[druh](), x, z, dom: [x, z], hd: rnd(0, 6.28), hp: def.zdravie, stav: 'tula', t: rnd(0.5, 2), ph: rnd(0, 6), v: 0,
     kx: 0, kz: 0, blik: 0, barT: 0, poplach: 0, omracPauza: 0, kluk: rnd(0, 6.28), utek: false, mrtvy: false, smrt: 0, rychl: 0,
     sc: def.scale || 1, krab: druh.endsWith('krab'), typ: 'klepeto', napT: def.napriah, faza2: false };
   e.g.position.set(x, def.voda ? 0 : vyskaTerenu(x, z), z); e.g.scale.setScalar(e.sc); skupina.add(e.g);
@@ -387,7 +387,7 @@ export function aktualizujNepriatelov(dt, cas, hrac, { pesi = true, noc = false 
     e.t -= dt;
     e.poplach = zivy ? Math.max(0, e.poplach - dt) : 0;
     e.omracPauza -= dt;
-    const vidi = zivy && d < def.zbadaj;
+    const vidi = zivy && d < def.zbadaj && !(def.boss && Math.hypot(e.dom[0] - e.x, e.dom[1] - e.z) > 45 && d > def.utok + 4);
     if (e.spi > 0) {                                // spi: nehybe sa, nad hlavou Zzz; zobudi ho uder alebo cas
       e.spi -= dt; e.t += dt; e.stav = 'spi';
       if (e.spi <= 0) zobudNepriatela(e);
@@ -400,8 +400,14 @@ export function aktualizujNepriatelov(dt, cas, hrac, { pesi = true, noc = false 
       case 'tula':
         if (vidi) { e.stav = 'honi'; break; }
         if (e.t <= 0) { e.t = rnd(1.5, 4); e.hd = rnd(0, 6.28); e.v = Math.random() < 0.4 ? 0 : vTula; }
-        ciel = e.v; smer = e.hd; break;
+        ciel = e.v; smer = e.hd;
+        if (def.boss) {                             // strazca sa po nahanacke vrati k majaku (inak by sa tulal po ostrove a prekvapil oddychujuceho hraca)
+          const kx = e.dom[0] - e.x, kz = e.dom[1] - e.z;
+          if (Math.hypot(kx, kz) > 14) { smer = Math.atan2(kx, kz); ciel = vBeh0 * 0.8; }
+        }
+        break;
       case 'honi':
+        if (def.boss && d > def.utok + 6 && Math.hypot(e.dom[0] - e.x, e.dom[1] - e.z) > 60 && !e.poplach) { e.stav = 'tula'; e.t = 1; break; }   // prilis daleko od majaka: necha ta ujst
         if (!zivy || (d > def.zbadaj * 1.8 && !e.poplach)) { e.stav = 'tula'; e.t = 1; break; }
         smer = Math.atan2(dx, dz); ciel = def.staticky ? 0 : vBeh;
         if (def.kluckuje && e.poplach && d > def.utok + 3) smer += Math.sin(cas * 3.2 + e.kluk) * 1.0;   // pod palbou kluckuje
@@ -495,5 +501,5 @@ function animuj(e, dt, cas) {
   e.blik = Math.max(0, e.blik - dt);
   const b = e.blik > 0 ? 1 : wk > 0 ? 0.6 * Math.sin(wk * 20) ** 2 : 0;               // cervene bliknutie pri zasahu, pulz pri napriahu
   const zel = e.jed > 0 && b === 0;                                                     // otraveny: jemne zelena
-  for (const m of e.tela) { m.emissive.setHex(e.blik > 0 ? 0xff2010 : zel ? 0x40e060 : 0xffa030); m.emissiveIntensity = zel ? 0.3 + 0.12 * Math.sin(cas * 6) : b * (e.def.boss ? 0.28 : 1.2); }   // boss je velky a blizko: silna ziara by zmazala tvar
+  for (const m of e.tela) { m.emissive.setHex(e.blik > 0 ? (e.def.boss ? 0xffffff : 0xff2010) : zel ? 0x40e060 : 0xffa030); m.emissiveIntensity = zel ? 0.3 + 0.12 * Math.sin(cas * 6) : b * (e.def.boss ? 0.28 : 1.2); }   // boss je velky a blizko: silna ziara by zmazala tvar
 }

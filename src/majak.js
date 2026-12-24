@@ -240,7 +240,7 @@ function ukazSpravu(i) {
 // neprecitana runa na dosah: E patri jej, nie kvetu vedla (main.js)
 export const runaPri = (x, z) => RUNY.some(n => Math.hypot(n.x - x, n.z - z) < (n.r ?? 2.2) && !precitane.has(SPRAVY.findIndex(s => s.id === n.id)));
 const RUNY = MENOVANE_OSTROVY.flatMap(o => (o.runy || []).map(n => ({ ...n, x: o.x + n.x, z: o.z + n.z })));
-export const bossPri = (x, z, d) => majaky.some(m => m.boss && !m.boss.mrtvy && !m.boss.suboj && Math.hypot(m.boss.x - x, m.boss.z - z) < d);   // zivy strazca na dohlad (kamera)
+export const bossPri = (x, z, d) => majaky.find(m => m.boss && !m.boss.mrtvy && !m.boss.suboj && Math.hypot(m.boss.x - x, m.boss.z - z) < d)?.boss;   // zivy strazca na dohlad (kamera)
 export function precitajSpravu(id) {
   const i = SPRAVY.findIndex(s => s.id === id);
   if (i < 0) return false;
