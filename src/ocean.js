@@ -94,15 +94,15 @@ export const prudUniformy = { uPrudTex: { value: null }, uPrudStred: { value: ne
 const MAX_MASIEK = 4;
 export const lodeMasky = [];
 const uLodInv = { value: Array.from({ length: MAX_MASIEK }, () => new THREE.Matrix4()) };
-const uLodE = { value: Array.from({ length: MAX_MASIEK }, () => new THREE.Vector2()) };   // otvorene lode (bez paluby): [polsirka, poldlzka] trupu, dnu sa voda nekresli
+const uLodE = { value: Array.from({ length: MAX_MASIEK }, () => new THREE.Vector3()) };   // otvorene lode (bez paluby): [polsirka, poldlzka, posun druheho trupu do boku] - dnu sa voda nekresli
 const uLodR = { value: Array.from({ length: MAX_MASIEK }, () => new THREE.Vector4()) };
 function obnovMasky(x, z) {
   const zoz = lodeMasky.filter(k => (k.stat?.maska || !k.stat?.paluba) && k.model.parent && Math.abs(k.prevrUhol ?? 0) < 0.5)
     .sort((a, b) => Math.hypot(a.poz.x - x, a.poz.y - z) - Math.hypot(b.poz.x - x, b.poz.y - z));
   for (let i = 0; i < MAX_MASIEK; i++) {
     const k = zoz[i];
-    if (!k) { uLodR.value[i].set(0, 0, 0, 0); uLodE.value[i].set(0, 0); continue; }
-    if (k.stat.maska) uLodE.value[i].set(0, 0); else uLodE.value[i].set((k.stat.sirka ?? 0.42) * 0.96, (k.stat.dlzka ?? 5) * 0.49);
+    if (!k) { uLodR.value[i].set(0, 0, 0, 0); uLodE.value[i].set(0, 0, 0); continue; }
+    if (k.stat.maska) uLodE.value[i].set(0, 0, 0); else uLodE.value[i].set((k.stat.sirka ?? 0.42) * 0.96, (k.stat.dlzka ?? 5) * 0.49, k.stat.boky?.length > 2 ? (k.stat.boky[2] + k.stat.boky[3]) / 2 : 0);   // dvojtrup ma druhy trup vedla
     k.model.updateMatrixWorld();
     uLodInv.value[i].copy(k.model.matrixWorld).invert();
     if (k.stat.maska) uLodR.value[i].set(...k.stat.maska); else uLodR.value[i].set(0, 0, 0, 0);
@@ -216,7 +216,7 @@ void main() {
 
 const FRAGMENT = /* glsl */`
 uniform mat4 uLodInv[${MAX_MASIEK}];
-uniform vec2 uLodE[${MAX_MASIEK}];
+uniform vec3 uLodE[${MAX_MASIEK}];
 #include <packing>
 uniform float uCas;
 uniform sampler2D uSvet;
@@ -314,12 +314,13 @@ void main() {
   for (int i = 0; i < ${MAX_MASIEK}; i++) {
     if (uLodE[i].x <= 0.0) continue;
     vec3 lp = (uLodInv[i] * vec4(vSvet, 1.0)).xyz;
-    vec2 el = lp.xz / uLodE[i];
+    if (uLodE[i].z > 0.0 && lp.x > uLodE[i].z * 0.5) lp.x -= uLodE[i].z;       // blizsie k druhemu trupu
+    vec2 el = lp.xz / uLodE[i].xy;
     if (dot(el, el) > 1.0 || lp.y > 0.75) continue;
     // len ak je voda vidno cez otvor lode (luc ku kamere prejde vnutri okraja); zvonka by pri korme ostala diera
-    vec3 kl = (uLodInv[i] * vec4(cameraPosition, 1.0)).xyz - lp;
+    vec3 kl = (uLodInv[i] * vec4(cameraPosition - vSvet, 0.0)).xyz;
     float okraj = 0.38 + 0.35 * el.y * el.y;
-    vec2 eo = (lp.xz + kl.xz * (max(0.0, okraj - lp.y) / max(kl.y, 0.01))) / uLodE[i];
+    vec2 eo = (lp.xz + kl.xz * (max(0.0, okraj - lp.y) / max(kl.y, 0.01))) / uLodE[i].xy;
     if (dot(eo, eo) < 1.0) discard;
   }
   vec2 uv = gl_FragCoord.xy / uObrazovka;

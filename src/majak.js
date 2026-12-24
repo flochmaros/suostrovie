@@ -385,7 +385,7 @@ export function aktualizujMajak(dt, t, { hrac, tma = 0, pesi = true }) {
           if (k > 0) { odober(id, k); m.vlozene[id] = (m.vlozene[id] || 0) + k; vlozil.push(`${k}× ${PREDMETY[id]?.ikona || id}`); }
         }
         if (vlozil.length) { vykresliInventar(); zvuky.uder?.('kamen'); ctx.oznam(`Vložené: ${vlozil.join(' ')}`); }
-        else ctx.oznam('Nemáš nič z potrebných vecí');
+        else if (chyba(m).length) ctx.oznam('Nemáš nič z potrebných vecí');
         if (!chyba(m).length) zapal(m);
       }
     } else {
