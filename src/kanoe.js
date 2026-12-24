@@ -438,7 +438,7 @@ export function vytvorKanoe(scena, x, z, { pena, zvuky }, druh = 'kanoe') {
   const model = new THREE.Group();
   scena.add(model);
   const vodaVLodi = new THREE.Mesh(new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2),
-    new THREE.MeshStandardMaterial({ color: 0x3a8f9a, transparent: true, opacity: 0.8, roughness: 0.15 }));
+    new THREE.MeshStandardMaterial({ color: 0x2f7f8a, roughness: 0.15 }));
   vodaVLodi.visible = false;
   model.add(vodaVLodi);
 
@@ -580,7 +580,7 @@ export function vytvorKanoe(scena, x, z, { pena, zvuky }, druh = 'kanoe') {
       const vz = k._viazne ||= { x: k.poz.x, z: k.poz.y, cas: 0, naraz: 9, ticho: 0 };
       vz.naraz = narazil ? 0 : vz.naraz + dt; vz.ticho -= dt; vz.cas += dt;
       if (!k.posadka || k.kotva || !klavesy.has('KeyW') || vz.naraz > 1 || Math.hypot(k.poz.x - vz.x, k.poz.y - vz.z) > 1) { vz.x = k.poz.x; vz.z = k.poz.y; vz.cas = 0; }
-      else if (vz.cas > 2 && vz.ticho <= 0) { vz.ticho = 15; k.hlaska = k.nasucho ? 'Loď sedí na plytčine – vystúp (E) a odtlač ju na vodu' : 'Loď uviazla – cúvni (S) a potom zatoč, alebo tu vystúp (E)'; k.hlaskaCas = Math.max(k.hlaskaCas, 5); }
+      else if (vz.cas > 2 && vz.ticho <= 0) { vz.ticho = 15; k.hlaska = 'Loď uviazla – cúvni (S) a potom zatoč, alebo tu vystúp (E)'; k.hlaskaCas = Math.max(k.hlaskaCas, 5); }
       for (const [cx, cz, r] of kruhy(k, S)) for (const u of uzlyPri(cx, cz)) {     // stromy a balvany v plytkej vode
         if (!u.rKolizia || u.zniceny) continue;
         const dx = cx - u.x, dz = cz - u.z, d = Math.hypot(dx, dz), min = u.rKolizia + r;
@@ -614,7 +614,7 @@ export function vytvorKanoe(scena, x, z, { pena, zvuky }, druh = 'kanoe') {
       const naklonPl = sgnV * S.plachta * vietor.sila * vietor.sila * k.plachtaBok * k.plachtaV * F.vietorN * PL.heelK;
       const naklonNaraz = sgnV * vietor.naraz * 0.05 * (F.vietorN / 0.012);
       k.naklonCiel = Math.abs(naklonPl + naklonNaraz);
-      let cY = hS - 0.08 - k.voda * 0.3 * (S.hlbka ?? 0.4);       // plna lod sedi nizsie
+      let cY = Math.max(hS, DLZKA < 12 ? v(0, 0) - 0.08 : hS) - 0.08 - k.voda * 0.3 * (S.hlbka ?? 0.4);   // kratka vlna uprostred trupu mala lod nadvihne, neprejde ponad boky; plna lod sedi nizsie
       let cP = Math.atan(k.sklonP) + Math.min(Math.abs(vf), 14) * F.klz;   // pri rychlosti dvihne pridu
       let cR = Math.atan(k.sklonR) * (S.rollK ?? 1) + F.nakZat * k.uhlRych * vf + naklonPl + naklonNaraz;
       // odliv: hladina klesla pod piesok -> lod sedi na dne (nie pod nim); na vodu ju hrac odtlaci (main.js, k.nasucho)
@@ -622,7 +622,7 @@ export function vytvorKanoe(scena, x, z, { pena, zvuky }, druh = 'kanoe') {
       if (vyskaTerenu(k.poz.x, k.poz.y) > hS - 1.2) {
         const zem = (a, b) => vyskaTerenu(k.poz.x + nfx * a + nrx * b, k.poz.y + nfz * a + nrz * b);
         const pr = zem(L2, 0), zd = zem(-L2, 0), pv = zem(0, 0.6), lv = zem(0, -0.6), sedi = Math.max((pr + zd) / 2, (pv + lv) / 2) + (S.ponor ? S.ponor * 0.9 : 0.03);   // dno trupu malych lodi je 4 cm pod pociatkom modelu
-        k.nasucho = Math.min(pr, zd) > hS - (S.ponor ?? 0.3);      // prida aj korma na plytcine: vlastnou silou sa nepohne
+        k.nasucho = Math.min(pr, zd) > hS - (S.ponor ?? 0.3) - (k.posadka ? 0 : 0.2);      // prida aj korma na plytcine: vlastnou silou sa nepohne
         if (sedi > cY) {
           const q = Math.min(1, (sedi - cY) / 0.25); cY = sedi;
           cP += (Math.atan((pr - zd) / (2 * L2)) - cP) * q; cR += (Math.atan((pv - lv) / 1.2) - cR) * q;
@@ -633,7 +633,7 @@ export function vytvorKanoe(scena, x, z, { pena, zvuky }, druh = 'kanoe') {
       for (let i = 0; i < kroky; i++) {
         k.vy += (F.wy * F.wy * (cY - k.y) - 2 * F.zy * F.wy * k.vy) * h; k.y += k.vy * h;
         const od = k.y - cY;                          // vo vysokych vlnach pruzina nestiha: lod nesmie visiet nad vodou ani zajst pod nu
-        if (Math.abs(od) > 0.3) { k.y = cY + Math.sign(od) * 0.3; if (od * k.vy > 0) k.vy = 0; }
+        if (od > 0.3 || od < -0.12) { k.y = cY + (od > 0 ? 0.3 : -0.12); if (od * k.vy > 0) k.vy = 0; }
         k.vPitch += (F.wp * F.wp * (cP - k.pitch) - 2 * F.zp * F.wp * k.vPitch) * h; k.pitch += k.vPitch * h;
         k.vRoll += (F.wr * F.wr * (cR - k.roll) - 2 * F.zr * F.wr * k.vRoll) * h; k.roll += k.vRoll * h;
       }

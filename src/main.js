@@ -19,7 +19,7 @@ import { orezVegetaciu, nastavDohladVegetacie } from './vegetacia.js';
 import { najdiCiel, poskod, aktualizujUzly, najdiZber, stavRastlin, nacitajStavRastlin } from './vegetacia.js';
 import { poskodenie, opotrebuj } from './nastroje.js';
 import { menoOstrova, jePomenovany, pomenujOstrov, dialogOtvoreny, ulozZnacky, nacitajZnacky } from './znacky.js';
-import { precitajSpravu, runaPri, initMajaky, aktualizujMajak, ulozMajaky, nacitajMajaky, majaky, zavriSpravu, jeSprava, jeZapaleny } from './majak.js';
+import { precitajSpravu, runaPri, bossPri, initMajaky, aktualizujMajak, ulozMajaky, nacitajMajaky, majaky, zavriSpravu, jeSprava, jeZapaleny } from './majak.js';
 import { initKraken, aktualizujKraken, stavKraken } from './kraken_suboj.js';
 import { initNepriatelia, aktualizujNepriatelov, udalosti as nepUdalosti, zoznamNepriatelov, spawnPriHracovi } from './nepriatelia.js';
 import { nastavLodenicu } from './obsah/vylepsenia.js';
@@ -240,20 +240,23 @@ function odtlacLod() {
     const x = kanoe.poz.x + Math.cos(i * 0.2618) * r, z = kanoe.poz.y + Math.sin(i * 0.2618) * r;
     if (vyskaTerenu(x, z) > hl || vyskaTerenu(x + Math.cos(i * 0.2618) * 3, z + Math.sin(i * 0.2618) * 3) > hl) continue;
     kanoe.tlaci = { x, z }; kanoe.kotva = null; zvuky.uder('drevo'); hrac.zdvihni();
+    if (!vKanoe && !naPalube) nastup();                               // naskoci a doklze na vodu uz v lodi
     return oznam(`${UI.lod} Odtláčaš loď na vodu…`);
   }
   oznam('V okolí nie je hlbšia voda – počkaj na príliv');
 }
+let casUviaznutia = 0;
 function posunOdtlacanu(dt) {
+  casUviaznutia = vKanoe && naSuchu() && !kanoe.kotva && (klavesy.has('KeyW') || klavesy.has('KeyS')) ? casUviaznutia + dt : 0;
+  if (casUviaznutia > 1.5) { casUviaznutia = 0; odtlacLod(); }          // sedis v lodi na plytcine a padlujes: odtlaci sa sama
   const c = kanoe.tlaci; if (!c) return;
   const dx = c.x - kanoe.poz.x, dz = c.z - kanoe.poz.y, d = Math.hypot(dx, dz), v = Math.min(d, 4 * dt);
-  if (vKanoe || naPalube) { kanoe.tlaci = null; return; }
   kanoe.rych.set(0, 0);
   if (d > 0.05) {
     kanoe.poz.x += dx / d * v; kanoe.poz.y += dz / d * v;
     const u = Math.atan2(-dx, -dz) - kanoe.smer; kanoe.smer += Math.atan2(Math.sin(u), Math.cos(u)) * (1 - Math.exp(-1.5 * dt));   // provou na more
   }
-  kanoe.uviazana = [kanoe.poz.x, kanoe.poz.y];
+  if (!vKanoe && !naPalube) kanoe.uviazana = [kanoe.poz.x, kanoe.poz.y];
   if (d < 0.1) { kanoe.tlaci = null; zvuky.splach(0.5); oznam(`${UI.lod} Loď je na vode`); }
 }
 function nastup() {
@@ -865,7 +868,7 @@ function aktualizuj(dt) {
   const stred = vKanoe ? kanoe.model.position : hrac.poz;
   const cielKamery = vKanoe ? new THREE.Vector3(kanoe.poz.x, kanoe.y + (kanoe.stat.kamY ?? 1.5), kanoe.poz.y) : new THREE.Vector3(hrac.poz.x, hrac.poz.y + 1.55, hrac.poz.z);
   if (strelba.kamera) cielKamery.add(strelba.kamera);       // pri mierení z diel sa kamera presunie nad strielajuci bok
-  kam.aktualizuj(dt, cas, cielKamery, { vKanoe, smerKanoe: kanoe.smer, extra: (kanoe.stat.kam ?? 0) * (1 - 0.7 * (strelba.kamera?.blizko ?? 0)), rychlost: vKanoe ? kanoe.rychlost() : 0, podVodu: hrac.potapa, mierenie: mieriSa(), volna: !!strelba.volnaKamera || mieriSa(), priblizenie: strelba.kamera?.blizko ?? 0, zoom: zoomMierenia() });
+  kam.aktualizuj(dt, cas, cielKamery, { vKanoe, bossBlizko: bossPri(hrac.poz.x, hrac.poz.z, 20), smerKanoe: kanoe.smer, extra: (kanoe.stat.kam ?? 0) * (1 - 0.7 * (strelba.kamera?.blizko ?? 0)), rychlost: vKanoe ? kanoe.rychlost() : 0, podVodu: hrac.potapa, mierenie: mieriSa(), volna: !!strelba.volnaKamera || mieriSa(), priblizenie: strelba.kamera?.blizko ?? 0, zoom: zoomMierenia() });
   kameraKovania(kamera);                                // detail na kovadlinu pri rucnom kovani
 
   bod('delo+kamera');

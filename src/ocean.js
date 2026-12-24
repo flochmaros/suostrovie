@@ -94,16 +94,18 @@ export const prudUniformy = { uPrudTex: { value: null }, uPrudStred: { value: ne
 const MAX_MASIEK = 4;
 export const lodeMasky = [];
 const uLodInv = { value: Array.from({ length: MAX_MASIEK }, () => new THREE.Matrix4()) };
+const uLodE = { value: Array.from({ length: MAX_MASIEK }, () => new THREE.Vector2()) };   // otvorene lode (bez paluby): [polsirka, poldlzka] trupu, dnu sa voda nekresli
 const uLodR = { value: Array.from({ length: MAX_MASIEK }, () => new THREE.Vector4()) };
 function obnovMasky(x, z) {
-  const zoz = lodeMasky.filter(k => k.stat?.maska && k.model.parent && Math.abs(k.prevrUhol ?? 0) < 0.5)
+  const zoz = lodeMasky.filter(k => (k.stat?.maska || !k.stat?.paluba) && k.model.parent && Math.abs(k.prevrUhol ?? 0) < 0.5)
     .sort((a, b) => Math.hypot(a.poz.x - x, a.poz.y - z) - Math.hypot(b.poz.x - x, b.poz.y - z));
   for (let i = 0; i < MAX_MASIEK; i++) {
     const k = zoz[i];
-    if (!k) { uLodR.value[i].set(0, 0, 0, 0); continue; }
+    if (!k) { uLodR.value[i].set(0, 0, 0, 0); uLodE.value[i].set(0, 0); continue; }
+    if (k.stat.maska) uLodE.value[i].set(0, 0); else uLodE.value[i].set((k.stat.sirka ?? 0.42) * 0.96, (k.stat.dlzka ?? 5) * 0.49);
     k.model.updateMatrixWorld();
     uLodInv.value[i].copy(k.model.matrixWorld).invert();
-    uLodR.value[i].set(...k.stat.maska);
+    if (k.stat.maska) uLodR.value[i].set(...k.stat.maska); else uLodR.value[i].set(0, 0, 0, 0);
   }
 }
 const uStopaTex = { value: null };
@@ -213,6 +215,8 @@ void main() {
 }`;
 
 const FRAGMENT = /* glsl */`
+uniform mat4 uLodInv[${MAX_MASIEK}];
+uniform vec2 uLodE[${MAX_MASIEK}];
 #include <packing>
 uniform float uCas;
 uniform sampler2D uSvet;
@@ -306,6 +310,13 @@ float plankton(vec2 p, float pena, float rus) {
 }
 
 void main() {
+  // vnutro otvorenej lode: voda sa v podoryse trupu nekresli (vlna pri korme byva vyssie nez bok)
+  for (int i = 0; i < ${MAX_MASIEK}; i++) {
+    if (uLodE[i].x <= 0.0) continue;
+    vec3 lp = (uLodInv[i] * vec4(vSvet, 1.0)).xyz;
+    vec2 el = lp.xz / uLodE[i];
+    if (dot(el, el) < 1.0 && lp.y < 0.75) discard;
+  }
   vec2 uv = gl_FragCoord.xy / uObrazovka;
   vec3 V = cameraPosition - vSvet;
   float dist = length(V);
@@ -423,7 +434,10 @@ void main() {
   // brazda: prevzdusnena voda je svetlejsia (tyrkysova), pena sa trha podla textury
   float penaS = max(stopa.r, 0.0);
   farba += vec3(0.02, 0.09, 0.08) * clamp(penaS * 1.5 + stopa.b * 0.15, 0.0, 1.0) * uSvetlo;
-  pena += smoothstep(0.12, 0.65, penaS * (0.45 + 1.1 * pena1)) + penaS * 0.12;
+  if (penaS > 0.01) {                    // pena za lodou: cim jej je menej, tym viac dier (nie plne biele kruhy)
+    float zrnoP = pena1 * 0.5 + texture2D(uVlnky, p / 1.15 - uCas * vec2(0.02, 0.03)).g * 0.5, k = min(penaS, 0.85);
+    pena += smoothstep(0.8 - 0.5 * k, 0.98 - 0.5 * k, zrnoP) * smoothstep(0.02, 0.25, penaS) * 0.85;
+  }
   // pena: minimum 0.06 plati len pri svetle (noc ma uSvetlo pod 0.07 -> pena v tme nesvieti)
   farba = mix(farba, vec3(0.96, 0.99, 1.0) * (0.06 * smoothstep(0.0, 0.07, uSvetlo) + 0.94 * uSvetlo), clamp(pena, 0.0, 1.0) * 0.95);
   // teply odlesk fakle na vode (voda ma vlastny shader, bodove svetla na nu neposobia)
@@ -435,7 +449,7 @@ void main() {
     farba += uFaklaFarba * utlm * (0.012 * (1.0 + sumPeny * 2.0 + clamp(pena, 0.0, 1.0) * 6.0) + pow(max(dot(N, normalize(LF + V)), 0.0), 160.0) * 2.0);
   }
   // v noci plankton svieti tam, kde sa voda pohne (stopa, vlny pri brehu); jas > 3 = bloom
-  if (uNoc > 0.01) farba += vec3(0.08, 0.62, 1.0) * plankton(p, clamp(pena, 0.0, 1.0), stopa.b) * uNoc * 2.2;
+  if (uNoc > 0.01) farba += vec3(0.08, 0.62, 1.0) * plankton(p, clamp(pena, 0.0, 1.0), stopa.b * 0.6) * uNoc * 1.7;
 
   gl_FragColor = vec4(farba, 1.0);
   #include <fog_fragment>
@@ -488,7 +502,7 @@ export function vytvorOcean(g) {
   mat.uniforms.uStopaStred = uStopaStred;
   mat.uniforms.uStopaL = { value: STOPA_L };
   Object.assign(mat.uniforms, prudUniformy);
-  mat.uniforms.uLodInv = uLodInv;
+  mat.uniforms.uLodInv = uLodInv; mat.uniforms.uLodE = uLodE;
   mat.uniforms.uLodR = uLodR;
   const geoP = new THREE.InstancedBufferGeometry().copy(new THREE.PlaneGeometry(1, 1));
   const a0 = new THREE.InstancedBufferAttribute(new Float32Array(STOPA_N * 4), 4).setUsage(THREE.DynamicDrawUsage);

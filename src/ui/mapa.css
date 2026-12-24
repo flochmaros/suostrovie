@@ -48,7 +48,7 @@
 #mapa-menu .hlava:hover { background: none; }
 
 /* znacka cielu navigacie vo svete */
-body.v-okne #navi-svet { display: none !important; }      /* otvorene okno: znacka necha okno citatelne */
+body.v-okne #navi-svet, body.v-okne #majak-boss { display: none !important; }      /* otvorene okno: znacka necha okno citatelne */
 #navi-svet { display: none; position: fixed; z-index: 0; pointer-events: none; transform: translate(-50%, -50%); text-align: center; color: #fff; text-shadow: 0 1px 4px #000, 0 0 8px #000a;
   font: 700 13px/1.25 var(--font-text); }
 #navi-svet svg { width: 34px; height: 34px; display: block; margin: 0 auto 1px; filter: drop-shadow(0 2px 4px #000a); }

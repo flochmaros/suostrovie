@@ -18,11 +18,11 @@ const SMER = new THREE.Vector3(), CIEL = new THREE.Vector3(), POHLAD = new THREE
 export const CITLIVOST = 0.0032;
 
 export function vytvorKameru(kamera) {
-  const k = { yaw: -Math.PI / 2, pitch: 0.28, vzdialenost: 6, akt: 6, ciel: new THREE.Vector3(), prvy: true, otras: 0, mier: 0, zoom: 0 };
+  const k = { yaw: -Math.PI / 2, pitch: 0.28, vzdialenost: 6, akt: 6, ciel: new THREE.Vector3(), prvy: true, otras: 0, mier: 0, zoom: 0, boj: 0 };
   k.zatras = sila => { k.otras = Math.max(k.otras, sila); };
   const p = new THREE.Vector3();
 
-  k.aktualizuj = (dt, t, cielPoz, { vKanoe = false, smerKanoe = 0, rychlost = 0, podVodu = false, extra = 0, mierenie = false, volna = false, priblizenie = 0, zoom = 0 } = {}) => {
+  k.aktualizuj = (dt, t, cielPoz, { vKanoe = false, smerKanoe = 0, rychlost = 0, podVodu = false, bossBlizko = false, extra = 0, mierenie = false, volna = false, priblizenie = 0, zoom = 0 } = {}) => {
     k.yaw -= mys.dx * CITLIVOST * nastavenia.citlivost;
     k.mier = tlm(k.mier, mierenie ? 1 : 0, 11, dt);                    // 0 = bezna kamera, 1 = cez prave rameno
     k.pitch = THREE.MathUtils.clamp(k.pitch + mys.dy * CITLIVOST * nastavenia.citlivost * (1 - 0.3 * k.mier), mierenie ? -1.05 : -0.6, 1.35);
@@ -36,7 +36,8 @@ export function vytvorKameru(kamera) {
 
     k.zoom = tlm(k.zoom, zoom, 6, dt);                                   // prachove zbrane: jemne priblizenie pri miereni (strely.js)
     const m = k.mier;
-    const ciel = THREE.MathUtils.lerp(vKanoe ? k.vzdialenost + 3.5 + extra : k.vzdialenost, 2.9, m);
+    k.boj += ((bossBlizko ? 3.5 : 0) - k.boj) * (1 - Math.exp(-1.5 * dt));                // pri strazcovi kamera poodstupi, aby bolo vidno cele telo
+    const ciel = THREE.MathUtils.lerp(vKanoe ? k.vzdialenost + 3.5 + extra : k.vzdialenost + k.boj, 2.9, m);
     // pri miereni sa stred obeznej drahy posunie nad prave rameno; pri pohlade hore kamera neklesa pod zem, len sa sklopi
     CIEL.set(k.ciel.x + Math.cos(k.yaw) * 1.05 * m, k.ciel.y + 0.5 * m, k.ciel.z - Math.sin(k.yaw) * 1.05 * m);
     const pp = THREE.MathUtils.lerp(k.pitch, Math.max(k.pitch, -0.12), m);

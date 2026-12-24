@@ -124,7 +124,7 @@ function umri(pricina, kto = '') {
   if (stav.mrtvy) return;
   stav.zdravie = 0;
   stav.mrtvy = true;
-  const t = document.getElementById('smrt-text'); if (t) t.textContent = `Omdlel si ${PRICINY[pricina] ?? 'od zranení'}${kto ? ` (${kto})` : ''}…`;
+  const t = document.getElementById('smrt-text'); if (t) t.textContent = `Zatmelo sa ti pred očami ${PRICINY[pricina] ?? 'od zranení'}${kto ? ` (${kto})` : ''}…`;
   if (udalosti.priSmrti) udalosti.priSmrti(pricina);
 }
 

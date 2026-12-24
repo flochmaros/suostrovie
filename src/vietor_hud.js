@@ -3,6 +3,8 @@
 // aktualizujVietorHud(dt, { lod, vLodi }) - volat raz za snimok z main.js (hud()).
 import { vietor, stavBurky } from './pocasie.js';
 import { PL } from './kanoe.js';
+import { prudNa } from './prudy.js';
+import { cielUlohy } from './ulohy.js';
 
 let koren = null, e = null;
 const NS = 'http://www.w3.org/2000/svg';
@@ -23,11 +25,12 @@ function postav() {
     </svg>
     <div class="riadok"><b class="sila"></b><small class="naraz"></small></div>
     <div class="plachta"></div>
+    <div class="prud"></div>
     <div class="front"></div>
     <div class="klavesy"><span><kbd>←</kbd> <kbd>→</kbd> plachta</span> <span><kbd>↓</kbd> povoľ</span></div>`;
   document.body.appendChild(koren);
   const q = s => koren.querySelector(s);
-  e = { rameno: q('.rameno'), ideal: q('.ideal'), sipka: q('.sipka'), sila: q('.sila'), naraz: q('.naraz'), plachta: q('.plachta'), front: q('.front'), klavesy: q('.klavesy') };
+  e = { rameno: q('.rameno'), ideal: q('.ideal'), sipka: q('.sipka'), sila: q('.sila'), naraz: q('.naraz'), plachta: q('.plachta'), front: q('.front'), prud: q('.prud'), klavesy: q('.klavesy') };
 }
 
 // 1 uzol, 2 uzly, 5 uzlov
@@ -67,6 +70,16 @@ export function aktualizujVietorHud(dt, { lod = null, vLodi = false } = {}) {
   if (hore && lod.naklonCiel > PL.naklonVoda * 0.8) { t = 'Povoľ plachtu! (→ / ↓)'; c = 'zle'; }
   if (e.plachta.dataset.t !== t) { e.plachta.innerHTML = t; e.plachta.dataset.t = t; }
   e.plachta.className = 'plachta ' + c;
+  const pr = lod.kotva ? null : prudNa(lod.poz.x, lod.poz.y), sp = pr ? Math.hypot(pr.vx, pr.vz) : 0;   // prud vo vode zblizka lahko prehliadnes
+  let tp = '', zle = false;
+  if (pr?.sila > 0.12 && sp > 0.4) {
+    const SM = ['sever', 'severovýchod', 'východ', 'juhovýchod', 'juh', 'juhozápad', 'západ', 'severozápad'], cu = cielUlohy();
+    tp = `🌊 Prúd ťa nesie na ${SM[(Math.round(Math.atan2(pr.vx, -pr.vz) / (Math.PI / 4)) + 8) % 8]}`;
+    if (cu && Math.hypot(cu.x - lod.poz.x, cu.z - lod.poz.y) > 150) { const dx = cu.x - lod.poz.x, dz = cu.z - lod.poz.y; zle = (dx * pr.vx + dz * pr.vz) / (Math.hypot(dx, dz) * sp) < 0.1; }
+    if (zle) tp += ' – preč od cieľa, vybočuj (A/D)';
+  }
+  if (e.prud.textContent !== tp) e.prud.textContent = tp;
+  e.prud.classList.toggle('zle', zle);
   const b = stavBurky();
   e.front.textContent = b.aktivna ? '⛈ Búrka' : b.front && b.vzdialenost > 0 ? `Búrkový front za ${(b.vzdialenost / 1000).toFixed(1)} km` : '';
   e.front.classList.toggle('blizko', b.aktivna || (b.front && b.vzdialenost > 0 && b.vzdialenost < 700));
