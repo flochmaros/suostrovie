@@ -102,7 +102,7 @@ function miestaFliasNahodne() {             // povodne rozmiestnenie (nahodny sv
 
 // ---------- modely ----------
 const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.95, ...o });
-const KAMEN = mat(0x8d8a82), KAMEN2 = mat(0x6f6c66), MACH = mat(0x4f7040), DREVO = mat(0x7a5a38), BIELA = mat(0xe9e3d3, { roughness: 0.7 }), CERVENA = mat(0xb8402e, { roughness: 0.7 });
+const KAMEN = mat(0x8d8a82), KAMEN2 = mat(0x6f6c66), MACH = mat(0x74806a), DREVO = mat(0x7a5a38), BIELA = mat(0xe9e3d3, { roughness: 0.7 }), CERVENA = mat(0xb8402e, { roughness: 0.7 });
 function bx(w, h, d, m, x, y, z, ry = 0, rz = 0) { const k = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); k.position.set(x, y, z); k.rotation.set(0, ry, rz); k.castShadow = k.receiveShadow = true; return k; }
 function cyl(rt, rb, h, m, y, seg = 20) { const k = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), m); k.position.y = y; k.castShadow = k.receiveShadow = true; return k; }
 function zalozZiaru() {
@@ -131,15 +131,27 @@ function modelMajaka(rnd) {
     ruina.add(bx(s, s * 0.7, s * 1.2, rnd() < 0.3 ? MACH : KAMEN, Math.sin(a) * r, -0.1 + s * 0.2, Math.cos(a) * r, rnd() * 3, rnd() * 0.5));
   }
   ruina.add(bx(0.2, 3.2, 0.2, mat(0x3a3a3c), 5.6, 0.3, -2, 0.3, 1.3), bx(2.0, 1.6, 2.0, mat(0x6c7a74, { transparent: true, opacity: 0.55 }), -5.3, 0.6, 3.5, 0.5, 0.2));   // polamane ostatky lampy
-  for (let i = 0; i < 4; i++) {                                                 // lesenie: kolmy + plosiny
-    const a = i * 1.57 + 0.78, p = cyl(0.1, 0.1, 10.6, DREVO, 5.2, 6);
-    p.position.x = Math.sin(a) * 4.0; p.position.z = Math.cos(a) * 4.0; p.rotation.z = Math.sin(a) * 0.05; lesenie.add(p);
+  // lesenie: 8 stlpov dookola, v troch vyskach lavky po obvode (niekde uz dosky chybaju), pricniky do steny a vzpery medzi stlpmi
+  {
+    const tyce = [], N = 8, R = 4.15, uh = i => (i + 0.5) / N * Math.PI * 2, bod = (i, y, r = R) => new THREE.Vector3(Math.sin(uh(i)) * r, y, Math.cos(uh(i)) * r);
+    const tyc = (a, b, h, w = h) => tyce.push([a, b, h, w]);          // tram od bodu a k bodu b (h = hrubka, w = sirka)
+    const vrch = [10.4, 9.3, 10.6, 8.6, 10.2, 10.8, 9.0, 10.5];
+    for (let i = 0; i < N; i++) tyc(bod(i, -1.2), bod(i, vrch[i]), 0.16);
+    [2.6, 5.4, 8.2].forEach((y, k) => { for (let i = 0; i < N; i++) {
+      tyc(bod(i, y - 0.1), bod(i + 1, y - 0.1), 0.11);                 // nosnik medzi stlpmi
+      tyc(bod(i, y - 0.1, 2.6), bod(i, y - 0.1, R + 0.25), 0.11);      // pricnik zapusteny do muru
+      if ((i * 3 + k * 5) % 7 < 5) for (const r of [3.42, 3.72, 4.02]) if ((i + k + Math.round(r * 10)) % 6) tyc(bod(i, y, r + 0.02), bod(i + 1, y + ((i * 7 + k) % 3 - 1) * 0.02, r), 0.06, 0.26);   // lavka z dosiek
+    } });
+    for (const [i, y] of [[0, 2.6], [2, 5.4], [4, 2.6], [5, 5.4], [7, 0], [3, 0]]) tyc(bod(i, y), bod(i + 1, y + 2.7), 0.09);
+    const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 }), tyce.length), o = new THREE.Object3D(), c = new THREE.Color();
+    tyce.forEach(([a, b, h, w], n) => { o.position.copy(a).add(b).multiplyScalar(0.5); o.up.set(0, 1, Math.abs(b.y - a.y) > 6 ? 1 : 0); o.lookAt(b); o.scale.set(w, h, a.distanceTo(b)); o.updateMatrix(); im.setMatrixAt(n, o.matrix); im.setColorAt(n, c.set(0x7a5a38).multiplyScalar(0.78 + ((n * 37) % 11) / 11 * 0.4)); });
+    im.castShadow = im.receiveShadow = true; lesenie.add(im);
+    // murivo: vystupujuce kvadre v radoch, aby veza nebola hladky sivy valec
+    const kv = []; for (let v = 0; v < 13; v++) for (let i = 0; i < 16; i++) if ((i * 5 + v * 7) % 9 < 4) kv.push([(i + (v % 2) * 0.5) / 16 * Math.PI * 2, 0.9 + v * 0.66]);
+    const mu = new THREE.InstancedMesh(im.geometry, im.material, kv.length); o.up.set(0, 1, 0);
+    kv.forEach(([a, y], n) => { const r = 3.4 - (y - 0.5) * 0.0889 - 0.08; o.position.set(Math.sin(a) * r, y, Math.cos(a) * r); o.rotation.set(-0.089, a, 0, 'YXZ'); o.scale.set(r * 0.36, 0.56, 0.3); o.updateMatrix(); mu.setMatrixAt(n, o.matrix); mu.setColorAt(n, c.set(0x8d8a82).multiplyScalar(0.82 + ((n * 53) % 13) / 13 * 0.3)); });
+    mu.receiveShadow = true; g.add(mu);
   }
-  for (const y of [2.6, 5.4, 8.2]) {
-    for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283 + y; lesenie.add(bx(2.8, 0.12, 0.9, DREVO, Math.sin(a) * 3.55, y, Math.cos(a) * 3.55, a + 1.57)); }
-    for (let i = 0; i < 4; i++) { const a = i * 1.57 + 0.78; lesenie.add(bx(0.07, 0.07, 3.8, DREVO, Math.sin(a) * 3.9, y + 0.5, Math.cos(a) * 3.9, a + 1.57, 0)); }
-  }
-  lesenie.add(bx(0.1, 6, 0.1, DREVO, 3.2, 5, 3.0, 0, 0.5), bx(0.1, 6, 0.1, DREVO, -3.2, 5, -3.0, 0, -0.5));
   // opraveny vrch: biela/cervena veza, galeria, lampa, strecha
   oprava.add(cyl(2.55, 2.6, 1.4, CERVENA, 10.2), cyl(2.3, 2.55, 1.6, BIELA, 11.7), cyl(2.05, 2.3, 1.4, CERVENA, 13.2));
   oprava.add(cyl(3.1, 2.9, 0.35, KAMEN2, 14.0, 24));

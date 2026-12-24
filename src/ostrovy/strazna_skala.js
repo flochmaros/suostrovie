@@ -84,14 +84,16 @@ export default {
     },
   },
 
-  predmety: { nahodne: ['kamen', 'kamen', 'palica'], pocet: 30 },
+  // kamene a palice pri ceste k majaku: aj bez krompaca sa da zacat s opravou (neskor = nove id, stare ulozenia nerusi)
+  predmety: { nahodne: ['kamen', 'kamen', 'palica'], pocet: 30, neskor: [['kamen', -47, -20], ['kamen', -44, -31], ['palica', -50, -33], ['kamen', -36, -13], ['kamen', -31, -5], ['palica', -34, -19],
+    ['kamen', -24, 4], ['kamen', -30, 12], ['kamen', -8, 8], ['palica', -14, 6], ['kamen', -36, 24], ['kamen', -30, 36], ['kamen', -6, 38], ['palica', -22, 42], ['kamen', 2, 28], ['kamen', -2, 16], ['kamen', -12, 44], ['palica', 4, 20]] },
   majak: MAJAK,
   pamiatkyNahlad: [[MAJAK[0], MAJAK[1], ARENA, 'arena'], [-34, -16, 9, 'schody'], [ZATOKA[0] + 10, ZATOKA[1] - 9, 8, 'molo'],
     [56, 2, 9, 'mur hliadky'], [POLICA[0], POLICA[1], 10, 'jazierka']],
 
   pamiatky(P) {
     const T = P.THREE, objekty = [], kolizie = [], o3 = new T.Object3D(), r = P.rng(1380);
-    const KAMEN = P.mat(0x9a948a), KAMEN2 = P.mat(0x7d786f), MACH = P.mat(0x6f8a4a), DREVO = P.mat(0x6e5236), TMAVE = P.mat(0x4a3826);
+    const KAMEN = P.mat(0x9a948a), KAMEN2 = P.mat(0x7d786f), DREVO = P.mat(0x6e5236), TMAVE = P.mat(0x4a3826);
     // InstancedMesh z poloziek [x, y, z, rotY, sx, sy, sz, rotX, rotZ] (y je absolutna vyska)
     const instancie = (geo, mat, kusy) => {
       const im = new T.InstancedMesh(geo, mat, kusy.length);
@@ -103,23 +105,37 @@ export default {
     };
     const kocka = new T.BoxGeometry(1, 1, 1);
 
-    // ===== kamenne schody strazcu: od plaze v zatoke hore na plosinu =====
+    // nepravidelny kamen: gula zdeformovana sumom, vrch oseknuty na `plocho` (platna) - ziadne hladke kocky
+    const kamenGeo = (seed, plocho = 1) => {
+      const g = new T.IcosahedronGeometry(1, 2), a = g.attributes.position;
+      for (let i = 0; i < a.count; i++) {
+        const x = a.getX(i), y = a.getY(i), z = a.getZ(i), k = 1 + 0.3 * P.noise(x * 1.4 + seed, y * 1.4, z * 1.4) + 0.1 * P.noise(x * 4, y * 4 + seed, z * 4);
+        a.setXYZ(i, x * k, Math.min(y * k, plocho + 0.05 * P.noise(x * 3, z * 3, seed)), z * k);
+      }
+      g.computeVertexNormals();
+      return g;
+    };
+    const tony = (im, zaklad, mach = 0) => {                         // kazdy kus trochu iny odtien, niektore zamachnate
+      const c = new T.Color(), m = new T.Color(0x74855a);
+      for (let i = 0; i < im.count; i++) { c.set(zaklad).multiplyScalar(0.8 + r() * 0.35); if (r() < mach) c.lerp(m, 0.35 + r() * 0.4); im.setColorAt(i, c); }
+    };
+    const BIELA = P.mat(0xffffff);
+
+    // ===== kamenny chodnik strazcu: od plaze v zatoke hore na plosinu (nepravidelne platne zapustene v zemi) =====
     const cesta = [[-49, -28], SCHODY[0], SCHODY[1], [-22, -3]];
-    const schody = [], kraje = [];
-    let yMax = -1;
+    const platne = [[], []], kraje = [];
     for (let k = 0; k < cesta.length - 1; k++) {
-      const [ax, az] = cesta[k], [bx, bz] = cesta[k + 1], dl = Math.hypot(bx - ax, bz - az), uhol = Math.atan2(-(bz - az), bx - ax);
-      for (let s = 0; s < dl; s += 0.9) {
-        const x = ax + (bx - ax) * s / dl, z = az + (bz - az) * s / dl;
-        const y = Math.max(yMax, P.vyska(x, z) + 0.12);            // schody nikdy neklesaju
-        yMax = y;
-        // stary kamen: obcas posunuty a naklonený
-        schody.push([x, y - 0.6, z, uhol + (r() - 0.5) * 0.12, 0.85, 1.2, 2.6 - r() * 0.5, (r() - 0.5) * 0.05, (r() - 0.5) * 0.06]);
-        if (r() < 0.35) kraje.push([x + (r() - 0.5) * 0.6, y + 0.1, z + (r() - 0.5) * 0.6 + (r() < 0.5 ? 1.6 : -1.6), r() * 3, 0.5, 0.4, 0.5]);
+      const [ax, az] = cesta[k], [bx, bz] = cesta[k + 1], dl = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / dl, uz = (bz - az) / dl;
+      for (let s = 0; s < dl; s += 1.15) for (const bok of [-0.72, 0.72]) {
+        const b = bok + (r() - 0.5) * 0.35, d = s + (r() - 0.5) * 0.4 + (bok > 0 ? 0.5 : 0);
+        const x = ax + ux * d - uz * b, z = az + uz * d + ux * b, v = P.vyska(x, z), m = 0.55 + r() * 0.2, chyba = r() < 0.1;
+        if (v < 0.3 || chyba) continue;                            // vo vode chodnik nie je, obcas platna chyba
+        platne[r() < 0.5 ? 0 : 1].push([x, v - 0.03, z, r() * 6.28, m, 0.28, m * (0.8 + r() * 0.25), (r() - 0.5) * 0.08, (r() - 0.5) * 0.08]);
+        if (r() < 0.16) { const kx = x - uz * Math.sign(bok) * 1.1, kz = z + ux * Math.sign(bok) * 1.1, q = 0.22 + r() * 0.25; kraje.push([kx, P.vyska(kx, kz) + q * 0.25, kz, r() * 6, q * 1.2, q, q]); }
       }
     }
-    instancie(kocka, KAMEN, schody);
-    instancie(new T.DodecahedronGeometry(0.6, 0), MACH, kraje);
+    platne.forEach((zoz, i) => { instancie(kamenGeo(11 + i * 7, 0.42), BIELA, zoz); tony(objekty.at(-1), 0xa39c90, 0.25); });
+    instancie(kamenGeo(31), BIELA, kraje); tony(objekty.at(-1), 0x8f897f, 0.6);
 
     // ===== rozpadnuty murik: zvysky strazcovej hliadky na vrchu utesu (mimo areny) =====
     const MX = 56, MZ = 2, sx = 7, sz = 5;
@@ -148,7 +164,7 @@ export default {
 
     // ===== kamenne muziky na utesoch a pri ceste =====
     const muziky = [];
-    for (const [x, z] of [[48, -30], [44, 36], [-2, -52], [-30, -14], [20, -8], [84, 20]]) {
+    for (const [x, z] of [[48, -30], [44, 36], [-2, -52], [-26, -17], [20, -8], [84, 20]]) {
       let y = P.vyska(x, z);
       for (let v = 0; v < 5; v++) {
         const s = 0.75 - v * 0.12;
@@ -156,7 +172,7 @@ export default {
         y += s * 0.55;
       }
     }
-    instancie(new T.DodecahedronGeometry(0.55, 0), KAMEN, muziky);
+    instancie(kamenGeo(47).scale(0.6, 0.6, 0.6), BIELA, muziky); tony(objekty.at(-1), 0x9a948a, 0.1);
 
     // ===== zvysky dreveneho mola v zatoke: kolovy rad, na brehu este par dosiek =====
     const koly = [], dosky = [];
@@ -172,7 +188,16 @@ export default {
     dosky.push([-64, 0.2, -36, 0.4, 1, 1, 0.4, 0.5, 0.3]);                // spadnute dosky v plytcine
     dosky.push([-58, -0.1, -40.5, 1.1, 1, 1, 0.4, -0.3, 0.1]);
     instancie(new T.CylinderGeometry(0.16, 0.2, 1, 6), TMAVE, koly);
-    instancie(new T.BoxGeometry(3.1, 0.12, 3.0), DREVO, dosky);
+    // jednotlive dosky s medzerami (nie jedna velka plocha), obcas niektora chyba
+    const lista = [], prkna = [];
+    for (const [x, y, z, ry, dx, , dz, rx, rz] of dosky) for (let i = 0; i < 7; i++) {
+      if (r() < 0.12) continue;
+      const o = (i - 3) * 0.44, c = Math.cos(ry), sn = Math.sin(ry);
+      prkna.push([x + o * c, y + o * Math.sin(rz) + (r() - 0.5) * 0.03, z - o * sn, ry + (r() - 0.5) * 0.06, dx, 1, dz * (0.92 + r() * 0.12), rx, rz + (r() - 0.5) * 0.04]);
+    }
+    for (let i = 0; i < 4; i++) for (const dz of [-1.1, 1.1]) lista.push([-48 - i * 3, 1.5, -38 + dz, 0]);
+    instancie(new T.BoxGeometry(0.38, 0.09, 3.0), BIELA, prkna); tony(objekty.at(-1), 0x7a5c3e);
+    instancie(new T.BoxGeometry(3.1, 0.14, 0.18), DREVO, lista);
 
     // skalne ihly: kolizie pre lode
     for (const [x, z, rr] of IHLY) kolizie.push([x, z, rr * 0.8]);

@@ -308,7 +308,14 @@ export function initVyroba() {
     const riadok = e.target.closest('#vyroba .recept');
     if (riadok && !P.jeAnimacia()) {
       vybrany = +riadok.dataset.r; zrusDrzanie();
-      if (jeOdomknuty(RECEPTY[vybrany])) posklad(RECEPTY[vybrany]);
+      const r = RECEPTY[vybrany];
+      if (jeOdomknuty(r)) {
+        const ch = [...potreby(r)].map(([id, n]) => [id, n - pocet(id)]).filter(([, n]) => n > 0);
+        if (!ch.length) posklad(r);
+        else {                                  // nieco chyba: rohoz ostane prazdna (ciastocne suroviny by sedeli na iny recept a karta by ukazala ten)
+          vyprazdni(); sprava = { text: `Na <b>${menoReceptu(r)}</b> ti chýba: ${zoznamVeci(ch)}`, trieda: 'zle', do: performance.now() + 60000 };
+        }
+      }
       kresli();
     }
   });
