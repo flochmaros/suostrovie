@@ -19,7 +19,7 @@ import { orezVegetaciu, nastavDohladVegetacie } from './vegetacia.js';
 import { najdiCiel, poskod, aktualizujUzly, najdiZber, stavRastlin, nacitajStavRastlin } from './vegetacia.js';
 import { poskodenie, opotrebuj } from './nastroje.js';
 import { menoOstrova, jePomenovany, pomenujOstrov, dialogOtvoreny, ulozZnacky, nacitajZnacky } from './znacky.js';
-import { precitajSpravu, initMajaky, aktualizujMajak, ulozMajaky, nacitajMajaky, majaky, zavriSpravu, jeSprava, jeZapaleny } from './majak.js';
+import { precitajSpravu, runaPri, initMajaky, aktualizujMajak, ulozMajaky, nacitajMajaky, majaky, zavriSpravu, jeSprava, jeZapaleny } from './majak.js';
 import { initKraken, aktualizujKraken, stavKraken } from './kraken_suboj.js';
 import { initNepriatelia, aktualizujNepriatelov, udalosti as nepUdalosti, zoznamNepriatelov, spawnPriHracovi } from './nepriatelia.js';
 import { nastavLodenicu } from './obsah/vylepsenia.js';
@@ -231,6 +231,30 @@ function sadniSa() {
   kanoe.model.add(hrac.model);
   hrac.model.position.copy(kanoe.SEDADLO);
   hrac.model.rotation.set(0, 0, 0);
+}
+// lod sedi pri odlive na piesku: E = odtlacit ju na najblizsiu hlbsiu vodu (sklzne po piesku, hrac pride za nou)
+const naSuchu = () => kanoe.nasucho && !kanoe.tlaci;
+function odtlacLod() {
+  const hl = -1.05 - (kanoe.stat.ponor ?? 0.3);                      // dost vody aj pri najnizsom odlive (-0,8 m), aby znova neuviazla
+  for (let r = 2; r <= 90; r += 1) for (let i = 0; i < 24; i++) {
+    const x = kanoe.poz.x + Math.cos(i * 0.2618) * r, z = kanoe.poz.y + Math.sin(i * 0.2618) * r;
+    if (vyskaTerenu(x, z) > hl || vyskaTerenu(x + Math.cos(i * 0.2618) * 3, z + Math.sin(i * 0.2618) * 3) > hl) continue;
+    kanoe.tlaci = { x, z }; kanoe.kotva = null; zvuky.uder('drevo'); hrac.zdvihni();
+    return oznam(`${UI.lod} Odtláčaš loď na vodu…`);
+  }
+  oznam('V okolí nie je hlbšia voda – počkaj na príliv');
+}
+function posunOdtlacanu(dt) {
+  const c = kanoe.tlaci; if (!c) return;
+  const dx = c.x - kanoe.poz.x, dz = c.z - kanoe.poz.y, d = Math.hypot(dx, dz), v = Math.min(d, 4 * dt);
+  if (vKanoe || naPalube) { kanoe.tlaci = null; return; }
+  kanoe.rych.set(0, 0);
+  if (d > 0.05) {
+    kanoe.poz.x += dx / d * v; kanoe.poz.y += dz / d * v;
+    const u = Math.atan2(-dx, -dz) - kanoe.smer; kanoe.smer += Math.atan2(Math.sin(u), Math.cos(u)) * (1 - Math.exp(-1.5 * dt));   // provou na more
+  }
+  kanoe.uviazana = [kanoe.poz.x, kanoe.poz.y];
+  if (d < 0.1) { kanoe.tlaci = null; zvuky.splach(0.5); oznam(`${UI.lod} Loď je na vode`); }
 }
 function nastup() {
   kanoe.uviazana = null;
@@ -493,6 +517,7 @@ znackaSuroviny.renderOrder = 20; znackaSuroviny.visible = false; scena.add(znack
 function aktualizujZnackuSuroviny() {
   const c = cielUlohy(), d = c?.blizko === 2 ? Math.hypot(c.x - hrac.poz.x, c.z - hrac.poz.z) : 99;
   if (!(znackaSuroviny.visible = d < 45 && !vKanoe)) return;
+  znackaSuroviny.material.opacity = Math.min(0.95, 0.25 + d / 6);                       // zblizka nezakryva strom
   znackaSuroviny.position.set(c.x, vyskaTerenu(c.x, c.z) + 3 + Math.sin(cas * 3) * 0.15, c.z);
   znackaSuroviny.rotation.y = cas * 1.5; znackaSuroviny.scale.setScalar(0.8 + d / 14);
 }
@@ -644,6 +669,7 @@ function aktualizuj(dt) {
   aktualizujPrudy(dt, cas, { hrac, lode, aktivna: kanoe, pena, naLodi: vKanoe || naPalube, poz: { x: lx, z: lz }, burka: poc?.burka, svetlo: poc?.svetlo ?? 1, maj4: jeZapaleny(4), krakenVyhra: prudKrakenVyhra, bojKraken: prudKrakenBoj });   // unasanie lodi a plavca, vzhlad prudov
   for (const l of lode) l.posadka = (vKanoe || naPalube) && l === kanoe;          // len posadka moze vylievat vodu (V)
   for (const l of lode) if (!(vKanoe && l === kanoe) && Math.hypot(l.poz.x - lx, l.poz.y - lz) < 250) l.aktualizuj(dt, cas, false);
+  posunOdtlacanu(dt);
   kolizieLodi(lode);
   bod('prudy+lode');
   if (jeSprava() && stlacene('KeyE')) zavriSpravu();   // otvoreny list: E ho len zavrie, nic ine neurobi
@@ -760,7 +786,7 @@ function aktualizuj(dt) {
     const obs = funk && obsluha(funk, sluzbyStavieb());
     const ulovok = !blizko && !predmet && !ohen && !stare && !stojaca && !funk && najdiUlovok(hrac.poz.x, hrac.poz.z);
     const pramen = zivy && !blizko && !predmet && !ohen && !funk && !ulovok && !hrac.plava && stavPreziti.smad < 90 && sladkaVodaPri(hrac.poz.x, hrac.poz.z);   // potok na ostrove (ostrov ma sladka(x, z)); pred zberom ma prednost
-    const zber = !pramen && !blizko && !predmet && !ohen && !stare && !stojaca && !funk && !ulovok && najdiZber(hrac.poz.x, hrac.poz.z, -Math.sin(hrac.smer), -Math.cos(hrac.smer));
+    const zber = !pramen && !runaPri(hrac.poz.x, hrac.poz.z) && !blizko && !predmet && !ohen && !stare && !stojaca && !funk && !ulovok && najdiZber(hrac.poz.x, hrac.poz.z, -Math.sin(hrac.smer), -Math.cos(hrac.smer), cielUlohy()?.blizko === 2 ? poslZdroj : null);
     const more = !pramen && !blizko && !predmet && !ohen && !stojaca && !funk && !ulovok && !zber && najdiMorskyZber(hrac.poz.x, hrac.poz.y, hrac.poz.z);
     const kal = zivy && !blizko && !predmet && !ohen && !funk && !ulovok && !zber && ponukaKalenia(hrac);   // teply pramen (termal.js)
     const lezi = zivy && !blizko && najdiLeziace(hrac.poz.x, hrac.poz.y, hrac.poz.z);   // hodeny ostep / kamen na zemi (strely.js)
@@ -776,7 +802,8 @@ function aktualizuj(dt) {
       if (ma && stlacene('KeyE') && polozOhen(DOMOV.x + STARE_OHNISKO[0], DOMOV.z + STARE_OHNISKO[1])) { odober('drevo', 2); vykresliInventar(); hrac.zdvihni(); zvuky.pad(); oznam(`${UI.ohen} Ohnisko horí – prikladaj drevo (E)`); }
     } else if (vybranyPredmet()?.polozit === 'taborak') napoveda = '<kbd>F</kbd> položiť táborák';
     const lodUk = !blizko && !predmet && !ohen && !stojaca && !funk && !ulovok && !zber && !more && najblizsiaLodenica(hrac.poz.x, hrac.poz.z, 7);
-    if (blizko) napoveda = `<kbd>E</kbd> nastúpiť: ${kanoe.stat.nazov} · <kbd>R</kbd> sklad`;
+    if (blizko && naSuchu()) napoveda = '<kbd>E</kbd> odtlačiť loď na vodu · <kbd>R</kbd> sklad';
+    else if (blizko) napoveda = `<kbd>E</kbd> nastúpiť: ${kanoe.stat.nazov} · <kbd>R</kbd> sklad`;
     else if (lodUk) napoveda = '<kbd>E</kbd> lodenica – stavba a vylepšenie lodí';
     else if (ohen) { /* napoveda uz je */ }
     else if (stojaca) napoveda = `<kbd>E</kbd> zobrať faklu (${Math.ceil(stojaca.trv)} s)`;
@@ -796,7 +823,7 @@ function aktualizuj(dt) {
     if (obs?.akcia && stlacene('KeyE')) { obs.akcia(); vykresliInventar(); hrac.drz(vybranyPredmet()); zvuky.zober(); }
     if ((ulovok || zber || more) && stlacene('KeyE')) { if (ulovok && !ulovok.zviera) pocitaj('kraby'); zoberVsetko((ulovok || zber || more).akcia()); hrac.zdvihni(); }
     if (stojaca && stlacene('KeyE')) { if (zoberFaklu(stojaca)) { hrac.zdvihni(); zvuky.zober(); } else oznam('Batoh je plný'); }
-    if (blizko && stlacene('KeyE')) nastup();
+    if (blizko && stlacene('KeyE')) { if (naSuchu()) odtlacLod(); else nastup(); }
     else if (lodUk && stlacene('KeyE')) otvorOkno('lodenica');
     else if (predmet && stlacene('KeyE')) {
       const typ = predmet.userData.typ;

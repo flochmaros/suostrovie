@@ -92,6 +92,7 @@ export default {
   podlahy: [],                  // stupne a schody pyramidy (naplni pamiatky())
   // runy: E = precitat (spravy.js), prvy raz aj odmena
   runy: [
+    ...[[24, 18], [24, 50], [48, 12], [46, 57]].map(([x, z]) => ({ x, z, r: 3, id: 'runy_hlava', text: 'obzrieť kamennú hlavu' })),
     { x: 4, z: 25, id: 'runy_rieka' }, { x: 4, z: 43, id: 'runy_rieka' }, { x: 14, z: -88, id: 'runy_rieka' },
     { x: 42, z: 34, id: 'runy_chram', text: 'prečítať runy predkov', odmena: ['zivica', 5], zem: [-13, 0] },
   ],

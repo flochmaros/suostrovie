@@ -580,7 +580,7 @@ export function vytvorKanoe(scena, x, z, { pena, zvuky }, druh = 'kanoe') {
       const vz = k._viazne ||= { x: k.poz.x, z: k.poz.y, cas: 0, naraz: 9, ticho: 0 };
       vz.naraz = narazil ? 0 : vz.naraz + dt; vz.ticho -= dt; vz.cas += dt;
       if (!k.posadka || k.kotva || !klavesy.has('KeyW') || vz.naraz > 1 || Math.hypot(k.poz.x - vz.x, k.poz.y - vz.z) > 1) { vz.x = k.poz.x; vz.z = k.poz.y; vz.cas = 0; }
-      else if (vz.cas > 2 && vz.ticho <= 0) { vz.ticho = 15; k.hlaska = 'Loď uviazla – cúvni (S) a potom zatoč, alebo tu vystúp (E)'; k.hlaskaCas = Math.max(k.hlaskaCas, 5); }
+      else if (vz.cas > 2 && vz.ticho <= 0) { vz.ticho = 15; k.hlaska = k.nasucho ? 'Loď sedí na plytčine – vystúp (E) a odtlač ju na vodu' : 'Loď uviazla – cúvni (S) a potom zatoč, alebo tu vystúp (E)'; k.hlaskaCas = Math.max(k.hlaskaCas, 5); }
       for (const [cx, cz, r] of kruhy(k, S)) for (const u of uzlyPri(cx, cz)) {     // stromy a balvany v plytkej vode
         if (!u.rKolizia || u.zniceny) continue;
         const dx = cx - u.x, dz = cz - u.z, d = Math.hypot(dx, dz), min = u.rKolizia + r;
@@ -614,9 +614,20 @@ export function vytvorKanoe(scena, x, z, { pena, zvuky }, druh = 'kanoe') {
       const naklonPl = sgnV * S.plachta * vietor.sila * vietor.sila * k.plachtaBok * k.plachtaV * F.vietorN * PL.heelK;
       const naklonNaraz = sgnV * vietor.naraz * 0.05 * (F.vietorN / 0.012);
       k.naklonCiel = Math.abs(naklonPl + naklonNaraz);
-      const cY = hS - 0.08 - k.voda * 0.3 * (S.hlbka ?? 0.4);       // plna lod sedi nizsie
-      const cP = Math.atan(k.sklonP) + Math.min(Math.abs(vf), 14) * F.klz;   // pri rychlosti dvihne pridu
-      const cR = Math.atan(k.sklonR) * (S.rollK ?? 1) + F.nakZat * k.uhlRych * vf + naklonPl + naklonNaraz;
+      let cY = hS - 0.08 - k.voda * 0.3 * (S.hlbka ?? 0.4);       // plna lod sedi nizsie
+      let cP = Math.atan(k.sklonP) + Math.min(Math.abs(vf), 14) * F.klz;   // pri rychlosti dvihne pridu
+      let cR = Math.atan(k.sklonR) * (S.rollK ?? 1) + F.nakZat * k.uhlRych * vf + naklonPl + naklonNaraz;
+      // odliv: hladina klesla pod piesok -> lod sedi na dne (nie pod nim); na vodu ju hrac odtlaci (main.js, k.nasucho)
+      k.nasucho = false;
+      if (vyskaTerenu(k.poz.x, k.poz.y) > hS - 1.2) {
+        const zem = (a, b) => vyskaTerenu(k.poz.x + nfx * a + nrx * b, k.poz.y + nfz * a + nrz * b);
+        const pr = zem(L2, 0), zd = zem(-L2, 0), pv = zem(0, 0.6), lv = zem(0, -0.6), sedi = Math.max((pr + zd) / 2, (pv + lv) / 2) + (S.ponor ? S.ponor * 0.9 : 0.03);   // dno trupu malych lodi je 4 cm pod pociatkom modelu
+        k.nasucho = Math.min(pr, zd) > hS - (S.ponor ?? 0.3);      // prida aj korma na plytcine: vlastnou silou sa nepohne
+        if (sedi > cY) {
+          const q = Math.min(1, (sedi - cY) / 0.25); cY = sedi;
+          cP += (Math.atan((pr - zd) / (2 * L2)) - cP) * q; cR += (Math.atan((pv - lv) / 1.2) - cR) * q;
+        }
+      }
       if (k.prvy) { k.y = cY; k.pitch = cP; k.roll = cR; k.prvy = false; }
       const kroky = Math.ceil(dt / 0.02), h = dt / kroky;
       for (let i = 0; i < kroky; i++) {

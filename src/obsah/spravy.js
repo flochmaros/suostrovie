@@ -46,5 +46,6 @@ export const SPRAVY = [
   { id: 'kapitan_prieliv', nadpis: 'Kapitánov list: prieliv', text: 'Kraken zatarasil jediný východ. Za Hmlou je ďalšie more, iné pobrežia, iní ľudia – a nikto, kto by vedel, čo sme urobili. Musím tam prejsť skôr, než sa nám vzbúria muži. Ak by sa našiel niekto, kto zabije krakena, nech si ho nechajú, ja sa o neho postarám až po prielive. Posádku si zoberiem so sebou, loď nech zhnije v prístave.' },
   // ---- runy na kamenoch (def.runy ostrova, cita sa na E) ----
   { id: 'runy_rieka', nadpis: 'Runový kameň pri rieke', text: 'Znaky sú zvetrané, ale kresba je jasná: postavička nesie misku po schodoch na vrchol stupňovitej stavby. Pod ňou stojí: „Kto ide zažať svetlo, nech si vezme, čo strom daroval.“ Pyramída stojí na východnom brehu rieky, schody má zo strany od vody.' },
+  { id: 'runy_hlava', nadpis: 'Kamenná hlava', text: 'Tvár má prísne obočie a oči zo svietiaceho kameňa. Pozerá k rieke, odkiaľ kedysi prichádzali člny. Na čelenke je vytesaný maják s lúčmi: predkovia tu nestrážili poklad, ale svetlo na mori.' },
   { id: 'runy_chram', nadpis: 'Runy na vrchole', text: '„Strom plače, aby maják stál.“ V kamenných miskách je stuhnutá živica, ktorú tu predkovia nechali pre strážcov majáka. Vedľa je vytesaný jašter s otvorenou tlamou a pod ním: „Zaútočí, zastane, oddychuje. Udri, keď oddychuje.“' },
 ];

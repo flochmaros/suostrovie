@@ -237,6 +237,8 @@ function ukazSpravu(i) {
 }
 
 // list z osady (stol, stena): prida ho do Dennika (zalozka Listy) a ukaze; vrati true, ak je novy
+// neprecitana runa na dosah: E patri jej, nie kvetu vedla (main.js)
+export const runaPri = (x, z) => RUNY.some(n => Math.hypot(n.x - x, n.z - z) < (n.r ?? 2.2) && !precitane.has(SPRAVY.findIndex(s => s.id === n.id)));
 const RUNY = MENOVANE_OSTROVY.flatMap(o => (o.runy || []).map(n => ({ ...n, x: o.x + n.x, z: o.z + n.z })));
 export function precitajSpravu(id) {
   const i = SPRAVY.findIndex(s => s.id === id);
@@ -342,7 +344,7 @@ export function aktualizujMajak(dt, t, { hrac, tma = 0, pesi = true }) {
     if (d < DOSAH && pesi && zivy) panelM = m;
   }
   // runy na kamenoch (def.runy; tabule v pasme 4 su `napisy` v ruiny_zona.js)
-  const napis = pesi && zivy && RUNY.find(n => Math.hypot(n.x - hx, n.z - hz) < 2.2);
+  const napis = pesi && zivy && RUNY.find(n => Math.hypot(n.x - hx, n.z - hz) < (n.r ?? 2.2));
   // flase
   let fl = null, fd = 2.4;
   for (const f of flase) {

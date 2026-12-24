@@ -376,16 +376,16 @@ function skryTravu(d, gx, gz, kluc, koniec) {
 // ---------- zber (E) ----------
 // Najblizsia zberatelna rastlina pred hracom do ~2 m (fx, fz = smer pohladu), inak travne policko.
 // Vrati null alebo { text, akcia }; akcia() vykona zber a vrati pole [[predmet, pocet], ...].
-export function najdiZber(x, z, fx, fz) {
+export function najdiZber(x, z, fx, fz, prednost = null) {   // prednost = uzol, ku ktoremu vedie uloha (vyhra nad krovinou vedla)
   const d = ostrovy.get(klucOstrova(x, z));
   if (!d) return null;
   let naj = null, najD = Infinity;
   for (const u of d.uzly) {
     if (!u.zber || u.zniceny || u.skryty) continue;
-    const dx = u.x - x, dz = u.z - z, dd = Math.hypot(dx, dz);
-    if (dd > Math.min(u.rZasah + 1.0, 2.2) || dd >= najD) continue;
+    const dx = u.x - x, dz = u.z - z, dd = Math.hypot(dx, dz), vaha = u === prednost ? -1 : dd;
+    if (dd > Math.min(u.rZasah + 1.0, 2.2) || vaha >= najD) continue;
     if (dd > 0.7 && (dx * fx + dz * fz) / dd < 0.3) continue;
-    naj = u; najD = dd;
+    naj = u; najD = vaha;
   }
   if (naj) {
     const u = naj;
