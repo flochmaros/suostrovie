@@ -12,7 +12,7 @@ Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ*
 
 ## 👉 Čaká na teba
 - **Vyskúšaj v hre (24. 12.):** súboj s Prastarým krokodílom s Klepetovým kyjom. Slepý hráč ho neporazil, ale hral na ťahy, takže či je boj férový, posúdiš len ty. Pozri aj noc na ostrove, či nie je zem príliš tmavá.
-- **Otázky pre teba (24. 12.):** maják 2 chce 30 dreva, nechať? · aj najslabšia Listová vesta sa dá vyrobiť až v Zbrojnici, dať ju na začiatok? · dlhá plavba je prázdna, pridať udalosti?
+- **Vyskúšaj v hre (24. 12.):** dlhú plavbu (delfíny, veľryba, trosky, fľaše s listami) a po štvrtom majáku plavbu Prielivom do Hmly, kde je teraz záver prvej časti.
 - **Vyskúšaj v hre:** nový úvod, Denník a lode. Najlepšie **nová hra v prázdnom slote** (stará hra ide ďalej tiež). Sleduj, či vždy vieš, čo robiť, prečo a kam. V lodenici (E) si pozri Cesta ďalej a Vylepšenia. Zlúčené 22. 12.
 - **Vyskúšaj v hre:** Infiltrácia F – útek a hľadanosť. Konzola `hra.infiltracia().skok('nahanacka')` (ukradnutá loď, 3 hviezdy, člny za tebou; skús zísť od kormidla k hlavnému stožiaru a drž **E** = obchodná vlajka, z diaľky ťa nespoznajú), `'kotol'` (kraken + kapitán v člne; `hra.kraken().zabi()` = kapitán uteká), `'utek'` na novej hre (laná a kotva pri móle). Zlúčené 17. 12.
 - **Vyskúšaj v hre:** s nenabitou pištoľou pri lodi stlač **R** (nabije; po nabití R otvorí sklad). Polož vec (**Z**) pred dvere a stlač **E** – najprv ju zdvihne, druhé E otvorí dvere. Zlúčené 17. 12.
@@ -23,10 +23,8 @@ Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ*
 - **Vyskúšaj v hre:** Infiltrácia C – na Slanom Brode si od Matúša vezmi prevlek a list, obleč všetky 3 kusy, dopláva do Čierneho zuba a pri bráne citadely stlač E pri stráži → ukáž list. Sleduj Kryt hore (nebehaj, schovaj zbraň, nechoď do kapitánovej veže), v noci si ľahni na palandu v kasárňach. Skratka: konzola `hra.infiltracia().skok('brana')`. Zlúčené 16. 12.
 - **Vyskúšaj v hre:** Čierny zub – domy (krčma, sklad): sudy, vedrá, fľaše a hrnce majú byť celé aj pri otáčaní kamery, tráva nepresvitá cez podlahu; otvorenou bránou pevnosti vidno na nádvorie a dá sa prejsť. Zlúčené 16. 12.
 - **Zmeraj FPS** na svojom PC na Čiernom zube (F2 ukáže FPS) a napíš číslo Veliteľovi.
-- **Otázka pre teba:** po zapálení majáka 4 je panel úlohy **prázdny**, príbeh skončí bez slova. Prieliv do Hmly je voľný, ale hra nepovie, čo ďalej. Čo tam má byť?
 - **Otázka pre teba:** cesta na Slaný Brod po prevlek a späť je asi 22 minút plavby. Nechať, alebo dať preživšieho bližšie?
 - **Otázka pre teba:** kraken po odseknutí chápadiel padol za 36 s (pálil som zblízka). Je to málo?
-- **Otázka pre teba:** noc som 23. 12. trochu zosvetlil (slepý hráč v čiernej noci nenašiel vlastný oheň). Sedí ti tak? (`pocasie.js`, `jas = 0.25`)
 - **Otázka pre teba:** aký je cieľ pásma 4 a na čo bude zlato? (lepšia loď, posádka, Priateľský prístav H…)
 - **Vyskúšaj v hre:** novú oblohu (hviezdy, večernica, tieň Zeme, mesiac podľa fázy, červánky). Zlúčené 16. 12.
 
@@ -37,7 +35,7 @@ Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ*
 2. **Infiltrácia vlna 4:** F je hotová (zlúčená 17. 12.)
 3. ~~Infiltrácia vlna 5: G · Prehratie celého oblúka~~ hotové 23. 12. (spolu s dohrávaním)
 4. Neskôr: H · Priateľský prístav (osada po víťazstve)
-5. **Zo slepého hrania ostalo:** strážca prechádza cez domy na koloch · hra nevaruje pred nebezpečnejším pásmom · hladké strmé svahy · hranatá pec a tehly · strecha prístrešku zakrýva kameru · sudy bez obsahu.
+5. **Zo slepého hrania ostalo:** hladké strmé svahy · hranatá pec a tehly · strecha prístrešku zakrýva kameru · sudy bez obsahu.
 6. **Osada – drobnosti** (jeden robotník, po nábytku): sieť pirátov hlási 67 zlých hrán (`hra.pirati().siet()`) · nikto nevyskúšal paľbu z fortu na loď · kamenné cesty z diaľky miznú. Odovzdania O/A–E sú v shared notes session Piráti 2.0.
 
 ## 💤 Odložené (nezlúčené staré vetvy, nič sa nestratilo)
@@ -46,6 +44,7 @@ Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ*
 - `claude/zbrojnica-sklad-aac28c` (1. 12.): starší pokus o Zbrojnicu (zrejme nahradený tým, čo je v main)
 
 ## ✅ Hotové posledné dni
+- 24. 12.: Udalosti na plavbe, záver príbehu v Hmle, varovanie pred pásmom, krokodíl obchádza domy, svetlejšia noc, lacnejší druhý maják, listová výstroj od začiatku
 - 24. 12.: **Slepé hranie, 2 kolá.** V 2. kole 12 reportov, hráč prišiel po krokodíla pri 2. majáku. Opravy: loď v piesku, prúdy, pena, noc, úlohy, súboj so strážcom. Reporty `D:/Hranie/report-2-*.md`, podrobne `dennik/2026-12-24.md`
 - 23. 12.: **Celá hra prejdená od novej hry po maják 4**, vyše 20 opráv (loď sa priväzuje, zobudíš sa pri nej, prevlek v lodi, útek s námorníkmi, výhra nad krakenom po načítaní…). Podrobne `dennik/2026-12-23.md`
 - 22. 12.: Nový úvod, Denník s dôvodmi a šípkou, kapitola Búrkové útesy, jedna rada lodí v lodenici

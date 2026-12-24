@@ -34,7 +34,7 @@ export const OHEN_SADY = { zelezo: 0.3 };   // cela sada: o kolko menej zranuje 
 const IKONY_SADY = { zelezo: ['zel_prilba', 'zel_pancier', 'zel_nohavice', 'zel_cizmy'] };
 const SLOTY_SADY = ['hlava', 'telo', 'nohy', 'cizmy'];
 // odomykanie a stanica podla sady (vid recepty_odomknute.js); sady z trofeji chrani podmienka
-const ODOMKNUTIE = { list: { kluc: 'list', stanica: 'zbrojnica' }, bambus: { kluc: 'bambus', stanica: 'zbrojnica' }, lastura: { nacrt: 'lastura', stanica: 'zbrojnica' }, krab: { stanica: 'zbrojnica' }, supina: { stanica: 'zbrojnica' }, zelezo: { kluc: 'zelezna_hruda', stanica: 'zbrojnica' } };
+const ODOMKNUTIE = { list: { kluc: 'list' }, bambus: { kluc: 'bambus', stanica: 'zbrojnica' }, lastura: { nacrt: 'lastura', stanica: 'zbrojnica' }, krab: { stanica: 'zbrojnica' }, supina: { stanica: 'zbrojnica' }, zelezo: { kluc: 'zelezna_hruda', stanica: 'zbrojnica' } };
 export const SADA_PODLA_TIERU = {};   // tier -> [id x4] (pre bonus celej sady)
 
 // recept z trofeje je viditelny, ked hrac trofej niekedy mal (pamata si localStorage)

@@ -83,7 +83,7 @@ export function skontroluj() {
       if (hotove.has(u.id) || !splnena(u)) continue;
       hotove.add(u.id); zmena = true;
       const o = odmen(u);
-      ctx.zvuk();
+      ctx.zvuk(); ctx.splnena?.(u.id);
       ctx.oznam(`${UI.dennik} Úloha splnená: ${casti(u)[0]}${o ? ' · odmena ' + o : ''}`);
       if (kapHotova(KAPITOLY[i])) ctx.oznam(KAPITOLY[i + 1] && !KAPITOLY[i + 1].volna && !KAPITOLY[i].volna ? `${UI.dennik} Nová kapitola: ${KAPITOLY[i + 1].meno}` : `${UI.dennik} Kapitola dokončená`);
     }
@@ -120,7 +120,7 @@ function miestoUlohy(u) {
   if (u.kde) { const o = ostrov(u.kde); return o && { x: o.x, z: o.z, meno: o.meno, blizko: o.R }; }
   switch (u.typ) {
     case 'sprava': { const f = polohaFlase(0) || polohaFlase(1); return f && { x: f.x, z: f.z, blizko: 6 }; }
-    case 'blizko': return { x: u.ciel[0], z: u.ciel[1] };
+    case 'blizko': return { x: u.ciel[0], z: u.ciel[1], meno: u.meno };
     case 'majak_blizko': case 'majak': { const m = polohaMajaka(u.ciel);
       if (m && u.typ === 'majak') {                                     // najprv najblizsia chybajuca surovina, potom majak
         const p = ctx.poz(); let naj = null;
@@ -173,7 +173,7 @@ function vykresliHud() {
       + (ciel ? '<div class="u-smer"><svg viewBox="0 0 24 24"><path d="M12 2l8 19-8-5-8 5z"/></svg><span></span></div>' : '')
       + zasoby(a.u)
       + (a.u.tip ? `<div class="u-tip">${a.u.tip}</div>` : '') + '</div>';
-  } else { ciel = null; html = `<div class="u-blok"><div class="u-nadpis">${UI.dennik} Denník</div><div class="u-text">Hlavný príbeh máš zatiaľ dohraný.</div></div>`; }
+  } else { ciel = null; html = `<div class="u-blok"><div class="u-nadpis">${UI.dennik} Denník</div><div class="u-text">Prvá časť príbehu je dohraná. Súostrovie je tvoje: objavuj, stavaj a plav sa, kam chceš.</div></div>`; }
   if (v) {
     const [x, n] = postup(v.u);
     html += `<div class="u-blok u-volna"><div class="u-nadpis">Popri tom · ${v.kap.meno}</div><div class="u-text">${v.u.text}${n > 1 ? ` <span class="uloha-p">${Math.min(x, n)}/${n}</span>` : ''}</div></div>`;
@@ -198,16 +198,18 @@ function obnovSmer() {
   el.lastElementChild.textContent = tu ? 'Si na mieste' : `${ciel.meno ? ciel.meno + ' · ' : ''}${d < 1000 ? `${d < 10 ? Math.round(d) : Math.round(d / 5) * 5} m` : `${(d / 1000).toFixed(1).replace('.', ',')} km`} · ${strana}`;
 }
 
-// ---------- uvod novej hry: tri vety, potom zmizne (alebo klavesou / klikom) ----------
-export function ukazUvod() {
+// ---------- text cez obrazovku: par viet jedna po druhej, potom zmizne (alebo klavesou / klikom); uvod novej hry a zaver (zaver.js) ----------
+export function ukazPribeh(vety, { dlzka = 16000, drz = 4000, dole = 'Klikni alebo stlač kláves' } = {}) {
+  document.getElementById('uvod')?.remove();
   const w = document.createElement('div');
   w.id = 'uvod';
-  w.innerHTML = '<div><p>V noci prišla búrka a hodila tvoju loď na útesy.</p><p>Zobudil si sa na pustom ostrove. Z vraku zostalo len malé kanoe.</p><p>Na pláži sa niečo leskne. Fľaša s listom…</p><small>Klikni alebo stlač kláves</small></div>';
+  w.innerHTML = `<div>${vety.map((v, i) => `<p style="animation-delay:${i * 2.6}s">${v}</p>`).join('')}<small>${dole}</small></div>`;
   document.body.appendChild(w);
   const prec = () => { w.style.opacity = 0; setTimeout(() => w.remove(), 1200); removeEventListener('keydown', prec); removeEventListener('mousedown', prec); };
-  setTimeout(() => { addEventListener('keydown', prec); addEventListener('mousedown', prec); }, 600);
-  setTimeout(prec, 11000);
+  setTimeout(() => { addEventListener('keydown', prec); addEventListener('mousedown', prec); }, drz);   // drz: aby text hned nezavrela klavesa drzana pri plavbe
+  setTimeout(prec, dlzka);
 }
+export const ukazUvod = () => ukazPribeh(['V noci prišla búrka a hodila tvoju loď na útesy.', 'Zobudil si sa na pustom ostrove. Z vraku zostalo len malé kanoe.', 'Na pláži sa niečo leskne. Fľaša s listom…'], { dlzka: 11000, drz: 600 });
 
 // ---------- okno: otvorena kniha (styly src/ui/dennik.css) ----------
 const RIMSKE = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
@@ -343,6 +345,7 @@ export function nacitajUlohy(d) {
   udal = d.u || {}; skryty = !!d.s;
   predtym = null; novaDo = 0;                    // po nacitani nic neblika
 }
+export const jeSplnena = id => hotove.has(id);
 export const stavUloh = () => ({ hotove: [...hotove], udalosti: udal, aktualna: aktualna()?.u.id || null,
   kapitoly: KAPITOLY.map((k, i) => ({ id: k.id, odomknuta: kapOdomknuta(i), hotova: kapHotova(k) })) });
 

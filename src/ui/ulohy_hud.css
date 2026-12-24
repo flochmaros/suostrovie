@@ -30,3 +30,4 @@
 #uvod p:nth-child(2) { animation-delay: 2.4s; } #uvod p:nth-child(3) { animation-delay: 5s; }
 #uvod small { font: 700 14px var(--font-text); opacity: .7; }
 @keyframes uvod-text { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+#uvod b { font: 700 30px var(--font-nadpis); color: #ffd98a; } #uvod .pr-male { font-size: 16px; opacity: .85; }

@@ -8,6 +8,13 @@ const KANAL_VZ = [[-300, 20], [-200, 45], [-120, 95], [-40, 92], [40, 70], [110,
 const KANAL_S = [[-40, -300], [-60, -190], [-110, -110], [-120, -30], [-120, 95]];
 const KANAL_J = [[70, 300], [80, 190], [40, 140], [40, 70]];
 const STRED = [10, -15];                   // suche centrum s dedinou
+// [x, z, sirka, hlbka, vyska podlahy nad zemou, naklon x, naklon z, strecha: 0 nie, 1 cela, 2 rozpadnuta]
+const CHATY = [
+  [-9, -7, 7, 6, 2.4, 0, 0, 1],
+  [9, -10, 6, 6, 2.6, 0.03, -0.02, 1],
+  [8, 8, 7, 5, 2.2, -0.12, 0.08, 2],
+  [-11, 10, 6, 6, 2.3, 0.18, -0.1, 0],
+];
 
 function dKanal(x, z, L, P) {
   let d = 1e9;
@@ -77,6 +84,8 @@ export default {
 
   predmety: { nahodne: ['palica', 'palica', 'kamen'], pocet: 50, pevne: [['musla', 186, 12], ['musla', 200, 18]] },
 
+  // strazca obchadza domy na koloch aj zruceny majak: [x, z, polomer] (nepriatelia.js)
+  prekazky: [...CHATY.map(([x, z, w, d]) => [x + STRED[0], z + STRED[1], Math.hypot(w, d) / 2]), [0, 0, 4.3]],
   pamiatkyNahlad: [[STRED[0], STRED[1], 20, 'dedina na koloch'], [-150, -40, 6, 'krokodilie hniezdo'], [-40, 101, 5, 'kanoe']],
 
   pamiatky(P) {
@@ -86,13 +95,6 @@ export default {
     const r = P.rng(this.seed);
 
     // ---------- dedina na koloch ----------
-    // [x, z, sirka, hlbka, vyska podlahy nad zemou, naklon x, naklon z, strecha: 0 nie, 1 cela, 2 rozpadnuta]
-    const CHATY = [
-      [-9, -7, 7, 6, 2.4, 0, 0, 1],
-      [9, -10, 6, 6, 2.6, 0.03, -0.02, 1],
-      [8, 8, 7, 5, 2.2, -0.12, 0.08, 2],
-      [-11, 10, 6, 6, 2.3, 0.18, -0.1, 0],
-    ];
     const podlahy = [];
     for (const [cx0, cz0, w, d, vys, nx, nz, strecha] of CHATY) {
       const cx = cx0 + STRED[0], cz = cz0 + STRED[1];

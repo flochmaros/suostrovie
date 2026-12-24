@@ -8,7 +8,8 @@
 // Po zasahu z dialky nepriatel aj bezni nepriatelia okolo neho hraca "zbadaju" a idu po nom aj spoza dosahu zbadaj.
 import * as THREE from 'three';
 import { NEPRIATELIA } from './obsah/nepriatelia.js';
-import { vyskaTerenu, ostrovPri, pasmo, polozPredmet } from './svet.js';
+import { vyskaTerenu, ostrovPri, pasmo, polozPredmet, MENOVANE_OSTROVY } from './svet.js';
+import { uNoc } from './ocean.js';
 import { polozPredmet as polozTrvalo } from './polozene.js';
 import { hororovaZona } from './ostrovy/ticha_zatoka.js';
 import { zran, stav as stavPreziti } from './preziti.js';
@@ -95,6 +96,7 @@ export function spawnNepriatela(druh, x, z) {
     e.kruh = new THREE.Mesh(new THREE.RingGeometry(r * 0.96, r, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff3020, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
     e.kruh.position.y = 0.08 / e.sc; e.g.add(e.kruh);
   }
+  if (def.boss) { const o = MENOVANE_OSTROVY.find(o => o.prekazky && Math.hypot(o.x - x, o.z - z) < o.ext); e.prek = o?.prekazky.map(([px, pz, r]) => [o.x + px, o.z + pz, r]); }
   if (def.slabe) e.slabe = pripojSlabeMiesta(e.g, def.slabe);
   pruhZdravia(e); vykresliBar(e);
   nepr.push(e);
@@ -448,6 +450,7 @@ export function aktualizujNepriatelov(dt, cas, hrac, { pesi = true, noc = false 
       case 'oddych': if (e.t <= 0) e.stav = zivy ? 'honi' : 'tula'; break;
       case 'utek': smer = Math.atan2(-dx, -dz); ciel = vBeh * 0.9; break;
     }
+    if (e.obT > 0 && e.stav === 'honi') smer += e.obS * 1.2;   // obchadza dom
     if (e.jed > 0) ciel *= STAVY.jed.spomalenie;     // otraveny je pomalsi
     if (e.spomal > 0) ciel *= STAVY.spanok.bossSpomalenie;   // uspavacia sipka bossa len spomali
     if (ciel > 0) {
@@ -463,10 +466,24 @@ export function aktualizujNepriatelov(dt, cas, hrac, { pesi = true, noc = false 
       e.g.rotation.z = e.lez * 1.1;
       animujZzz(e.zzz, cas, e.spi > 0, dt);
     }
+    if (e.prek && !e.mrtvy) odtlacOdDomov(e, dt);
     e.arena?.(e);                                   // boss viazany na miesto (obor na terase dielne)
     animuj(e, dt, cas);
     if (e.barT > 0) { e.barT -= dt; if (e.barT <= 0) e.bar.s.visible = false; }   // po zasahu 5 s viditelny, v boji zostane
     if (!def.boss && e.hp < def.zdravie && (e.stav === 'honi' || e.stav === 'napriah')) e.bar.s.visible = true;
+  }
+}
+// strazca neprejde cez domy: stred tela aj papula sa z nich vytlacia, pri nahanani ich chvilu obchadza bokom
+function odtlacOdDomov(e, dt) {
+  e.obT = Math.max(0, (e.obT || 0) - dt);
+  const dl = (e.def.predok || 0) * 0.75, sx = Math.sin(e.hd), sz = Math.cos(e.hd);
+  for (const [px, pz, r] of e.prek) for (const [vpred, R] of [[0, r + e.def.polomer * 0.9], [dl, r + 0.8]]) {
+    const dx = e.x + sx * vpred - px, dz = e.z + sz * vpred - pz, d = Math.hypot(dx, dz);
+    if (d >= R || d < 0.01) continue;
+    const nx = e.x + dx / d * (R - d), nz = e.z + dz / d * (R - d);
+    if (sucho(nx, nz)) { e.x = nx; e.z = nz; }
+    if (!e.obT) e.obS = sx * dz - sz * dx > 0 ? -1 : 1;      // obchadza na tu stranu, na ktorej uz je
+    e.obT = 0.7;
   }
 }
 function angLerp(a, b, k) { const d = ((b - a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; return a + d * Math.min(k, 1); }
@@ -501,5 +518,5 @@ function animuj(e, dt, cas) {
   e.blik = Math.max(0, e.blik - dt);
   const b = e.blik > 0 ? 1 : wk > 0 ? 0.6 * Math.sin(wk * 20) ** 2 : 0;               // cervene bliknutie pri zasahu, pulz pri napriahu
   const zel = e.jed > 0 && b === 0;                                                     // otraveny: jemne zelena
-  for (const m of e.tela) { m.emissive.setHex(e.blik > 0 ? (e.def.boss ? 0xffffff : 0xff2010) : zel ? 0x40e060 : 0xffa030); m.emissiveIntensity = zel ? 0.3 + 0.12 * Math.sin(cas * 6) : b * (e.def.boss ? (e.blik > 0 ? 0.28 : 0.5) : 1.2); }   // boss je velky a blizko: silna ziara by zmazala tvar
+  for (const m of e.tela) { m.emissive.setHex(e.blik > 0 ? (e.def.boss ? 0xffffff : 0xff2010) : zel ? 0x40e060 : 0xffa030); m.emissiveIntensity = zel ? 0.3 + 0.12 * Math.sin(cas * 6) : b * (e.def.boss ? (e.blik > 0 ? 0.28 : 0.5) * (1 - 0.75 * uNoc.value) : 1.2); }   // boss je velky a blizko: silna ziara by zmazala tvar
 }

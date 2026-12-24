@@ -315,7 +315,12 @@ void main() {
     if (uLodE[i].x <= 0.0) continue;
     vec3 lp = (uLodInv[i] * vec4(vSvet, 1.0)).xyz;
     vec2 el = lp.xz / uLodE[i];
-    if (dot(el, el) < 1.0 && lp.y < 0.75) discard;
+    if (dot(el, el) > 1.0 || lp.y > 0.75) continue;
+    // len ak je voda vidno cez otvor lode (luc ku kamere prejde vnutri okraja); zvonka by pri korme ostala diera
+    vec3 kl = (uLodInv[i] * vec4(cameraPosition, 1.0)).xyz - lp;
+    float okraj = 0.38 + 0.35 * el.y * el.y;
+    vec2 eo = (lp.xz + kl.xz * (max(0.0, okraj - lp.y) / max(kl.y, 0.01))) / uLodE[i];
+    if (dot(eo, eo) < 1.0) discard;
   }
   vec2 uv = gl_FragCoord.xy / uObrazovka;
   vec3 V = cameraPosition - vSvet;

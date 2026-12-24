@@ -19,7 +19,7 @@ const R = rng(hash(7, 11, 2026));               // vlastny prud nahodnych cisel
 const rnd = (a, b) => a + (b - a) * R();
 
 // ---------- pomocnici na geometriu: farby vo vrcholoch + spojenie do jednej siete ----------
-function farba(g, hex) {
+export function farba(g, hex) {
   g = g.index ? g.toNonIndexed() : g;
   const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; }
@@ -27,7 +27,7 @@ function farba(g, hex) {
   g.deleteAttribute('uv');
   return g;
 }
-function spoj(gs) {
+export function spoj(gs) {
   const out = new THREE.BufferGeometry();
   for (const k of ['position', 'normal', 'color']) {
     const n = gs.reduce((s, g) => s + g.attributes[k].array.length, 0), a = new Float32Array(n);
@@ -77,7 +77,7 @@ const geoRyba = spoj([
   farba(kuzel(0.25, 0.4).rotateX(Math.PI / 2).scale(0.15, 1, 1).translate(0, 0, -0.55), 0xdddddd),
   farba(kuzel(0.1, 0.25, 4).scale(0.3, 1, 1).translate(0, 0.28, 0.05), 0xdddddd),
 ]);
-const geoDelfin = spoj([
+export const geoDelfin = spoj([
   farba(sf(0.5, 10, 8).scale(0.4, 0.4, 1.7), 0x5b7186),
   farba(sf(0.4, 8, 6).scale(0.8, 0.5, 1.5).translate(0, -0.12, 0.05), 0xd2dce3),
   farba(kuzel(0.07, 0.4).rotateX(Math.PI / 2).translate(0, -0.03, 0.95), 0x5b7186),
@@ -95,7 +95,7 @@ function geoKridlo(zakl, hrot, L = 0.9, S = 0.3) {   // jedno (prave) krídlo, k
   g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(a), 3));
   return g;
 }
-function vtak(telo, kridlo, hrot, mierka, chvost) {
+export function vtak(telo, kridlo, hrot, mierka, chvost) {
   const g = new THREE.Group(), pivot = new THREE.Group();
   g.add(new THREE.Mesh(spoj([
     farba(sf(0.12, 7, 5).scale(0.8, 0.8, 1.7), telo), farba(sf(0.07, 6, 5).translate(0, 0.04, 0.2), telo),

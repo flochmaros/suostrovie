@@ -14,7 +14,8 @@ import { vytvorKanoe, vietor, DRUHY, maxPasmo, kolizieLodi, odtlacOdLode, naLoka
 import { vytvorKameru } from './kamera.js';
 import { initDelo, aktualizuj as aktualizujDela, stavDiel } from './delo.js';
 import { initDeloLod, aktualizujDeloLod, nastavTlak, pridajSkusobnyTerc, zrusSkusobneTerce, pocetTercov, vypalSalvu, mierenie } from './delo_lod.js';
-import { vytvorCastice } from './castice.js';
+import { vytvorCastice, MAPA_KRUH } from './castice.js';
+import { HL } from './hladanost.js';
 import { orezVegetaciu, nastavDohladVegetacie } from './vegetacia.js';
 import { najdiCiel, poskod, aktualizujUzly, najdiZber, stavRastlin, nacitajStavRastlin } from './vegetacia.js';
 import { poskodenie, opotrebuj } from './nastroje.js';
@@ -73,7 +74,9 @@ import { initTermal, aktualizujTermal, vPrameni, ponukaKalenia } from './termal.
 import { aktualizujFunkcne, najdiFunkcnu, obsluha, nastavDym } from './funkcne.js';
 import { ZDROJE } from './obsah/zdroje.js';
 import { aktivnySlot, klucSlotu, klucVystroje } from './sloty.js';
-import { initUlohy, hlas as hlasUlohy, aktualizujUlohy, ukazUvod, cielUlohy, prepniOkno as prepniDennik, jeOknoOtvorene as jeDennik, ulozUlohy, nacitajUlohy, stavUloh } from './ulohy.js';
+import { initPlavba, aktualizujPlavbu, spustiPlavbu, stavPlavby } from './plavba_udalosti.js';
+import { initZaver, aktualizujZaver, priSplneni } from './zaver.js';
+import { initUlohy, hlas as hlasUlohy, aktualizujUlohy, ukazUvod, jeSplnena, cielUlohy, prepniOkno as prepniDennik, jeOknoOtvorene as jeDennik, ulozUlohy, nacitajUlohy, stavUloh } from './ulohy.js';
 
 const $ = id => document.getElementById(id);
 const g = vytvorGrafiku();
@@ -104,6 +107,9 @@ udalosti.priSplachu = (x, y, z, s) => {
 };
 initMore(scena);
 initUtesy(scena);
+initPlavba(scena, { oznam: t => oznam(t), ziara: () => MAPA_KRUH, pena: (x, y, z, vx, vy, vz, zivot) => pena.vypust(x, y, z, vx, vy, vz, 0xffffff, zivot),   // udalosti na dlhej plavbe
+  pokoj: () => !HL.u && stavKraken().mod !== 'lod' && !hrac.vBoji });
+initZaver(scena, { hotova: jeSplnena, majak4: () => majaky.some(m => m.def.pasmo === 4 && m.lit), majakov: () => majaky.filter(m => m.lit).length, ostrovov: () => objavene.size, den: () => hodinaZCasu(cas).den });
 initPrudy(scena);                                     // morske prudy (prudy.js)
 priPotopeni(vypustNaklad);                           // potopena lod: naklad vyplava v sudoch (more.js)
 moreUdalosti.priSplachu = udalosti.priSplachu;
@@ -524,7 +530,7 @@ function aktualizujZnackuSuroviny() {
   znackaSuroviny.position.set(c.x, vyskaTerenu(c.x, c.z) + 3 + Math.sin(cas * 3) * 0.15, c.z);
   znackaSuroviny.rotation.y = cas * 1.5; znackaSuroviny.scale.setScalar(0.8 + d / 14);
 }
-initUlohy({ naZemi: typ => ZO_ZDROJA[typ] ? najblizsiZdroj(typ) : najblizsiPredmet(hrac.poz.x, hrac.poz.z, 200, typ), lod: () => ({ x: kanoe.poz.x, z: kanoe.poz.y }), poz: () => (vKanoe || naPalube ? { x: kanoe.poz.x, z: kanoe.poz.y } : hrac.poz), smer: () => kam.yaw, lodUroven: () => Math.max(0, ...lode.map(maxPasmo)), lodenice: () => ulozLodenice().map(([x, z]) => ({ x, z })), oznam, zvuk: () => zvuky.zober(),
+initUlohy({ naZemi: typ => ZO_ZDROJA[typ] ? najblizsiZdroj(typ) : najblizsiPredmet(hrac.poz.x, hrac.poz.z, 200, typ), lod: () => ({ x: kanoe.poz.x, z: kanoe.poz.y }), poz: () => (vKanoe || naPalube ? { x: kanoe.poz.x, z: kanoe.poz.y } : hrac.poz), smer: () => kam.yaw, lodUroven: () => Math.max(0, ...lode.map(maxPasmo)), lodenice: () => ulozLodenice().map(([x, z]) => ({ x, z })), oznam, splnena: priSplneni, zvuk: () => zvuky.zober(),
   zavrel: cezEsc => { if (cezEsc) $('start').style.display = 'flex'; else zamkni(); } });   // po Esc prehliadac mys nezamkne hned -> pauza
 addEventListener('lov', e => hlasUlohy(e.detail.typ, e.detail.id));   // strelba a lov (strely.js, zivocichy_lov.js, nepriatelia.js, harpuna.js)
 addEventListener('vyrobene', e => { const r = e.detail; if (r.vysledok) hlasUlohy('vyrob', r.vysledok[0]); if (r.id) hlasUlohy('vyrob', r.id); });
@@ -575,8 +581,20 @@ const uhol = smer => ((Math.atan2(-Math.sin(smer), Math.cos(smer)) * 180 / Math.
 // pasmo: hlaska pri prechode (hysteria 1.5 s, aby neblikala na hranici)
 let pasmoAkt = 0, pasmoNove = 0, pasmoCas = 0, pasmoNapis = 0;
 const PAS_FARBY_HUD = ['#30d5c8', '#8fbf4a', '#ff7a3c', '#8fa6c0', '#c2a8e8'];
+let casVarPasma = 0; const varovanePasmo = {};      // pasmo -> cas posledneho varovania
+// plavis rovno do pasma, na ktore lod nestaci: povedz to uz ~350 m vopred, nech sa da otocit
+function varujPredPasmom(dt, p, n) {
+  if ((casVarPasma -= dt) > 0) return;
+  casVarPasma = 1;
+  if (!(vKanoe || naPalube) || kanoe.rychlost() < 1.5) return;
+  const d = 350, r = kanoe.rych, l = r.length(), n2 = pasmo(p.x + r.x / l * d, p.z + r.y / l * d), m = maxPasmo(kanoe);
+  if (n2 <= n || n2 <= (m >= 4 ? 5 : m) || cas - (varovanePasmo[n2] ?? -999) < 240) return;
+  varovanePasmo[n2] = cas;
+  oznam(`⚠ Pred tebou je pásmo ${n2} · ${PASMA[n2].meno}. Tvoja loď tam neobstojí – najprv si priprav: ${PASMA[n2].lod}`);
+}
 function hlaskaPasma(dt, p) {
   const n = pasmo(p.x, p.z);
+  varujPredPasmom(dt, p, n);
   if (n !== pasmoNove) { pasmoNove = n; pasmoCas = 0; } else pasmoCas += dt;
   if (n !== pasmoAkt && (pasmoCas > 1.5 || !pasmoAkt)) {
     pasmoAkt = n;
@@ -903,6 +921,8 @@ function aktualizuj(dt) {
   aktualizujHarpunu(dt, cas, { vKanoe, kanoe });
   bod('kraken+more+harpuna');
   aktualizujUtesy(dt, hrac.poz.x, hrac.poz.z);
+  aktualizujPlavbu(dt, cas, { lod: kanoe, vLodi: vKanoe || naPalube });
+  aktualizujZaver(cas, kamera);
   bod('utesy');
   const ohne = aktualizujOhne(dt, cas, hrac.poz, vietor);
   hrac.model.updateWorldMatrix(true, false);
@@ -987,6 +1007,7 @@ window.hra = {
   prudy: () => konzolaPrudov((x, z) => teleportDev(x, z), () => ({ aktivna: kanoe, naLodi: vKanoe || naPalube })),
   g, hrac, kamera, objavene, oznam, get kanoe() { return kanoe; }, lode, kam, scena, zobrate, sloty, stavPreziti,
   hodina: hodinaHry, bledi: () => stavBledych(), rezia: stavRezie, hluk, bledyZoz: zoznamBledych, bledyAI: v => (bledyNast.ai = v ?? !bledyNast.ai), bledySem: () => bledySem(hrac)?.id, vykuk: () => vykukniSem(hrac)?.id ?? 'nie je strom',
+  plavba: id => id ? spustiPlavbu(id, kanoe) : stavPlavby(), zaver: priSplneni,
   pevnost: () => PEVNOST, kraken: stavKraken, polozene: zoznamPolozenych, strely: stavStrely, vystrel: vystrelProjektil, harpuna: stavHarpuny,
   nepriatelia: zoznamNepriatelov, spawn: druh => spawnPriHracovi(druh, hrac.poz),
   ludia: klip => skuskaLudi(scena, hrac.poz, vyskaTerenu, kam.yaw, klip),

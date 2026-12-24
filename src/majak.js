@@ -190,7 +190,7 @@ function modelMajaka(rnd) {
   g.add(luc, svetlo, ziara);
   return { g, ruina, oprava, lesenie, luc, svetlo, ziara, sklo, kuzly: [k1, k2] };
 }
-function modelFlase() {
+export function modelFlase() {
   const g = new THREE.Group();
   const sklo = new THREE.MeshStandardMaterial({ color: 0x6fb89a, transparent: true, opacity: 0.6, roughness: 0.1, emissive: 0x2a6a50, emissiveIntensity: 0.6 });
   const telo = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.28, 8).rotateZ(Math.PI / 2), sklo);
