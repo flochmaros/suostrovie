@@ -1,33 +1,7 @@
 // Zahrada strazcov (pasmo 1): velky ostrov s horou na severe, utes s vodopadom do jazierka, potok na juh do malej zatoky,
 // terasovite juzne svahy so zarastenou ovocnou zahradou strazcov (mango, banany, ananas - len tu), plaz na JV.
-import { noise, fbm, ridge, smooth, clamp, hmin, hmax, dist, distUsecka, elipsa, profil, rng } from './pomoc.js';
-import { uCas, uNoc } from '../ocean.js';
-
-// Tecuca voda: uv.y = vzdialenost v metroch po smere toku (rastie dolu / po prude), uv.x = 0..1 napriec.
-// Pruhy sa posuvaju s casom hry (uCas z ocean.js), v noci stmavnu.
-function tokMaterial(T, { farba, svetla, rychlost, hustota, alfa }) {
-  const m = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, side: T.DoubleSide, depthWrite: false });
-  m.onBeforeCompile = sh => {
-    sh.uniforms.uCas = uCas; sh.uniforms.uNoc = uNoc;
-    sh.uniforms.uFarba = { value: new T.Color(farba) }; sh.uniforms.uSvetla = { value: new T.Color(svetla) };
-    sh.uniforms.uRych = { value: rychlost }; sh.uniforms.uHust = { value: hustota }; sh.uniforms.uAlfa = { value: alfa };
-    sh.vertexShader = 'varying vec2 vTuv;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvTuv = uv;');
-    sh.fragmentShader = `varying vec2 vTuv; uniform float uCas, uNoc, uRych, uHust, uAlfa; uniform vec3 uFarba, uSvetla;
-      float th(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-      float ts(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-        return mix(mix(th(i), th(i + vec2(1, 0)), f.x), mix(th(i + vec2(0, 1)), th(i + 1.0), f.x), f.y); }
-    ` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      float tk = uCas * uRych;
-      float a = ts(vec2(vTuv.x * 7.0, (vTuv.y - tk) * uHust));
-      float b = ts(vec2(vTuv.x * 15.0 + 3.0, (vTuv.y - tk * 1.7) * uHust * 2.1));
-      float n = a * 0.6 + b * 0.4;
-      float okraj = smoothstep(0.35, 0.5, abs(vTuv.x - 0.5));
-      vec3 c = mix(uFarba, uSvetla, smoothstep(0.45, 0.8, n));
-      diffuseColor.rgb = c * (1.0 - 0.7 * uNoc);
-      diffuseColor.a = uAlfa * (0.7 + 0.3 * n) * (1.0 - okraj * 0.6);`);
-  };
-  return m;
-}
+import { noise, fbm, ridge, smooth, clamp, hmin, hmax, dist, distUsecka, elipsa, profil, rng, kamenGeo } from './pomoc.js';
+import { tokMaterial } from './potok.js';
 
 const SEED = 7150, TAU = Math.PI * 2;
 const HP = 13;                         // hladina jazierka pod vodopadom (m)
@@ -151,6 +125,7 @@ export default {
       if (dist(x, z, JAZ[0], JAZ[1]) < 9.5 && h < HP + 0.6) return null;   // jazierko
       if (chodnik(x, z) < 1.4 || dist(x, z, CHATA[0], CHATA[1]) < 6) return null;
       if (h > 44) return 'vrchol';
+      if (potok(x, z) < 2.4 && z > JAZ[1]) return null;           // v koryte nic nerastie
       if (potok(x, z) < 13 && z > JAZ[1]) return h < 2.4 && z > 120 ? 'plaz' : 'dolina';
       if (z < -34 || h > 23) return 'les';
       if (h < 2.6) return 'plaz';
@@ -162,6 +137,7 @@ export default {
   flase: [FLASA],
   pamiatkyNahlad: [[JAZ[0], JAZ[1], 9, 'jazierko + vodopád'], [CHATA[0], CHATA[1], 5, 'chatrč'], [ZATOKA[0], ZATOKA[1], 11, 'zátoka']],
 
+  sladka: (x, z) => dist(x, z, JAZ[0], JAZ[1]) < 11 || (z > JAZ[1] && z < 100 && potok(x, z) < 2.8),
   pamiatky(P) {
     const T = P.THREE, obj = [], kol = [], r = rng(SEED + 3), d = new T.Object3D(), col = new T.Color();
     const kamenM = P.mat(0xffffff, { flatShading: true });
@@ -196,15 +172,25 @@ export default {
       steny.push([px, dol + TS * 0.5 - 0.05, pz, Math.atan2(-ax, -az) + (r() - 0.5) * 0.15, 2.3 + r() * 0.4, TS + 0.5, 0.75, (r() - 0.5) * 0.1, (r() - 0.5) * 0.08]);
       kol.push([+px.toFixed(1), +pz.toFixed(1), 1.0]);
     }
-    instancie(new T.BoxGeometry(1, 1, 1), kamenM, steny, [0x9b968a, 0x8a8478, 0xa8a090, 0x7f8a74]);
+    // kazdy usek = nasucho kladeny mur z kamenov v radoch, hore nerovno rozpadnuty
+    const kusy = [[], []];
+    for (const [px, py, pz, ry, sir, vys, , rx, rz] of steny) {
+      const c = Math.cos(ry), sn = Math.sin(ry), dolu = py - vys / 2, rady = 5;
+      for (let v = 0; v < rady; v++) for (let u = 0; u < 4; u++) {
+        if (v === rady - 1 && r() < 0.55 || v === rady - 2 && r() < 0.15) continue;
+        const o = ((u + 0.5 + (v % 2) * 0.35) / 4 - 0.55) * sir + (r() - 0.5) * 0.1, h = (vys + 0.1) / rady, hl = (r() - 0.5) * 0.16;
+        kusy[r() < 0.5 ? 0 : 1].push([px + o * c + hl * sn, dolu + (v + 0.5) * h, pz - o * sn + hl * c, ry + (r() - 0.5) * 0.25, sir / 4 * (0.58 + r() * 0.14), h * 0.62, 0.42 + r() * 0.1, rx, rz + (r() - 0.5) * 0.1]);
+      }
+    }
+    kusy.forEach((k, i) => instancie(kamenGeo(T, 21 + i * 9, 0.75, 1), kamenM, k, [0x9b968a, 0x8a8478, 0xa8a090, 0x7b8468, 0x948c7c]));
 
     // --- kamenny chodnik / schody od plaze k jazierku ---
     const dosky = [];
     for (const [x, z] of prevzorkuj(CHOD, 1.25)) {
       const ox = (r() - 0.5) * 0.4, oz = (r() - 0.5) * 0.4;
-      dosky.push([x + ox, P.vyska(x + ox, z + oz) + 0.06, z + oz, r() * 0.6 - 0.3 + 0.2, 1.3 + r() * 0.5, 0.3, 0.8 + r() * 0.3]);
+      dosky.push([x + ox, P.vyska(x + ox, z + oz) + 0.0, z + oz, r() * 6.28, 0.72 + r() * 0.25, 0.3, 0.6 + r() * 0.2]);
     }
-    instancie(new T.BoxGeometry(1, 1, 1), kamenM, dosky, [0xb5ad9c, 0xa29a88, 0xc2b9a5, 0x8f9a82]);
+    instancie(kamenGeo(T, 5, 0.42), kamenM, dosky, [0xb5ad9c, 0xa29a88, 0xc2b9a5, 0x8f9a82]);
 
     // --- rozpadnuta chatrc zahradnika ---
     const ch = new T.Group(), hy = P.vyska(CHATA[0], CHATA[1]);
@@ -246,7 +232,7 @@ export default {
       const rr = 8.2 + r() * 1.5, x = JAZ[0] + Math.cos(a) * rr, z = JAZ[1] + Math.sin(a) * rr, s = 0.5 + r() * 0.7;
       kamene.push([x, P.vyska(x, z) + s * 0.2, z, r() * 6, s * 1.3, s, s * 1.1, r(), r()]);
     }
-    instancie(new T.IcosahedronGeometry(1, 0), kamenM, kamene, [0x8f8a80, 0x7c8a70, 0x9a948a]);
+    instancie(kamenGeo(T, 13), kamenM, kamene, [0x8f8a80, 0x7c8a70, 0x9a948a]);
 
     // --- vodopad: od hrany utesu (zarez) po hladinu jazierka ---
     let zPata = JAZ[1] - 4, zVrch = null;
@@ -277,7 +263,7 @@ export default {
     const pi = instancie(new T.IcosahedronGeometry(1, 0), penaM, pena, [0xffffff]); pi.castShadow = false;
 
     // --- tecuca voda: potocik nad vodopadom a potok z jazierka do zatoky (pas nad dnom koryta) ---
-    const potokTok = tokMaterial(T, { farba: 0x3fa7c9, svetla: 0xbfeeff, rychlost: 1.6, hustota: 0.7, alfa: 0.8 });
+    const potokTok = tokMaterial(T, { farba: 0x2c8a99, svetla: 0x9fdce0, rychlost: 1.6, hustota: 0.7, alfa: 0.85 });
     const stuha = (body, sirka, dy) => {
       const poz = [], ind = [], uvs = []; let yPred = 1e9, dlzka = 0;
       body.forEach(([x, z], i) => {
@@ -295,7 +281,19 @@ export default {
     stuha(prevzorkuj([[-3, -64], [2, zVrch]], 1.5), 1.6, 0.3);
     const tok = prevzorkuj(POT, 2).filter(([x, z]) => dist(x, z, JAZ[0], JAZ[1]) > 6.5);
     const koniec = tok.findIndex(([x, z]) => P.vyska(x, z) < -0.4);
-    stuha(koniec > 0 ? tok.slice(0, koniec + 1) : tok, 2.8, 0.3);
+    stuha(koniec > 0 ? tok.slice(0, koniec + 1) : tok, 4.6, 0.3);
+    // kamene po oboch brehoch, obcas aj v prude
+    const breh = [], sucho = koniec > 0 ? tok.slice(0, koniec) : tok;
+    sucho.forEach(([x, z], i) => {
+      const [bx, bz] = sucho[Math.min(sucho.length - 1, i + 1)], [ax, az] = sucho[Math.max(0, i - 1)], l = Math.hypot(bx - ax, bz - az) || 1;
+      for (const s of [-1, 1]) for (let k = 0; k < 3; k++) {
+        if (r() < 0.3) continue;
+        const o = s * (1.55 + r() * 0.75), p = (r() - 0.5) * 2, q = 0.14 + r() * r() * 0.5, kx = x - (bz - az) / l * o + (bx - ax) / l * p, kz = z + (bx - ax) / l * o + (bz - az) / l * p;
+        breh.push([kx, P.vyska(kx, kz) + q * 0.2, kz, r() * 6, q * 1.35, q * 0.8, q, r() * 0.3, r() * 0.3]);
+      }
+      if (r() < 0.16) { const q = 0.25 + r() * 0.25, o = (r() - 0.5) * 1.2; breh.push([x + o, P.vyska(x + o, z) + 0.2, z, r() * 6, q * 1.3, q, q]); }
+    });
+    instancie(kamenGeo(T, 33, 1, 1), kamenM, breh, [0x8f8a80, 0x7c8a70, 0x9a948a, 0x77736a]);
 
     return { objekty: obj, kolizie: kol };
   },

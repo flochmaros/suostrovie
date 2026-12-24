@@ -91,6 +91,7 @@ const MENOVANE = OSTROVY.map(({ id, def, x, z }) => {
 });
 for (const o of MENOVANE) o.pasmo = pasmo(o.x, o.z);
 export const MENOVANE_OSTROVY = MENOVANE;
+export const sladkaVodaPri = (x, z) => MENOVANE.some(o => o.sladka && Math.hypot(x - o.x, z - o.z) < o.ext && o.sladka(x - o.x, z - o.z));   // potok / jazierko na dosah
 nastavVodneZony(MENOVANE.flatMap(o => (o.voda?.kruhy || []).map(([x, z, r]) => [o.x + x, o.z + z, r])));   // ostrov moze mat vlastnu farbu vody (zatoka)
 // ostrov, ktoreho stvorec terenu obsahuje bod (rucne navrhnute maju prednost), inak ostrov bunky
 export function ostrovNa(x, z) {

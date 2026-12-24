@@ -253,7 +253,7 @@ function zapal(m, ticho = false) {
   upokojenePasma.set(m.def.pasmo, m.def.tlmenie ?? 0.4);
   m.objaveny = true;
   if (!ticho) {
-    zvuky.majak(); m.pocatok = cas;
+    zvuky.majak(); m.pocatok = cas; ctx.slava?.(`${m.def.meno} svieti!`);
     ctx.oznam(`🔥 ${m.def.meno} svieti! More v pásme sa upokojí.`);
     ctx.oznam('Pri majáku sa zobudíš, ak omdlieš (E pri päte veže)');
     ctx.nastavPostel(m.budenie);

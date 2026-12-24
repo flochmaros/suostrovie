@@ -97,6 +97,7 @@ export default {
   pamiatkyNahlad: [[PEC[0], PEC[1], 3, 'pec'], [MOLO[0], MOLO[1], 2, 'mólo'], [SUS[0], SUS[1], 2, 'sušiak'], [HRNCE[0], HRNCE[1], 1.5, 'hrnce'],
     [POT[0][0], POT[0][1], 5, 'prameň']],
 
+  sladka: (x, z) => POT.slice(1).some((b, i) => { const [ax, az] = POT[i], dx = b[0] - ax, dz = b[1] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - ax - dx * t, z - az - dz * t) < 3; }),
   pamiatky(P) {
     const T = P.THREE;
     const K = new Map();                // material -> geometrie (na konci 1 siet na material)

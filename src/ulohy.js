@@ -166,6 +166,7 @@ function vykresliHud() {
     ciel = miestoUlohy(a.u);
     html = `<div class="u-blok${jeNova ? ' u-nova' : ''}">${jeNova ? (minula ? `<div class="u-splnene">✓ ${minula}</div>` : '') + '<span class="u-stitok">Nová úloha</span>' : ''}`
       + `<div class="u-nadpis">${UI.dennik} ${a.kap.meno}</div><div class="u-text">${a.u.text}</div>`
+      + (a.u === a.kap.ulohy[0] && a.kap !== KAPITOLY[0] ? `<div class="u-preco"><b>Nová kapitola:</b> ${a.kap.ciel}</div>` : '')
       + (a.u.preco ? `<div class="u-preco">${a.u.preco}</div>` : '')
       + (n > 1 ? `<div class="u-postup"><span class="u-pas"><i style="width:${Math.min(x, n) / n * 100}%"></i></span><b class="uloha-p">${Math.min(x, n)}/${n}</b></div>` : '')
       + (ciel ? '<div class="u-smer"><svg viewBox="0 0 24 24"><path d="M12 2l8 19-8-5-8 5z"/></svg><span></span></div>' : '')
@@ -193,7 +194,7 @@ function obnovSmer() {
   el.classList.toggle('u-tu', tu);
   el.firstElementChild.style.transform = `rotate(${uhol}deg)`;
   const strana = STRANY[Math.round((Math.atan2(dx, -dz) * 180 / Math.PI + 360) / 45) % 8];
-  el.lastElementChild.textContent = tu ? 'Si na mieste' : `${ciel.meno ? ciel.meno + ' · ' : ''}${d < 1000 ? `${d < 10 ? Math.round(d) : Math.round(d / 5) * 5} m` : `${(d / 1000).toFixed(1).replace('.', ',')} km`} · ${strana}`;
+  el.lastElementChild.textContent = tu ? (ciel.blizko === 2 && ciel.meno ? `${ciel.meno} je tu` : 'Si na mieste') : `${ciel.meno ? ciel.meno + ' · ' : ''}${d < 1000 ? `${d < 10 ? Math.round(d) : Math.round(d / 5) * 5} m` : `${(d / 1000).toFixed(1).replace('.', ',')} km`} · ${strana}`;
 }
 
 // ---------- uvod novej hry: tri vety, potom zmizne (alebo klavesou / klikom) ----------
@@ -258,7 +259,7 @@ function stranyUloh() {
       `<div class="d-postup"><span class="d-pas"><i style="width:${Math.min(x, n) / n * 100}%"></i></span><b>${Math.min(x, n)}/${n}</b></div>` +
       (odm ? `<div class="d-odmena"><span>Odmena</span>${odm}</div>` : '') + '</div>';
     if (zostava[1]) prava += `<div class="d-dalej"><div class="d-stitok">Ďalej</div>${casti(zostava[1])[0]}</div>`;
-    if (zostava.length > 2) prava += `<p class="d-skryte">… a ďalšie ${zostava.length - 2}</p>`;
+    if (k.cesta) prava += `<div class="d-dalej"><div class="d-stitok">Cesta kapitolou</div>${k.cesta.join(' → ')}</div>`;
   } else prava += '<div class="d-hotovo">✓ Kapitola dokončená</div>';
   if (splnene.length) prava += `<details class="d-splnene"${splneneOtvorene ? ' open' : ''}><summary>Splnené (${splnene.length})</summary><ul>` +
     splnene.map(u => `<li>${casti(u)[0]}</li>`).join('') + '</ul></details>';

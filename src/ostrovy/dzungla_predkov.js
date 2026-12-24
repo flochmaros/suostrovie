@@ -1,6 +1,7 @@
 // Dzungla predkov (pasmo 3, daleko na severe): velky dzunglovy ostrov so strmymi krasovymi vezami, hlboka dolina s riekou,
 // ktora ustie do zalivu na juhu (da sa vplavat kanoe), a ruiny chramu predkov na plosine v doline.
 // Jedine miesto s gumovnikom (zivica). API: src/ostrovy/index.js
+import { potokSKamenmi } from './potok.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -92,6 +93,7 @@ export default {
 
   pamiatkyNahlad: [[CHRAM[0], CHRAM[1], 30, 'chram predkov'], [ZALIV[0], ZALIV[1], 10, 'zaliv'], [8, -95, 6, 'pramen']],
 
+  sladka(x, z) { if (z < -100 || z > -30) return false; const g = z < -45 ? 0 : 1, a = RIEKA[g], b = RIEKA[g + 1], t = (z - a[1]) / (b[1] - a[1]); return Math.abs(x - a[0] - (b[0] - a[0]) * t) < (z < -90 ? 5 : 3.2); },
   pamiatky(P) {
     const sk = stavebnica();
     const kolizie = [];
@@ -196,24 +198,18 @@ export default {
     }
 
     // ---------- horny tok potoka (nad hladinou mora): priehladna stuha vody po dne koryta ----------
-    const poz = [], idx = [];
-    const N = 40;
-    for (let i = 0; i <= N; i++) {
-      const z = -95 + 70 * i / N;                         // od pramena (-95) po z = -25, kde uz je more
-      const seg = z < -45 ? 0 : 1, a = RIEKA[seg], b = RIEKA[seg + 1], t = (z - a[1]) / (b[1] - a[1]), x = a[0] + (b[0] - a[0]) * t;
-      const yv = P.vyska(x, z) + 0.3;
-      poz.push(x - 2.6, yv, z, x + 2.6, yv, z);
-      if (i) idx.push(2 * i - 2, 2 * i, 2 * i - 1, 2 * i - 1, 2 * i, 2 * i + 1);
+    const toky = [];
+    for (let i = 0; i <= 40; i++) {
+      const z = -95 + 78 * i / 40, seg = z < -45 ? 0 : 1, a = RIEKA[seg], b = RIEKA[seg + 1], t = (z - a[1]) / (b[1] - a[1]), x = a[0] + (b[0] - a[0]) * t;
+      if (P.vyska(x, z) < -1.2) break;                    // tu uz je more
+      toky.push([x + Math.sin(z * 0.21) * 0.5, z]);
     }
-    const gv = new THREE.BufferGeometry();
-    gv.setAttribute('position', new THREE.Float32BufferAttribute(poz, 3)); gv.setIndex(idx); gv.computeVertexNormals();
-    const potok = new THREE.Mesh(gv, P.mat(0x3f9fbf, { transparent: true, opacity: 0.72, roughness: 0.15, side: THREE.DoubleSide }));
-    potok.castShadow = false;
+    const potok = potokSKamenmi(THREE, P, toky, { sirka: 9, breh: 2.6, rozptyl: 1.3, r });
     // pramen: male jazierko pod runovym kamenom
-    const jaz = new THREE.Mesh(new THREE.CircleGeometry(4.5, 14).rotateX(-Math.PI / 2), potok.material);
+    const jaz = new THREE.Mesh(new THREE.CircleGeometry(4.5, 24).rotateX(-Math.PI / 2), P.mat(0x2c8a99, { transparent: true, opacity: 0.8, roughness: 0.15 }));
     jaz.position.set(8, P.vyska(8, -95) + 0.35, -95); jaz.castShadow = false;
 
-    return { objekty: [...sk.hotovo(P), potok, jaz], kolizie };
+    return { objekty: [...sk.hotovo(P), ...potok, jaz], kolizie };
   },
 };
 

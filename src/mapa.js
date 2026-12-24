@@ -466,7 +466,7 @@ function kresliNaviSvet(hra) {
   let sx = _v.x, sy = _v.y;
   const za = _v.z > 1;
   if (za) { sx = -sx; sy = -sy; }
-  if (za || Math.abs(sx) > 0.9 || Math.abs(sy) > 0.84) { const k = Math.max(Math.abs(sx) / 0.9, Math.abs(sy) / 0.84, 1e-3); sx /= k; sy /= k; }
+  if (za || Math.abs(sx) > 0.9 || Math.abs(sy) > 0.84) { const k = Math.max(Math.abs(sx) / 0.55, sy > 0 ? sy / 0.6 : -sy / 0.35, 1e-3); sx /= k; sy /= k; }   // vnutorny ram: okraje patria panelom HUD
   if (naviSvet.dataset.id !== String(cl.id) + cl.t) { naviSvet.dataset.id = String(cl.id) + cl.t; naviSvet.innerHTML = ik(TYPY[cl.t].tvar, TYPY[cl.t].farba) + '<span></span><small></small>'; }
   naviSvet.children[1].textContent = cl.n;
   naviSvet.children[2].textContent = vzdialenost(d);

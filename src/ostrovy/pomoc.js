@@ -82,3 +82,14 @@ export function elipsa(x, z, a, b, uhol = 0) {
   const c = Math.cos(uhol), s = Math.sin(uhol), u = x * c + z * s, v = -x * s + z * c;
   return Math.hypot(u / a, v / b);       // 1 = na okraji elipsy
 }
+
+// nepravidelny kamen (T = Three.js): gula zdeformovana sumom, vrch oseknuty na vysku `plocho` (platna, kvader muru)
+export function kamenGeo(T, seed, plocho = 1, detail = 2) {
+  const g = new T.IcosahedronGeometry(1, detail), a = g.attributes.position;
+  for (let i = 0; i < a.count; i++) {
+    const x = a.getX(i), y = a.getY(i), z = a.getZ(i), k = 1 + 0.3 * noise(x * 1.4 + seed, y * 1.4, z * 1.4) + 0.1 * noise(x * 4, y * 4 + seed, z * 4);
+    a.setXYZ(i, x * k, Math.min(y * k, plocho + 0.05 * noise(x * 3, z * 3, seed)), z * k);
+  }
+  g.computeVertexNormals();
+  return g;
+}

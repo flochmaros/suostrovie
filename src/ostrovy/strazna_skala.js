@@ -105,16 +105,7 @@ export default {
     };
     const kocka = new T.BoxGeometry(1, 1, 1);
 
-    // nepravidelny kamen: gula zdeformovana sumom, vrch oseknuty na `plocho` (platna) - ziadne hladke kocky
-    const kamenGeo = (seed, plocho = 1) => {
-      const g = new T.IcosahedronGeometry(1, 2), a = g.attributes.position;
-      for (let i = 0; i < a.count; i++) {
-        const x = a.getX(i), y = a.getY(i), z = a.getZ(i), k = 1 + 0.3 * P.noise(x * 1.4 + seed, y * 1.4, z * 1.4) + 0.1 * P.noise(x * 4, y * 4 + seed, z * 4);
-        a.setXYZ(i, x * k, Math.min(y * k, plocho + 0.05 * P.noise(x * 3, z * 3, seed)), z * k);
-      }
-      g.computeVertexNormals();
-      return g;
-    };
+    const kamenGeo = (seed, plocho) => P.kamenGeo(T, seed, plocho);
     const tony = (im, zaklad, mach = 0) => {                         // kazdy kus trochu iny odtien, niektore zamachnate
       const c = new T.Color(), m = new T.Color(0x74855a);
       for (let i = 0; i < im.count; i++) { c.set(zaklad).multiplyScalar(0.8 + r() * 0.35); if (r() < mach) c.lerp(m, 0.35 + r() * 0.4); im.setColorAt(i, c); }

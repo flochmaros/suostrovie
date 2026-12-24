@@ -851,7 +851,8 @@ function material(vietor, opts = {}) {
       vCely = 0.0;
       ${cely ? `if (uClona > 0.5) { vec2 k0 = cameraPosition.xz, kd = uClonaHrac - k0; float kt = dot(ip - k0, kd) / max(dot(kd, kd), 0.01);
         float kl = 0.55 + 0.24 * clamp(kt, 0.0, 1.0) * length(kd);      // sirka pasu rastie od kamery k hracovi (ako vyhlad)
-        vCely = (1.0 - smoothstep(kl, kl + 0.3, length(ip - k0 - kd * clamp(kt, 0.0, 1.0)))) * step(kt, 0.97); }` : ''}
+        vCely = (1.0 - smoothstep(kl + 0.1, kl + 0.16, length(ip - k0 - kd * clamp(kt, 0.0, 1.0)))) * step(kt, 0.97);       // uzky prechod: strom je bud cely, alebo nie je (ziadna sietka)
+        vCely = max(vCely, 1.0 - smoothstep(1.7, 1.76, length(ip - k0))); }` : ''}
       vVyska = clamp(position.y / ${gradH.toFixed(3)}, 0.0, 1.0);
       float w = sin(uCas * 1.1 + ip.x * 0.05 + ip.y * 0.07) * 0.7 + sin(uCas * 2.7 + ip.x * 0.31 + ip.y * 0.17) * 0.3;
       transformed.xz += vec2(w, w * 0.6) * ${vietor.toFixed(5)} * vy * vy;`);

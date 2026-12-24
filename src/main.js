@@ -6,7 +6,7 @@ import { zasahni, aktualizujBoj, initBoj, stav as bojStav } from './boj.js';
 import { initHarpunu, pripojLano, aktualizujHarpunu, harpunaTaha, napovedaHarpuny, stavHarpuny } from './harpuna.js';
 import { initStrely, vstupStrely, aktualizujStrely, mieriSa, napovedaStrelby, najdiLeziace, zoberLeziace, ulozStrely, nacitajStrely, ulozPrask, nacitajPrask, zoomMierenia, stavStrely, vystrelProjektil } from './strely.js';
 import { initVstup, klavesy, mys, stlacene, stlac, spotrebuj, koniecSnimku } from './vstup.js';
-import { initSvet, aktualizujSvet, vyskaTerenu, ostrovPri, startovaciaPozicia, najblizsiPredmet, zober, zobrate, uzlyPri, BIOM_MENO, pasmo, PASMA, MENOVANE_OSTROVY } from './svet.js';
+import { sladkaVodaPri, initSvet, aktualizujSvet, vyskaTerenu, ostrovPri, startovaciaPozicia, najblizsiPredmet, zober, zobrate, uzlyPri, BIOM_MENO, pasmo, PASMA, MENOVANE_OSTROVY } from './svet.js';
 import { vytvorOcean, vyskaVody, priliv, uNoc, stopaLode, uVlnySila } from './ocean.js';
 import { initHororovaZona, aktualizujOdliv, aktualizujHororovuZonu, naznakTicha, hororovaZona, stavZony } from './horor_zona.js';
 import { vytvorHraca } from './hrac.js';
@@ -96,7 +96,7 @@ initZivocichy(scena);
 initNepriatelia(scena);
 initKraken(scena, { oznam: t => oznam(t), kam: { zatras: k => kam.zatras(k) }, hrac, cas: () => cas, lod: () => kanoe, naLodi: () => vKanoe || naPalube, naPalube: () => naPalube });   // suboj s krakenom (kraken_suboj.js)
 initBledi(scena, g.renderer, kamera);
-initMajaky(scena, { oznam: t => oznam(t), nastavPostel: p => { postel = p; } });   // majaky, strazca, flase so spravami (src/majak.js)
+initMajaky(scena, { oznam: t => oznam(t), nastavPostel: p => { postel = p; }, slava: t => { $('ostrov').innerHTML = `${t}<small>Lampa po rokoch opäť horí</small>`; $('ostrov').style.opacity = 1; casNapisu = 7; } });   // majaky, strazca, flase so spravami (src/majak.js)
 nepUdalosti.priZabiti = (id, def) => { pocitaj('porazeni'); hlasUlohy('zabi', id); oznam(`☠ ${def.meno} porazený`); if (def.boss) setTimeout(() => oznam('🏆 Z trofejí strážcu sa dá vyrobiť niečo výnimočné…'), 600); };
 udalosti.priSplachu = (x, y, z, s) => {
   zvuky.splach(Math.min(s, 1) * 0.6);
@@ -505,11 +505,11 @@ function spi(d, noc) {
   postel = [d.x - Math.sin(d.u) * 1.2, d.z - Math.cos(d.u) * 1.2];
   const z = $('zatmenie'); z.style.opacity = 1;
   setTimeout(() => {
-    const h = hodinaHry(), dalej = noc ? ((6 - h + 24) % 24) : 1;   // noc -> do 6:00, cez den 1 hodina
+    const h = hodinaHry(), dalej = noc ? ((6.75 - h + 24) % 24) : 1;   // noc -> do 6:45 (uz je svetlo), cez den 1 hodina
     cas += sekundDoHodiny(cas, (h + dalej) % 24);                     // cas -> hodina nie je rovnomerny, preto cez den_noc.js
     snapExpozicia();
-    stavPreziti.hlad = Math.max(5, stavPreziti.hlad - dalej * 2.5);
-    stavPreziti.smad = Math.max(5, stavPreziti.smad - dalej * 3);
+    stavPreziti.hlad = Math.max(20, stavPreziti.hlad - dalej * 2);
+    stavPreziti.smad = Math.max(20, stavPreziti.smad - dalej * 2);
     const podStrechouSpanok = podStrechou(d.x, d.z, d.y + 1.2);   // hamaka pod strechou = plne zdravie + uschnes
     stavPreziti.zdravie = podStrechouSpanok ? 100 : Math.min(100, stavPreziti.zdravie + dalej * 8);
     if (podStrechouSpanok) { nastavMokrotu(0); oznam('☂ V úkryte si sa vyspal do sucha a zotavil'); }
@@ -673,7 +673,7 @@ function aktualizuj(dt) {
       if (!u) oznam(d.id === 'mapa_pokladu' ? 'Mapa ukazuje len miesta, ktoré už poznáš' : 'Na útržku je len to, čo už poznáš');
       else { odober(d.id, 1); vykresliInventar(); hrac.drz(vybranyPredmet()); zvuky.zober(); if (u2) zvuky.poklad?.(); oznam(`🗺 ${d.id === 'mapa_pokladu' ? 'Mapa pokladu' : 'Útržok'} ukazuje ostrov: ${u.smer}, asi ${u.vzd} m${u2 ? ` a ďalší: ${u2.smer}, asi ${u2.vzd} m` : ''} – pozri mapu (<kbd>N</kbd>)`); }
     } else if (d?.jedlo) {
-      if (zjedz(d)) { pocitaj('jedla'); hlasUlohy('zjedz'); odober(d.id, 1); vykresliInventar(); zvuky.zober(); oznam(`Zjedol si: ${d.ikona} ${d.meno}`); }
+      if (zjedz(d)) { pocitaj('jedla'); hlasUlohy('zjedz'); odober(d.id, 1); vykresliInventar(); zvuky.zober(); oznam(`Zjedené: ${d.ikona} ${d.meno}`); }
       else oznam('Nie si hladný ani smädný');
     } else if (d?.polozit === 'taborak') {                // polozit taborak pred postavu
       const x = hrac.poz.x - Math.sin(hrac.smer) * 1.9, z = hrac.poz.z - Math.cos(hrac.smer) * 1.9;
@@ -745,6 +745,7 @@ function aktualizuj(dt) {
     const zber = !blizko && !predmet && !ohen && !stare && !stojaca && !funk && !ulovok && najdiZber(hrac.poz.x, hrac.poz.z, -Math.sin(hrac.smer), -Math.cos(hrac.smer));
     const more = !blizko && !predmet && !ohen && !stojaca && !funk && !ulovok && !zber && najdiMorskyZber(hrac.poz.x, hrac.poz.y, hrac.poz.z);
     const kal = zivy && !blizko && !predmet && !ohen && !funk && !ulovok && !zber && ponukaKalenia(hrac);   // teply pramen (termal.js)
+    const pramen = zivy && !blizko && !predmet && !ohen && !funk && !ulovok && !zber && !more && !hrac.plava && stavPreziti.smad < 95 && sladkaVodaPri(hrac.poz.x, hrac.poz.z);   // potok na ostrove (ostrov ma sladka(x, z, P))
     const lezi = zivy && !blizko && najdiLeziace(hrac.poz.x, hrac.poz.y, hrac.poz.z);   // hodeny ostep / kamen na zemi (strely.js)
     if (lezi && stlacene('KeyE')) { if (zoberLeziace(lezi) && !hrac.plava) hrac.zdvihni(); }
     if (kal?.akcia && stlacene('KeyE')) kal.akcia();
@@ -768,6 +769,7 @@ function aktualizuj(dt) {
     else if (zber) napoveda = `<kbd>E</kbd> ${zber.text[0].toLowerCase()}${zber.text.slice(1)}`;
     else if (more) napoveda = `<kbd>E</kbd> ${more.text}`;
     else if (kal) napoveda = kal.text;
+    else if (pramen) { napoveda = '<kbd>E</kbd> napiť sa z potoka'; if (stlacene('KeyE')) { stavPreziti.smad = Math.min(100, stavPreziti.smad + 30); hrac.zdvihni(); zvuky.splach(0.4); oznam(`${UI.voda} Čerstvá voda osviežila`); hlasUlohy('zjedz'); } }
     if (lezi) napoveda = `<kbd>E</kbd> ${lezi.text}`;
     else if (!hrac.plava && (!napoveda || (zber && !stare))) {
       const u = najdiCiel(uzlyPri(hrac.poz.x, hrac.poz.z), hrac.poz.x, hrac.poz.z, -Math.sin(hrac.smer), -Math.cos(hrac.smer), vybranyPredmet()?.nastroj?.typ);
