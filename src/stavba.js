@@ -245,7 +245,8 @@ export function aktualizujStavby(o) {
       else if (zaplat(rezim.rec)) {
         if (!s.specialne) poloz(p);
         sluzby.pad?.();
-        if (!mozeZaplatit(rezim.rec) || s.specialne) { sluzby.oznam?.(`${rezim.rec.ikona ?? ''} Postavené: ${rezim.rec.meno ?? PREDMETY[rezim.rec.vysledok?.[0]]?.meno ?? rezim.typ}`); zrusStavanie(); return ''; }
+        if (!mozeZaplatit(rezim.rec) || s.specialne || s.prichyt === 'volne') {   // nabytok a stanice = 1 kus; steny a podlahy sa stavaju dalej
+          sluzby.oznam?.(`${rezim.rec.ikona ?? ''} Postavené: ${rezim.rec.meno ?? PREDMETY[rezim.rec.vysledok?.[0]]?.meno ?? rezim.typ}`); zrusStavanie(); return ''; }
       }
     }
   }

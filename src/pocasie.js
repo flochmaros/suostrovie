@@ -16,7 +16,7 @@
 // (dazd, vlny, narazy, blesky) hlboky ~1500 m a potom sa vyjasni.
 import * as THREE from 'three';
 import { SLNKO, FARBA_HMLY } from './grafika.js';
-import { VODA, uNoc, uKaust, upokojenePasma, burkaVlny } from './ocean.js';
+import { VODA, uNoc, uKaust, uMokraZem, upokojenePasma, burkaVlny } from './ocean.js';
 import { initNoc, aktualizujNoc } from './noc.js';
 import { pasmoPlynule } from './svet.js';
 import { dazd as zvukDazd, noc as zvukNoc, hrom } from './zvuk.js';
@@ -243,15 +243,15 @@ void main() {
   vec3 c = (col * a + colK * a2 * (1.0 - a)) / max(alfa, 1e-4);
   // stena burkoveho frontu na obzore: tmava, rozstrapkana, blesky vnutri
   float ca = dot(sm, uFrSmer);
-  if (uFrStr > 0.002 && ca > 0.03) {
+  if (uFrStr > 0.002 && ca > 0.01) {
     float dist = uFrD / ca;
     float top = uFrH / sqrt(uFrH * uFrH + dist * dist);                 // sin(vyska hornej hrany)
-    float ang = atan(sm.y, sm.x);
+    float ang = atan(sm.x * uFrSmer.y - sm.y * uFrSmer.x, ca);        // uhol od stredu steny: sev atan je za chrbtom frontu, nie v oblohe
     float rag = (fbm(vec2(ang * 6.0, 1.3) + uOff * 4.0) - 0.5) * 0.7 + (fbm(vec2(ang * 22.0, h * 25.0)) - 0.5) * 0.18;
     float t2 = top * (1.0 + rag);
-    float st = min(1.0, smoothstep(t2, t2 - 0.05 - 0.25 * top, h) * smoothstep(0.03, 0.3, ca) * uFrStr * 1.6);
+    float st = smoothstep(t2, t2 - 0.05 - 0.25 * top, h) * (1.0 - pow(1.0 - smoothstep(0.0, 1.0, ca) * min(1.0, uFrStr * 1.4), 3.0));   // boky steny sa stracaju plynule, nie zvislou hranou
     float v = clamp(h / max(t2, 0.01), 0.0, 1.0);
-    vec3 sc = mix(vec3(0.02, 0.026, 0.04), vec3(0.2, 0.23, 0.28), v * v);
+    vec3 sc = mix(vec3(0.07, 0.085, 0.115), vec3(0.24, 0.27, 0.32), v * v);
     sc *= 0.6 + 0.8 * fbm(vec2(ang * 14.0, h * 16.0));
     sc += vec3(0.7, 0.78, 1.0) * uFrFlash * (0.25 + 1.1 * fbm(vec2(ang * 9.0 + 3.0, h * 12.0)));
     float al2 = st + alfa * (1.0 - st);
@@ -758,7 +758,7 @@ export function aktualizujPocasie(dt, cas, stred) {
   zvukDazd(dazd, pod);
   zvukNoc(noc * (1 - dazd), pod);
   // noc: farebne ladenie obrazu, svietiaci plankton + meduzy, svetlusky
-  uNoc.value = noc; uKaust.value = 0.06 + 0.94 * svetlo;
+  uNoc.value = noc; uKaust.value = 0.06 + 0.94 * svetlo; uMokraZem.value = clamp01(uMokraZem.value + (dazd > 0.05 ? dazd / 12 : -1 / 80) * Math.min(dt, 1));   // zmokne za ~15 s, schne ~80 s
   if (g.uNocGrad) g.uNocGrad.value = noc * (1 - flash);
   aktualizujNoc(cas, noc, dazd, stred);
 

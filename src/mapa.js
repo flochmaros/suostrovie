@@ -470,8 +470,11 @@ function kresliNaviSvet(hra) {
   if (naviSvet.dataset.id !== String(cl.id) + cl.t) { naviSvet.dataset.id = String(cl.id) + cl.t; naviSvet.innerHTML = ik(TYPY[cl.t].tvar, TYPY[cl.t].farba) + '<span></span><small></small>'; }
   naviSvet.children[1].textContent = cl.n;
   naviSvet.children[2].textContent = vzdialenost(d);
-  naviSvet.style.left = ((sx * 0.5 + 0.5) * innerWidth) + 'px';
-  naviSvet.style.top = ((-sy * 0.5 + 0.5) * innerHeight) + 'px';
+  let nx = (sx * 0.5 + 0.5) * innerWidth; const ny = (-sy * 0.5 + 0.5) * innerHeight;
+  const uh = document.getElementById('uloha-hud')?.getBoundingClientRect();       // text ulohy ostane citatelny: znacka sa zastavi pri jeho okraji
+  if (uh?.width && ny - 45 < uh.bottom && nx + 45 > uh.left) nx = uh.left - 45;
+  naviSvet.style.left = nx + 'px';
+  naviSvet.style.top = ny + 'px';
   naviSvet.style.display = 'block';
 }
 

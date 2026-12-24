@@ -116,6 +116,7 @@ function miestoUlohy(u) {
   if (u.kde === 'lodenica') { const l = najblizsie(ctx.lodenice(), ctx.poz()), k = ctx.lod();
     if (l && u.typ === 'lod' && Math.hypot(k.x - ctx.poz().x, k.z - ctx.poz().z) > 5 && !ctx.lodenice().some(b => Math.hypot(b.x - k.x, b.z - k.z) < 30)) return { ...k, meno: 'Tvoja loď', blizko: 4 };   /* najprv dovez lod */ return l && { ...l, meno: 'Lodenica', blizko: 12 }; }
   if (u.kde === 'dielna') { const o = ostrov('ohniva_hora'), b = zDielne(0, 91); return o && { x: o.x + b[0], z: o.z + b[1], meno: 'Dielňa predkov' }; }
+  if (u.kde && u.typ === 'mat') { const o = ostrov(u.kde), p = ctx.poz(), m = o && Math.hypot(o.x - p.x, o.z - p.z) < o.R * 1.2 && ctx.naZemi(u.ciel); if (m) return { x: m.position.x, z: m.position.z, meno: PREDMETY[u.ciel].meno, blizko: 2 }; }   // si na ostrove: sipka k najblizsiemu lozisku
   if (u.kde) { const o = ostrov(u.kde); return o && { x: o.x, z: o.z, meno: o.meno, blizko: o.R }; }
   switch (u.typ) {
     case 'sprava': { const f = polohaFlase(0) || polohaFlase(1); return f && { x: f.x, z: f.z, blizko: 6 }; }

@@ -476,11 +476,14 @@ initTahak(() => {                                        // F1: ktore skupiny kl
 initVystroj(hrac, t => oznam(t), kam, triesky);
 let napovedaZbrane = false;
 initInventar(() => { hrac.drz(vybranyPredmet()); if (!napovedaZbrane && hrac.zbran !== 'pest') { napovedaZbrane = true; oznam('⚔ Ľavé tlačidlo = sek, klikaj rýchlo = kombo, podrž = silný úder'); } });
-const najblizsiStrom = () => {
-  const u = uzlyPri(hrac.poz.x, hrac.poz.z).filter(u => !u.zniceny && (u.typ === 'palma' || u.typ === 'strom')).sort((a, b) => Math.hypot(a.x - hrac.poz.x, a.z - hrac.poz.z) - Math.hypot(b.x - hrac.poz.x, b.z - hrac.poz.z))[0];
+// najblizsia rastlina / lozisko, z ktoreho je surovina (strom, bambus, hlinena jama, gumovnik, obsidian)
+const ZO_ZDROJA = { drevo: ['palma', 'strom'], bambus: ['bambus'], hlina: ['hlina'], zivica: ['gumovnik'], obsidian: ['obsidian'] };
+const najblizsiZdroj = typ => {
+  const p = hrac.poz, d = u => Math.hypot(u.x - p.x, u.z - p.z);
+  const u = uzlyPri(p.x, p.z).filter(u => !u.zniceny && ZO_ZDROJA[typ].includes(u.typ)).sort((a, b) => d(a) - d(b))[0];
   return u && { position: { x: u.x, z: u.z } };
 };
-initUlohy({ naZemi: typ => typ === 'drevo' ? najblizsiStrom() : najblizsiPredmet(hrac.poz.x, hrac.poz.z, 200, typ), lod: () => ({ x: kanoe.poz.x, z: kanoe.poz.y }), poz: () => (vKanoe || naPalube ? { x: kanoe.poz.x, z: kanoe.poz.y } : hrac.poz), smer: () => kam.yaw, lodUroven: () => Math.max(0, ...lode.map(maxPasmo)), lodenice: () => ulozLodenice().map(([x, z]) => ({ x, z })), oznam, zvuk: () => zvuky.zober(),
+initUlohy({ naZemi: typ => ZO_ZDROJA[typ] ? najblizsiZdroj(typ) : najblizsiPredmet(hrac.poz.x, hrac.poz.z, 200, typ), lod: () => ({ x: kanoe.poz.x, z: kanoe.poz.y }), poz: () => (vKanoe || naPalube ? { x: kanoe.poz.x, z: kanoe.poz.y } : hrac.poz), smer: () => kam.yaw, lodUroven: () => Math.max(0, ...lode.map(maxPasmo)), lodenice: () => ulozLodenice().map(([x, z]) => ({ x, z })), oznam, zvuk: () => zvuky.zober(),
   zavrel: cezEsc => { if (cezEsc) $('start').style.display = 'flex'; else zamkni(); } });   // po Esc prehliadac mys nezamkne hned -> pauza
 addEventListener('lov', e => hlasUlohy(e.detail.typ, e.detail.id));   // strelba a lov (strely.js, zivocichy_lov.js, nepriatelia.js, harpuna.js)
 addEventListener('vyrobene', e => { const r = e.detail; if (r.vysledok) hlasUlohy('vyrob', r.vysledok[0]); if (r.id) hlasUlohy('vyrob', r.id); });
@@ -742,10 +745,10 @@ function aktualizuj(dt) {
     const funk = !blizko && !predmet && !ohen && !stare && !stojaca && najdiFunkcnu(hrac.poz.x, hrac.poz.z, -Math.sin(hrac.smer), -Math.cos(hrac.smer));   // truhlica, pec, hamaka...
     const obs = funk && obsluha(funk, sluzbyStavieb());
     const ulovok = !blizko && !predmet && !ohen && !stare && !stojaca && !funk && najdiUlovok(hrac.poz.x, hrac.poz.z);
-    const zber = !blizko && !predmet && !ohen && !stare && !stojaca && !funk && !ulovok && najdiZber(hrac.poz.x, hrac.poz.z, -Math.sin(hrac.smer), -Math.cos(hrac.smer));
-    const more = !blizko && !predmet && !ohen && !stojaca && !funk && !ulovok && !zber && najdiMorskyZber(hrac.poz.x, hrac.poz.y, hrac.poz.z);
+    const pramen = zivy && !blizko && !predmet && !ohen && !funk && !ulovok && !hrac.plava && stavPreziti.smad < 90 && sladkaVodaPri(hrac.poz.x, hrac.poz.z);   // potok na ostrove (ostrov ma sladka(x, z)); pred zberom ma prednost
+    const zber = !pramen && !blizko && !predmet && !ohen && !stare && !stojaca && !funk && !ulovok && najdiZber(hrac.poz.x, hrac.poz.z, -Math.sin(hrac.smer), -Math.cos(hrac.smer));
+    const more = !pramen && !blizko && !predmet && !ohen && !stojaca && !funk && !ulovok && !zber && najdiMorskyZber(hrac.poz.x, hrac.poz.y, hrac.poz.z);
     const kal = zivy && !blizko && !predmet && !ohen && !funk && !ulovok && !zber && ponukaKalenia(hrac);   // teply pramen (termal.js)
-    const pramen = zivy && !blizko && !predmet && !ohen && !funk && !ulovok && !zber && !more && !hrac.plava && stavPreziti.smad < 95 && sladkaVodaPri(hrac.poz.x, hrac.poz.z);   // potok na ostrove (ostrov ma sladka(x, z, P))
     const lezi = zivy && !blizko && najdiLeziace(hrac.poz.x, hrac.poz.y, hrac.poz.z);   // hodeny ostep / kamen na zemi (strely.js)
     if (lezi && stlacene('KeyE')) { if (zoberLeziace(lezi) && !hrac.plava) hrac.zdvihni(); }
     if (kal?.akcia && stlacene('KeyE')) kal.akcia();

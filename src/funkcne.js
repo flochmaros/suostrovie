@@ -130,7 +130,9 @@ export function obsluha(d, h) {
     if (bezi.length) info.push(pec && !st.p ? `čaká ${bezi.length}×` : `${pec ? 'pečie' : 'suší'} sa ${bezi.length}× (${mmss(Math.max(...bezi.map(s => s.t)))})`);
     const inf = info.length ? ' · ' + info.join(' · ') : '';
     if (hotove.length) return { text: `<kbd>E</kbd> vybrať ${hotove.length}× ${PREDMETY[TAB[hotove[0].typ]].ikona}${inf}`, akcia: () => {
-      for (const s of hotove) { if (h.pridaj(TAB[s.typ], 1)) { h.oznam('Batoh je plný'); break; } st.sl.splice(st.sl.indexOf(s), 1); if (pec) dispatchEvent(new CustomEvent('lov', { detail: { typ: 'upec' } })); h.oznam(`+1 ${PREDMETY[TAB[s.typ]].ikona} ${PREDMETY[TAB[s.typ]].meno}`); }
+      const vzate = new Map();
+      for (const s of hotove) { if (h.pridaj(TAB[s.typ], 1)) { h.oznam('Batoh je plný'); break; } st.sl.splice(st.sl.indexOf(s), 1); if (pec) dispatchEvent(new CustomEvent('lov', { detail: { typ: 'upec' } })); vzate.set(TAB[s.typ], (vzate.get(TAB[s.typ]) || 0) + 1); }
+      for (const [id, n] of vzate) h.oznam(`+${n} ${PREDMETY[id].ikona} ${PREDMETY[id].meno}`);
     } };
     if (vlozit) return { text: `<kbd>E</kbd> ${pec ? 'vložiť do pece' : 'zavesiť na sušiak'}: ${v.ikona} ${v.meno}${inf}`, akcia: () => {
       h.odober(v.id, 1); st.sl.push({ typ: v.id, t: pec ? CAS_PECE * (1 + st.sl.length * 0.25) : CAS_SUSENIA, hotove: false });

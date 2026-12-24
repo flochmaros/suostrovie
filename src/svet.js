@@ -5,7 +5,7 @@ import { BEZ_OPTIM } from './vykon.js';
 import * as THREE from 'three';
 import { ImprovedNoise } from 'three/addons/math/ImprovedNoise.js';
 import { hash, rng } from './nahoda.js';
-import { uCas, uPriliv, uNoc, uKaust, nastavVodneZony } from './ocean.js';
+import { uCas, uPriliv, uNoc, uKaust, uMokraZem, nastavVodneZony } from './ocean.js';
 import { postavVegetaciu, uvolniVegetaciu } from './vegetacia.js';
 import { PREDMETY } from './obsah/predmety.js';
 import { OSTROVY, MAX_EXT } from './ostrovy/index.js';
@@ -387,10 +387,10 @@ export const matTeren = new THREE.MeshStandardMaterial({ vertexColors: true, rou
 matTeren.defaultAttributeValues = { aDet: [0, 0, 0] };   // geometria bez aDet (napr. jaskyna) = bez detailov
 matTeren.onBeforeCompile = sh => {
   sh.uniforms.uCas = uCas; sh.uniforms.uNoc = uNoc; sh.uniforms.uKaust = uKaust;
-  sh.uniforms.uPriliv = uPriliv;
+  sh.uniforms.uPriliv = uPriliv; sh.uniforms.uMokraZem = uMokraZem;
   sh.vertexShader = 'varying vec3 vSvetP;\nattribute vec4 aPiesok;\nvarying vec4 vPiesok;\nattribute vec3 aDet;\nvarying vec3 vDet;\n' + sh.vertexShader.replace('#include <begin_vertex>',
     '#include <begin_vertex>\nvSvetP = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvPiesok = aPiesok;\nvDet = aDet;');
-  sh.fragmentShader = 'uniform float uCas;\nuniform float uPriliv;\nuniform float uNoc;\nuniform float uKaust;\nvarying vec3 vSvetP;\nvarying vec4 vPiesok;\nvarying vec3 vDet;\n' + KAUSTIKA + SUM_T + sh.fragmentShader
+  sh.fragmentShader = 'uniform float uCas;\nuniform float uPriliv;\nuniform float uNoc;\nuniform float uKaust;\nuniform float uMokraZem;\nvarying vec3 vSvetP;\nvarying vec4 vPiesok;\nvarying vec3 vDet;\n' + KAUSTIKA + SUM_T + sh.fragmentShader
     .replace('#include <color_fragment>', `#include <color_fragment>
       // prechod piesok -> trava: nie ostra ciara, ale trsy travy v piesku (sum v 2 velkostiach)
       float blizkoT = exp(-length(vViewPosition) / 16.0);        // zblizka jemne steblá, z dialky len mäkký prechod (bez blikania)
@@ -427,7 +427,9 @@ matTeren.onBeforeCompile = sh => {
         diffuseColor.rgb *= 1.0 + ((t1 - 0.5) * 0.4 + (t2 - 0.5) * 0.45) * vDet.z;
         diffuseColor.rgb *= mix(vec3(1.0), vec3(1.12, 1.02, 0.8), smoothstep(0.55, 0.8, t2) * vDet.z * 0.6);
       }
-      diffuseColor.rgb *= mix(vec3(1.0), vec3(0.84, 0.78, 0.66), (1.0 - smoothstep(-0.1, 1.0, nadVodou)) * step(-0.6, nadVodou));   // mokry piesok: zlatobezovy, nie hnedy`)
+      diffuseColor.rgb *= mix(vec3(1.0), vec3(0.84, 0.78, 0.66), (1.0 - smoothstep(-0.1, 1.0, nadVodou)) * smoothstep(-3.0, -0.4, nadVodou));   // mokry piesok: zlatobezovy, nie hnedy; do hlbky plynulo (nie rovna ciara na dne)
+      diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(0.6, 0.5, 0.38), vec3(0.74, 0.8, 0.68), zelen), uMokraZem * smoothstep(-0.2, 0.4, nadVodou));   // dazd: zem stmavne do teplej hnedej`)
+    .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.62, uMokraZem);')
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       float hl = uPriliv - vSvetP.y;
       totalEmissiveRadiance += vec3(0.85, 1.0, 0.95) * kaustika(vSvetP.xz, uCas * 1.3) * diffuseColor.rgb * (1.0 - 0.995 * uNoc) * uKaust

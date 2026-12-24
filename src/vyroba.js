@@ -136,7 +136,7 @@ function stanicaHtml(r) {
   }
   return Object.entries(STANICE).map(([k, m]) => {
     const pri = jeStanicaBlizko(k);
-    return `<span class="vy-stanica${pri ? ' pri' : ''}${r?.stanica === k ? (pri ? ' treba' : ' treba chyba') : ''}">${m}: ${pri ? 'si pri nej ✔' : stanicaBezStrechy(k) ? 'bez strechy ☂' : 'ďaleko'}</span>`;
+    return `<span class="vy-stanica${pri ? ' pri' : ''}${r?.stanica === k ? (pri ? ' treba' : ' treba chyba') : ''}">${m}: ${pri ? 'máš po ruke ✔' : stanicaBezStrechy(k) ? 'bez strechy ☂' : 'ďaleko'}</span>`;
   }).join('');
 }
 
