@@ -61,7 +61,7 @@ export function aktualizujVietorHud(dt, { lod = null, vLodi = false } = {}) {
   if (lod.kotva) t = '⚓ Na kotve – plachta zvinutá';
   else if (!ma) t = 'Vesluješ – vietor skoro necítiš';
   else if (!hore) t = 'Drž <kbd>Shift</kbd> = plachta hore';
-  else if (al < PL.mrtvaMax - 0.1) { t = 'Proti vetru – križuj!'; c = 'zle'; }
+  else if (al < PL.mrtvaMax - 0.1) { const ide = Math.abs(lod.rychlost?.() ?? 0) > 4; t = ide ? 'Vietor je proti – ťahajú ťa veslá' : 'Proti vetru – križuj!'; c = ide ? 'stred' : 'zle'; }
   else if (lod.vyvetrava > 0.5) { t = 'Plachta vyvetráva – pritiahni'; c = 'stred'; }
   else { const u = Math.round(lod.ucinnost * 100); t = `Plachta ${u} %`; c = u >= 70 ? 'dobre' : u >= 35 ? 'stred' : 'zle'; }
   if (hore && lod.naklonCiel > PL.naklonVoda * 0.8) { t = 'Povoľ plachtu! (→ / ↓)'; c = 'zle'; }

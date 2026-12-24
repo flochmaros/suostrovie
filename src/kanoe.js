@@ -557,6 +557,8 @@ export function vytvorKanoe(scena, x, z, { pena, zvuky }, druh = 'kanoe') {
         vf *= b; vr *= b; k.uhlRych *= b;
       }
       const nfx = -Math.sin(k.smer), nfz = -Math.cos(k.smer), nrx = Math.cos(k.smer), nrz = -Math.sin(k.smer);
+      // plytcina pred provou lod pribrzdi: pristatie na plazi netrha trup (strme skaly a utesy ano)
+      if (vf > 2.4 && vyskaTerenu(k.poz.x + nfx * (DLZKA / 2 + 8), k.poz.y + nfz * (DLZKA / 2 + 8)) > -1.3) vf = 2.2 + (vf - 2.2) * Math.exp(-7 * dt);
       k.rych.set(nfx * vf + nrx * vr, nfz * vf + nrz * vr);
 
       // narazenie na breh a stromy: kontroluju sa len body hitboxu, ktore smeruju dopredu (z pasce sa da vzdy vycouvat)

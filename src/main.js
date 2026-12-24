@@ -215,7 +215,9 @@ setInterval(uloz, 5000);
 addEventListener('beforeunload', uloz);
 
 function oznam(text) {
-  const d = document.createElement('div');
+  const druh = text.replace(/\d+/g, '#');                 // to iste hlasenie s novym cislom nahradi stare, nekopi sa
+  for (const e of [...$('oznamy').children]) if (e.dataset.druh === druh && !/^\+/.test(text)) e.remove();
+  const d = document.createElement('div'); d.dataset.druh = druh;
   d.className = 'oznam panel'; d.innerHTML = text;
   $('oznamy').appendChild(d);
   setTimeout(() => d.remove(), 2700);
@@ -526,6 +528,7 @@ function spi(d, noc) {
 }
 
 // ---------- HUD ----------
+const opytane = new Set();                             // na meno sa pyta raz; "Neskor" = pomenujes ho na mape
 let poslednyOstrov = null, casNapisu = 0, caka = null;   // caka = ostrov, ktory ma hrac pomenovat
 const STRANY = ['S', 'SV', 'V', 'JV', 'J', 'JZ', 'Z', 'SZ'];
 const BIOM = BIOM_MENO;
@@ -554,7 +557,7 @@ function hud(dt, p) {
     const kluc = o.bx + ',' + o.bz, novy = !objavene.has(kluc);
     objavene.add(kluc);
     $('ostrov').innerHTML = menoOstrova(o) + `<small>${novy ? 'Nový ostrov objavený!' : (o.podnadpis || BIOM[o.biom]) + (jeBujny(o) ? ' · bujný' : '')}</small>`;
-    if (!jePomenovany(o)) caka = o;                      // este nema meno -> opytame sa hraca (ked sa lod spomali)
+    if (!jePomenovany(o) && !opytane.has(kluc)) { caka = o; opytane.add(kluc); }                      // este nema meno -> opytame sa hraca (ked sa lod spomali)
     $('ostrov').style.opacity = 1;
     casNapisu = 4;
   }

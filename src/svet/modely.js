@@ -814,7 +814,7 @@ function gumovnik(seed) {
   const r = rng(seed), H = 8 + r() * 3;
   const casti = [farbi(new THREE.CylinderGeometry(0.28, 0.48, H, 9, 4), C(0x9a8f7c)).translate(0, H / 2, 0)];
   for (let i = 0; i < 5; i++)                                 // dosky opornych korenov
-    casti.push(farbi(new THREE.BoxGeometry(0.12, 1.6, 1.3), C(0x857a68)).translate(0, 0.6, 0.75).rotateX(-0.25).rotateY(i * 1.26 + r() * 0.3));
+    casti.push(farbi(new THREE.ConeGeometry(0.42, 2.5, 7, 3).scale(0.42, 1, 1).rotateX(-0.42).translate(0, 0.45, 0.62), C(0x968b77)).rotateY(i * 1.26 + r() * 0.3));
   for (let i = 0; i < 4; i++)                                 // biele stopy zivice
     casti.push(farbi(new THREE.BoxGeometry(0.05, 1.2 + r(), 0.02), C(0xece6d2)).translate(0, 2.2 + r(), 0.36).rotateY(r() * PI2));
   const farba = C([0x2c5f2a, 0x36692c][Math.floor(r() * 2)]);

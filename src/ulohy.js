@@ -31,7 +31,7 @@ function postup(u) {
   switch (u.typ) {
     case 'mat': return [pocet(u.ciel), n];
     case 'postav': return [diely.filter(d => d.typ === u.ciel).length, n];
-    case 'pasmo': { const p = ctx.poz(); return [pasmo(p.x, p.z) >= u.ciel ? 1 : 0, 1]; }
+    case 'pasmo': { const p = ctx.poz(), o = u.kde && ostrov(u.kde); return [o ? (Math.hypot(o.x - p.x, o.z - p.z) < o.R * 1.1 + 40 ? 1 : 0) : pasmo(p.x, p.z) >= u.ciel ? 1 : 0, 1]; }   // splni sa az pri ostrove, nie na hranici pasma
     case 'lod': return [ctx.lodUroven() >= u.ciel ? 1 : 0, 1];
     case 'lodenica': return [ctx.lodenice().length, n];
     case 'ohen': return [Math.max(udal.ohen || 0, pocetOhnov()), n];   // taborak sa da postavit cez B aj polozit z listy (F)

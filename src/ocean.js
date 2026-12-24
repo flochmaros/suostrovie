@@ -349,6 +349,9 @@ void main() {
     float pr0 = pruhyPrudu(q0, dir, blizko), pr1 = pruhyPrudu(q1, dir, blizko);
     float prN = pr0 * w0 + pr1 * w1;
     float pruh = smoothstep(0.52, 0.8, prN);
+    // pruh je potrhany na chumace a nitky (bez toho vyzera zblizka ako luc svetla na vode)
+    float trh = (texture2D(uVlnky, q0 / 11.0).r * 0.55 + texture2D(uVlnky, q0 / 2.7).g * 0.45) * w0 + (texture2D(uVlnky, q1 / 11.0 + 0.2).r * 0.55 + texture2D(uVlnky, q1 / 2.7 + 0.2).g * 0.45) * w1;
+    pruh *= mix(smoothstep(0.44, 0.62, trh), 0.45, smoothstep(40.0, 160.0, dist));
     // vlnky zo textury sa posuvaju s vodou
     vec3 m0 = texture2D(uVlnky, (p - fv * f0 * PT) / 8.0).xzy * 2.0 - 1.0;
     vec3 m1 = texture2D(uVlnky, (p - fv * f1 * PT) / 8.0 + 0.37).xzy * 2.0 - 1.0;

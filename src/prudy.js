@@ -9,7 +9,7 @@
 // su vygenerovane okolo pasma 4 tak, aby kazdy ostrov pasma 4 lezal do 300 m od niektoreho prudu. Prepocet: hra.prudy().prepocitaj().
 import * as THREE from 'three';
 import { vyskaTerenu, MENOVANE_OSTROVY, ostrovVBunke, pasmo, polomerRetaze, BUNKA } from './svet.js';
-import { vyskaVody, prudUniformy, stopaLode } from './ocean.js';
+import { vyskaVody, prudUniformy, stopaLode, burkaVlny } from './ocean.js';
 import { klavesy } from './vstup.js';
 import { zvukovyKontext } from './zvuk.js';
 import { PRUDY_DATA } from './obsah/prudy_data.js';
@@ -439,10 +439,12 @@ function aktualizujVizual(dt, cas, sx, sz) {
     }
     if (pr.vek[i] < 1e8) {
       prudNa(pr.x[i], pr.z[i], _v);
-      const th = -Math.atan2(_v.vz, _v.vx), c = Math.cos(th), s = Math.sin(th), L = pr.L[i], W = pr.W[i], y = vyskaVody(pr.x[i], pr.z[i], cas) + 0.07;
-      _m.set(L * c, 0, W * s, pr.x[i], 0, 1, 0, y, -L * s, 0, W * c, pr.z[i], 0, 0, 0, 1);
+      const th = -Math.atan2(_v.vz, _v.vx), c = Math.cos(th), s = Math.sin(th), L = pr.L[i] * (1 - 0.6 * burkaVlny.k), W = pr.W[i];
+      // pruh lezi na vlne: naklonit podla vysky na oboch koncoch (inak trci z vln ako doska)
+      const y1 = vyskaVody(pr.x[i] - c * L * 0.35, pr.z[i] + s * L * 0.35, cas), y2 = vyskaVody(pr.x[i] + c * L * 0.35, pr.z[i] - s * L * 0.35, cas), y = (y1 + y2) / 2 + 0.07;
+      _m.set(L * c, 0, W * s, pr.x[i], (y2 - y1) / 0.7, 1, 0, y, -L * s, 0, W * c, pr.z[i], 0, 0, 0, 1);
       pruhy.setMatrixAt(i, _m);
-      const a = pr.a[i] * 1.1 * den; _col.setRGB(a, a, a); pruhy.setColorAt(i, _col);
+      const dl = Math.hypot(pr.x[i] - sx, pr.z[i] - sz), a = pr.a[i] * 1.1 * den * (1 - 0.65 * burkaVlny.k) * Math.min(1, Math.max(0.15, (dl - 6) / 16));   // tesne pri hracovi a v burke slabsie: tam kresli prud sama voda _col.setRGB(a, a, a); pruhy.setColorAt(i, _col);
     } else { _m.makeScale(0, 0, 0); pruhy.setMatrixAt(i, _m); }
   }
   pruhy.instanceMatrix.needsUpdate = true; pruhy.instanceColor.needsUpdate = true;

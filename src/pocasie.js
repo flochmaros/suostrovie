@@ -510,7 +510,7 @@ const ZEN_DEN = new THREE.Color(0.16, 0.38, 0.72), ZEN_NOC = new THREE.Color(0.0
 const OB_DEN = new THREE.Color(0.62, 0.78, 0.9), OB_NOC = new THREE.Color(0.01, 0.015, 0.035), OB_SUM = new THREE.Color(0.9, 0.5, 0.35), OB_SEDA = new THREE.Color(0.4, 0.43, 0.47);
 const SLF = new THREE.Color(), AMB = new THREE.Color(), HS_SEDA_K = new THREE.Color(), OB_SEDA_K = new THREE.Color(), ZEN_SEDA_K = new THREE.Color();
 // najtmavsia noc: tolko svetla, aby hrac bez fakle videl zem, stromy a nepriatelov par metrov pred sebou
-const ZAKLAD_NOCI = 0.9, HS_ZAKLAD = new THREE.Color(0.2, 0.3, 0.52);
+const ZAKLAD_NOCI = 1.35, HS_ZAKLAD = new THREE.Color(0.2, 0.3, 0.52);
 let expo = -1, expoSnap = false;      // expozicia (oko) dobieha cieľ pomaly
 
 // ---------- hlavna aktualizacia ----------
