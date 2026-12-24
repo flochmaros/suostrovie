@@ -189,13 +189,13 @@ const STRANY = ['sever', 'severovýchod', 'východ', 'juhovýchod', 'juh', 'juho
 function obnovSmer() {
   const el = $('uloha-hud').querySelector('.u-smer');
   if (!el || !ciel) return;
-  const p = ctx.poz(), yaw = ctx.smer(), dx = ciel.x - p.x, dz = ciel.z - p.z, d = Math.hypot(dx, dz), tu = d < (ciel.blizko ?? NA_MIESTE);
+  const p = ctx.poz(), yaw = ctx.smer(), dx = ciel.x - p.x, dz = ciel.z - p.z, d = Math.hypot(dx, dz), tu = ciel.blizko !== 2 && d < (ciel.blizko ?? NA_MIESTE);   // surovina (blizko 2): sipka ukazuje az po strom ci kamen, nad nim je aj znacka (main.js)
   const novy = Math.atan2(dx * Math.cos(yaw) - dz * Math.sin(yaw), -dx * Math.sin(yaw) - dz * Math.cos(yaw)) * 180 / Math.PI;
   uhol = uhol === null ? novy : uhol + ((novy - uhol) % 360 + 540) % 360 - 180;     // najkratsou cestou, aby sa sipka netocila dookola
   el.classList.toggle('u-tu', tu);
   el.firstElementChild.style.transform = `rotate(${uhol}deg)`;
   const strana = STRANY[Math.round((Math.atan2(dx, -dz) * 180 / Math.PI + 360) / 45) % 8];
-  el.lastElementChild.textContent = tu ? (ciel.blizko === 2 && ciel.meno ? `${ciel.meno} je tu` : 'Si na mieste') : `${ciel.meno ? ciel.meno + ' · ' : ''}${d < 1000 ? `${d < 10 ? Math.round(d) : Math.round(d / 5) * 5} m` : `${(d / 1000).toFixed(1).replace('.', ',')} km`} · ${strana}`;
+  el.lastElementChild.textContent = tu ? 'Si na mieste' : `${ciel.meno ? ciel.meno + ' · ' : ''}${d < 1000 ? `${d < 10 ? Math.round(d) : Math.round(d / 5) * 5} m` : `${(d / 1000).toFixed(1).replace('.', ',')} km`} · ${strana}`;
 }
 
 // ---------- uvod novej hry: tri vety, potom zmizne (alebo klavesou / klikom) ----------

@@ -6,7 +6,8 @@ import { SPRAVY } from './obsah/spravy.js';
 import { NEPRIATELIA } from './obsah/nepriatelia.js';
 import { ostrovVBunke, vyskaTerenu, startovaciaPozicia, BUNKA, MENOVANE_OSTROVY } from './svet.js';
 import { upokojenePasma } from './ocean.js';
-import { pocet, odober, vykresli as vykresliInventar } from './inventar.js';
+import { pocet, odober, pridaj, vykresli as vykresliInventar } from './inventar.js';
+import { polozPredmet } from './polozene.js';
 import { PREDMETY } from './obsah/predmety.js';
 import { spawnNepriatela, odstranNepriatela, udalosti as nepUdalosti } from './nepriatelia.js';
 import { stlacene } from './vstup.js';
@@ -236,6 +237,7 @@ function ukazSpravu(i) {
 }
 
 // list z osady (stol, stena): prida ho do Dennika (zalozka Listy) a ukaze; vrati true, ak je novy
+const RUNY = MENOVANE_OSTROVY.flatMap(o => (o.runy || []).map(n => ({ ...n, x: o.x + n.x, z: o.z + n.z })));
 export function precitajSpravu(id) {
   const i = SPRAVY.findIndex(s => s.id === id);
   if (i < 0) return false;
@@ -339,6 +341,8 @@ export function aktualizujMajak(dt, t, { hrac, tma = 0, pesi = true }) {
     }
     if (d < DOSAH && pesi && zivy) panelM = m;
   }
+  // runy na kamenoch (def.runy; tabule v pasme 4 su `napisy` v ruiny_zona.js)
+  const napis = pesi && zivy && RUNY.find(n => Math.hypot(n.x - hx, n.z - hz) < 2.2);
   // flase
   let fl = null, fd = 2.4;
   for (const f of flase) {
@@ -359,6 +363,12 @@ export function aktualizujMajak(dt, t, { hrac, tma = 0, pesi = true }) {
       }
       ukazSpravu(fl.i);
       if (s?.udalost) dispatchEvent(new Event(s.udalost));   // napr. utrzok mapy pripnuty k listu
+    }
+  } else if (napis) {
+    napoveda = `<kbd>E</kbd> ${napis.text || 'prečítať runy'}`;
+    if (stlacene('KeyE')) {
+      const novy = precitajSpravu(napis.id);
+      if (novy && napis.odmena) { const [id, n] = napis.odmena, zvysok = pridaj(id, n); if (zvysok) { polozPredmet(id, zvysok, napis.x + (napis.zem?.[0] ?? 0), napis.z + (napis.zem?.[1] ?? 0)); ctx.oznam('Batoh je plný – zvyšok leží pod schodmi'); } ctx.oznam(`+${n} ${PREDMETY[id].ikona} ${PREDMETY[id].meno}`); }
     }
   } else if (panelM) {
     const m = panelM;

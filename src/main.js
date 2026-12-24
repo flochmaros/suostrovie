@@ -73,7 +73,7 @@ import { initTermal, aktualizujTermal, vPrameni, ponukaKalenia } from './termal.
 import { aktualizujFunkcne, najdiFunkcnu, obsluha, nastavDym } from './funkcne.js';
 import { ZDROJE } from './obsah/zdroje.js';
 import { aktivnySlot, klucSlotu, klucVystroje } from './sloty.js';
-import { initUlohy, hlas as hlasUlohy, aktualizujUlohy, ukazUvod, prepniOkno as prepniDennik, jeOknoOtvorene as jeDennik, ulozUlohy, nacitajUlohy, stavUloh } from './ulohy.js';
+import { initUlohy, hlas as hlasUlohy, aktualizujUlohy, ukazUvod, cielUlohy, prepniOkno as prepniDennik, jeOknoOtvorene as jeDennik, ulozUlohy, nacitajUlohy, stavUloh } from './ulohy.js';
 
 const $ = id => document.getElementById(id);
 const g = vytvorGrafiku();
@@ -480,11 +480,22 @@ let napovedaZbrane = false;
 initInventar(() => { hrac.drz(vybranyPredmet()); if (!napovedaZbrane && hrac.zbran !== 'pest') { napovedaZbrane = true; oznam('⚔ Ľavé tlačidlo = sek, klikaj rýchlo = kombo, podrž = silný úder'); } });
 // najblizsia rastlina / lozisko, z ktoreho je surovina (strom, bambus, hlinena jama, gumovnik, obsidian)
 const ZO_ZDROJA = { drevo: ['palma', 'strom'], bambus: ['bambus'], hlina: ['hlina'], zivica: ['gumovnik'], obsidian: ['obsidian'] };
+let poslZdroj = null;                                  // drzi sa vybraneho stromu, kym iny nie je o 8 m blizsie (sipka neskace)
 const najblizsiZdroj = typ => {
-  const p = hrac.poz, d = u => Math.hypot(u.x - p.x, u.z - p.z);
+  const p = hrac.poz, d = u => Math.hypot(u.x - p.x, u.z - p.z) - (u === poslZdroj ? 8 : 0);
   const u = uzlyPri(p.x, p.z).filter(u => !u.zniceny && ZO_ZDROJA[typ].includes(u.typ)).sort((a, b) => d(a) - d(b))[0];
+  poslZdroj = u ?? null;
   return u && { position: { x: u.x, z: u.z } };
 };
+// zlata sipka nad surovinou, ku ktorej vedie uloha (vidno ju aj cez listy)
+const znackaSuroviny = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.85, 4).rotateX(Math.PI), new THREE.MeshBasicMaterial({ color: 0xffb020, depthTest: false, transparent: true, opacity: 0.95, fog: false, toneMapped: false }));
+znackaSuroviny.renderOrder = 20; znackaSuroviny.visible = false; scena.add(znackaSuroviny);
+function aktualizujZnackuSuroviny() {
+  const c = cielUlohy(), d = c?.blizko === 2 ? Math.hypot(c.x - hrac.poz.x, c.z - hrac.poz.z) : 99;
+  if (!(znackaSuroviny.visible = d < 45 && !vKanoe)) return;
+  znackaSuroviny.position.set(c.x, vyskaTerenu(c.x, c.z) + 3 + Math.sin(cas * 3) * 0.15, c.z);
+  znackaSuroviny.rotation.y = cas * 1.5; znackaSuroviny.scale.setScalar(0.8 + d / 14);
+}
 initUlohy({ naZemi: typ => ZO_ZDROJA[typ] ? najblizsiZdroj(typ) : najblizsiPredmet(hrac.poz.x, hrac.poz.z, 200, typ), lod: () => ({ x: kanoe.poz.x, z: kanoe.poz.y }), poz: () => (vKanoe || naPalube ? { x: kanoe.poz.x, z: kanoe.poz.y } : hrac.poz), smer: () => kam.yaw, lodUroven: () => Math.max(0, ...lode.map(maxPasmo)), lodenice: () => ulozLodenice().map(([x, z]) => ({ x, z })), oznam, zvuk: () => zvuky.zober(),
   zavrel: cezEsc => { if (cezEsc) $('start').style.display = 'flex'; else zamkni(); } });   // po Esc prehliadac mys nezamkne hned -> pauza
 addEventListener('lov', e => hlasUlohy(e.detail.typ, e.detail.id));   // strelba a lov (strely.js, zivocichy_lov.js, nepriatelia.js, harpuna.js)
@@ -868,7 +879,7 @@ function aktualizuj(dt) {
   aktualizujFaklu(dt, { hrac, vLodi: vKanoe || naPalube, dazd: poc.dazd, vietor, zivy });
   aktualizujFunkcne(dt, { dazd: poc.dazd, svetlo: poc.svetlo });
   dymPece.aktualizuj(dt);
-  aktualizujUlohy(dt);
+  aktualizujUlohy(dt); aktualizujZnackuSuroviny();
   ohne.uvarene.forEach(uvarene);
   aktualizujVarenie({ ohen: !vKanoe && !naPalube && !jeOtvoreny() && najblizsiOhen(hrac.poz.x, hrac.poz.z, 5), kamera });
   const podStrechouHrac = !vKanoe && !naPalube && (podStrechou(hrac.poz.x, hrac.poz.z, hrac.poz.y + 1.8) || podStrechouZbrojnice(hrac.poz) || podStrechouOsady(hrac.poz) || podLodenicou(hrac.poz, kamera));   // ukryt pred dazdom (src/ukryt.js)

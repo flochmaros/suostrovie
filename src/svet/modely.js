@@ -815,8 +815,8 @@ function gumovnik(seed) {
   const casti = [farbi(new THREE.CylinderGeometry(0.28, 0.48, H, 9, 4), C(0x9a8f7c)).translate(0, H / 2, 0)];
   for (let i = 0; i < 5; i++)                                 // dosky opornych korenov
     casti.push(farbi(new THREE.ConeGeometry(0.42, 2.5, 7, 3).scale(0.42, 1, 1).rotateX(-0.42).translate(0, 0.45, 0.62), C(0x968b77)).rotateY(i * 1.26 + r() * 0.3));
-  for (let i = 0; i < 4; i++)                                 // biele stopy zivice
-    casti.push(farbi(new THREE.BoxGeometry(0.05, 1.2 + r(), 0.02), C(0xece6d2)).translate(0, 2.2 + r(), 0.36).rotateY(r() * PI2));
+  for (let i = 0; i < 4; i++)                                 // jantarove pramene zivice (podla nich sa gumovnik pozna)
+    casti.push(farbi(new THREE.CapsuleGeometry(0.06, 1.3 + r(), 2, 6), C(0xf0a42c)).translate(0, 2.1 + r() * 0.8, 0.45).rotateY(i * 1.57 + r()));
   const farba = C([0x2c5f2a, 0x36692c][Math.floor(r() * 2)]);
   for (let i = 0; i < 8; i++) {
     const a = r() * PI2, d = i === 0 ? 0 : 1 + r() * 1.8;
@@ -825,8 +825,8 @@ function gumovnik(seed) {
   const misky = [];
   for (let i = 0; i < 2; i++) {
     const a = i * 2.6 + r();
-    misky.push(farbi(new THREE.CylinderGeometry(0.13, 0.09, 0.16, 7), C(0xc9b27a)).translate(Math.cos(a) * 0.42, 1.1 + i * 0.25, Math.sin(a) * 0.42));
-    misky.push(farbi(new THREE.CylinderGeometry(0.11, 0.11, 0.02, 7), C(0xe8dcb0)).translate(Math.cos(a) * 0.42, 1.17 + i * 0.25, Math.sin(a) * 0.42));
+    misky.push(farbi(new THREE.CylinderGeometry(0.2, 0.13, 0.22, 8), C(0xc9b27a)).translate(Math.cos(a) * 0.62, 1.1 + i * 0.25, Math.sin(a) * 0.62));
+    misky.push(farbi(new THREE.CylinderGeometry(0.17, 0.17, 0.03, 8), C(0xf0a42c)).translate(Math.cos(a) * 0.62, 1.2 + i * 0.25, Math.sin(a) * 0.62));
   }
   return { zaklad: spoj(casti), plody: spoj(misky), vyska: H };
 }

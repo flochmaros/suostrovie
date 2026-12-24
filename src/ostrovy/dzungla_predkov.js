@@ -89,6 +89,12 @@ export default {
 
   predmety: { nahodne: ['palica', 'palica', 'kamen'], pocet: 50 },
 
+  podlahy: [],                  // stupne a schody pyramidy (naplni pamiatky())
+  // runy: E = precitat (spravy.js), prvy raz aj odmena
+  runy: [
+    { x: 4, z: 25, id: 'runy_rieka' }, { x: 4, z: 43, id: 'runy_rieka' }, { x: 14, z: -88, id: 'runy_rieka' },
+    { x: 42, z: 34, id: 'runy_chram', text: 'prečítať runy predkov', odmena: ['zivica', 5], zem: [-13, 0] },
+  ],
   flase: [[28, 35.5]],          // nacrt o rude z mociara: na ceste od brany k pyramide (CHRAM - 14, + 1.5)
 
   pamiatkyNahlad: [[CHRAM[0], CHRAM[1], 30, 'chram predkov'], [ZALIV[0], ZALIV[1], 10, 'zaliv'], [8, -95, 6, 'pramen']],
@@ -104,11 +110,16 @@ export default {
     // ---------- stupnovita pyramida (5 stupnov), schody na zapad k rieke ----------
     const STUPNE = [[20, 2.2], [16, 2.0], [12.4, 1.9], [9, 1.8], [6, 1.7]];
     let y = y0;
+    this.podlahy.length = 0;                       // ostrov sa moze postavit viackrat
     for (let i = 0; i < STUPNE.length; i++) {
       const [w, vh] = STUPNE[i];
       sk.kvader(i % 2 ? KAMEN : KAMEN_T, w, vh, w, cx, y + vh / 2, cz);
       // mach prerasta okraje stupna
-      sk.kvader(MACH, w + 0.1, 0.25, w * 0.6, cx + (r() - 0.5) * w * 0.3, y + vh - 0.05, cz + (r() - 0.5) * w * 0.3, 0, r() * 3);
+      // (pas cez cely stupen, len 5 cm cez hranu: otoceny kvader trcal rohmi do vzduchu a prechadzal cez postavu)
+      const m1 = (r() - 0.5) * w * 0.36, m2 = (r() - 0.5) * w * 0.36;
+      if (r() < 0.5) sk.kvader(MACH, w + 0.1, 0.25, w * 0.6, cx, y + vh - 0.05, cz + m1); else sk.kvader(MACH, w * 0.6, 0.25, w + 0.1, cx + m2, y + vh - 0.05, cz);
+      this.podlahy.push({ x: cx, z: cz, u: 0, a: w / 2, b: w / 2, y: y + vh + 0.06 });         // po stupnoch sa da chodit
+      if (i) kolizie.push([cx, cz, w / 2 - 0.9, { yMax: y + vh - 0.5 }]);                       // dovnutra vyssieho stupna sa neda
       // obcas vypadnuty kamen pri pate stupna
       for (let k = 0; k < 3; k++) { const a = r() * 6.28; sk.kamen(KAMEN_T, cx + Math.cos(a) * (w / 2 + 1), y0 + 0.3, cz + Math.sin(a) * (w / 2 + 1), 0.5 + r() * 0.4); }
       y += vh;
@@ -120,12 +131,17 @@ export default {
     // svietiaca runa v svatynke (kamen s modrym znakom)
     sk.kvader(KAMEN_T, 1.2, 1.0, 1.2, cx, y + 0.5, cz);
     sk.runa(RUNA, cx - 0.62, y + 0.55, cz, 0.7, Math.PI / 2);
+    kolizie.push([cx, cz, 0.7]);
+    for (const [mx, mz] of [[-0.25, -0.35], [-0.2, 0.32], [0.3, 0]]) {                       // misky so stuhnutou zivicou (odmena za runy)
+      sk.valec(0x9a7a4a, cx + mx, y + 1.09, cz + mz, 0.2, 0.18, 0, 0, 8); sk.valec(0xf0a42c, cx + mx, y + 1.18, cz + mz, 0.16, 0.05, 0, 0, 8);
+    }
     const vrch = y;
     // schody na zapadnej strane (od paty po vrchol)
     const nSch = 22;
     for (let i = 0; i < nSch; i++) {
       const t = i / nSch, sy = y0 + (vrch - y0) * t, sx = cx - 10.6 + 7.5 * t;
       sk.kvader(i % 3 ? KAMEN : KAMEN_T, 1.2, (vrch - y0) / nSch + 0.05, 3.6, sx + 0.3, sy + (vrch - y0) / nSch / 2, cz);
+      this.podlahy.push({ x: sx + 0.3, z: cz, u: 0, a: 0.6, b: 1.8, y: sy + (vrch - y0) / nSch + 0.03 });
     }
     // runy na celnej strane stupnov
     for (const i of [0, 2]) {
@@ -134,8 +150,8 @@ export default {
       sk.runa(RUNA, cx - w / 2 - 0.05, hy, cz + 4.2, 0.8, Math.PI / 2);
     }
     // kolizie pyramidy: kruhy po obvode spodneho stupna + stred
-    for (let i = -2; i <= 2; i++) for (const [ax, az] of [[i * 4.5, -9], [i * 4.5, 9], [-9, i * 4.5], [9, i * 4.5]]) kolizie.push([cx + ax, cz + az, 2.6]);
-    kolizie.push([cx, cz, 8]);
+    for (let i = -2; i <= 2; i++) for (const [ax, az] of [[i * 4.5, -9], [i * 4.5, 9], [-9, i * 4.5], [9, i * 4.5]])
+      if (ax !== -9 || az) kolizie.push([cx + ax, cz + az, 2.6, { yMax: y0 + 1.7 }]);        // na zapade ostava medzera pre schody
 
     // ---------- alej stlpov od brany k pyramide (niektore zlomene, jeden lezi) ----------
     const bx = cx - 30, bz = cz;                        // brana pri rieke

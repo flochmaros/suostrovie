@@ -137,7 +137,7 @@ Pamäť projektu je **`STAV.md`** (nástenka), nie hlava jednej session. Platia 
 - Nový zdroj (strom, kameň…): `src/obsah/zdroje.js` + druh a hustota v `src/vegetacia.js` (`DRUHY`, `BIOMY`).
 - Dev režim v hre: **F2**.
 - Testovanie bez hrania: v konzole `hra.sim(sekundy, ['KeyW'], ['Mys0'])`, `hra.otoc(yaw, pitch)`.
-- Nový ručný ostrov: súbor v `src/ostrovy/` + riadok v `OSTROVY` a `MAX_EXT` (`index.js`); teleport v konzole `hra.naOstrov('id')`.
+- Nový ručný ostrov: súbor v `src/ostrovy/` + riadok v `OSTROVY` a `MAX_EXT` (`index.js`); teleport v konzole `hra.naOstrov('id')`. Nepovinné polia: `podlahy` (pochôdzne plochy, schody), `runy: [{ x, z, id, text, odmena }]` = kameň, ktorý sa číta na E do Denníka (`obsah/spravy.js`) a prvýkrát dá odmenu.
 - Výhradné suroviny ostrovov (bambus len na Šumivom háji, hlina na Hlinisku…) sú v `SUOSTROVIE.md` – nepridávať ich inam.
 
 ## Pracovný štýl (spätná väzba 19. 11. 2026)

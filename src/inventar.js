@@ -309,7 +309,7 @@ export function initInventar(onZmena) {
     if (ek && tahany.P === sloty && PREDMETY[sloty[tahany.i]?.typ]?.vybava) dispatchEvent(new CustomEvent('naVybavu', { detail: { id: sloty[tahany.i].typ, slot: ek.dataset.ekv } }));
     const s = pod?.closest('.slot');
     if (s) presunMedzi(tahany.P, tahany.i, s.dataset.z === 's' ? sklad : sloty, +s.dataset.i);
-    else if (otvoreny && !ek && !pod?.closest('#batoh, #lista, #tip')) vyhod(tahany.P, tahany.i, Infinity);   // pustene mimo okna batohu = vyhodit cely stoh
+    else if (otvoreny && !ek && !pod?.closest('#batoh, #lista, #tip, #krok-panel')) vyhod(tahany.P, tahany.i, Infinity);   // pustene mimo okna batohu = vyhodit cely stoh
     tahany = null; duch.style.display = 'none';
     zmena();
   });
