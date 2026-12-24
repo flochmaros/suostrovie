@@ -137,7 +137,7 @@
   #zranenie { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity .25s;
               background: radial-gradient(ellipse at center, rgba(180,0,0,0) 45%, rgba(190,10,10,.75) 100%); }
   #smrt { display: none; position: fixed; inset: 0; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
-          background: rgba(4,34,54,.84); color: var(--text-svetly); font: 700 46px var(--font-nadpis); z-index: 20; pointer-events: auto; }
+          background: rgba(4,34,54,.84); color: var(--text-svetly); font: 700 clamp(26px, 3.4vw, 46px) var(--font-nadpis); text-align: center; padding: 0 6vw; box-sizing: border-box; z-index: 20; pointer-events: auto; }
   #smrt button { padding: 12px 30px; border: 0; border-radius: 30px; background: linear-gradient(#ffa183, #ff8a6b); color: #4a1608; font: 800 20px Nunito, system-ui, sans-serif; cursor: pointer; }
   #menu-hl, #nacitaj { position: fixed; inset: 0; z-index: 100; display: none; flex-direction: column; align-items: center; justify-content: center; color: #fff; text-align: center;
            background: linear-gradient(#f6c98a 0%, #e9a27c 22%, #3f93a8 52%, #0d4f66 80%, #06293a 100%); overflow: hidden; transition: opacity .6s; }

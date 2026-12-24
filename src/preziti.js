@@ -123,7 +123,7 @@ const PRICINY = { hlad: 'od hladu', smad: 'od smädu', chlad: 'od zimy', lava: '
 function umri(pricina, kto = '') {
   if (stav.mrtvy) return;
   stav.zdravie = 0;
-  stav.mrtvy = true;
+  stav.mrtvy = true; stav.vBoji = pricina === 'nepriatel';
   const t = document.getElementById('smrt-text'); if (t) t.textContent = `Zatmelo sa ti pred očami ${PRICINY[pricina] ?? 'od zranení'}${kto ? ` (${kto})` : ''}…`;
   if (udalosti.priSmrti) udalosti.priSmrti(pricina);
 }
@@ -181,7 +181,8 @@ export function rozmazanie() {
 
 // po smrti: bezpecne hodnoty (inventar sa nemeni)
 export function oziv() {
-  stav.hlad = Math.max(stav.hlad, 35); stav.smad = Math.max(stav.smad, 35); stav.zdravie = 60; stav.mrtvy = false;   // omdletie nesmie byt lacnejsie nez sa najest a napit
+  const m = stav.vBoji ? 65 : 35;                      // prehrany boj: pasiky nad 60, aby sa zdravie hned hojilo a dalo sa skusit znova
+  stav.hlad = Math.max(stav.hlad, m); stav.smad = Math.max(stav.smad, m); stav.zdravie = 60; stav.mrtvy = false;   // omdletie nesmie byt lacnejsie nez sa najest a napit
   for (const k in efekty) delete efekty[k];
   blesk = 0; casVarovania = 5; posHlad = 50; posSmad = 50;
   stav.mokrota = 0; oddych.zostava = 0;

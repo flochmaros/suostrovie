@@ -1,6 +1,6 @@
 # 🧭 STAV projektu Súostrovie
 *Nástenka. Vedie ju Veliteľ, robotníci ju upravujú na konci svojej práce. Pravidlá: `CLAUDE.md` → „Organizácia práce“.*
-*Naposledy upravené: 23. 12. 2026*
+*Naposledy upravené: 24. 12. 2026*
 
 ## 🧭 Kam písať
 Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ**. Robotníci bežia skryto pod ním.
@@ -8,9 +8,11 @@ Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ*
 ## ⚙️ Beží teraz (max 3)
 | Robotník | Čo robí | Vetva |
 |---|---|---|
-| Veliteľ + „Hráč“ | **Slepé hranie (zadanie 23. 12., Maroš je preč a v noci spí, nič sa ho nepýtať):** nová session bez akýchkoľvek info o hre ju hrá na webe ako bežný hráč, bez dev konzoly, kódu a súborov; keď si nevie rady, prestane; píše report. Hráč = subagent `Explore` (Sonnet; nevidí CLAUDE.md, nesmie zapisovať), zadanie `D:/Hranie/zadanie-hraca.md`, hrá na karte tab-1; po zastávke pošle report, Veliteľ ho uloží do `D:/Hranie/report-<kolo>-<časť>.md` a pokračuje cez SendMessage. **Stav 4:50:** 11. report opravený (`report-2-11.md`: strážca sa vracia k majáku, mangrovy, kamera v boji, rada na kyj). Hráč hrá 12. = poslednú časť (krokodíl s kyjom, 2. maják), čaká sa na `report-2-12`, potom upratanie a ranná správa. **Predtým 0:25:** 2. report opravený (lodenica, noc na mori, minimapa; `report-2-2.md`), hráč hrá 3. časť (plachta, strážca, pásmo 2), čaká sa na `report-2-3`; denník `2026-12-24.md` založený. **Predtým 0:00:** 1. report 2. kola prišiel (`report-2-1.md`, dole v ňom stav opráv), opravené v commitoch 5f6f4a3, 40fc59b a ďalších; hráč hrá 2. časť od 23:52, čaká sa na `report-2-2`. **Predtým 23:36:** 2. kolo beží od 23:24 (nový hráč, subagent `a3c731454e96e3735`, prázdny slot na 127.0.0.1:8125, karta tab-1), čaká sa na jeho 1. report → uložiť ako `report-2-1.md`. Veliteľ medzitým prešiel všetky ostrovy (`hra.foto('ostrovy'|'ostrovy_zapad'|'ostrovy_noc'[, id])`, nálezy a opravy v `D:/Hranie/vizual-2.md`, commity 7f2b107 a 52f4676: prúdy, balvany, kríky, pena, dym, prechod piesok/tráva, sieť na dne, svietiace skaly, loď vo vlnách). Zostáva: animácie po snímkach, opravy z reportu, denník `2026-12-24.md`, ranná správa. **Predtým 22:40:** 1. kolo ukončené (9 častí v `D:/Hranie`): hráč prešiel od začiatku po prvého bossa, maják 1 nezapálil (drevo 11/20), opravy na webe, denník zapísaný. **Pre 2. kolo zapísané vizuálne podozrenia:** hranaté štvorce na vode v Krakenovom kotli, žlté čiary odleskov v plytčine ráno, zelené fľaky na prechode pláž/tráva, ostrý prechod skala/tráva na útesoch Strážnej skaly. Hráč hrá od 19:30 na **http://127.0.0.1:8125/?krok** (server „hra“ z `D:/Hra`, bez cache, vlastné uloženia; web mu dával 10 min staré súbory). Preto počas jeho hrania nenechávaj kód v `D:/Hra` rozbitý. 2. kolo nech ide tiež tam, v prázdnom slote (slot 1 nemazať). **1. kolo 23. 12. o 18:20** (po resete 5 h limitu): po pásme 1 pozrieť report, doladiť zadanie/kritickosť hráča, nechať hrať ďalej, potom Veliteľ opraví, čo report našiel. **2. kolo v noci po ďalšom resete** (~23:20) s novým hráčom a novým zadaním, znova opraviť, push. **Maroš 23. 12. o 21:50 k 2. kolu:** veľa nálezov z 1. kola sú chyby hráča, ktorý neplánuje (stroskotá, je smädný, hladný) – tie hre nepripisovať a neopravovať. 2. kolo zamerať na **vizuálne a kozmetické chyby, na to, či hra dáva zmysel, na pocit z hrania a na bugy**. Zadanie je už prepísané. Pohyb hráč nevidí (hra stojí medzi ťahmi), preto Veliteľ po jeho hraní sám prejde ostrovy cez `hra.foto` vo dne, pri západe a v noci a pozrie animácie po snímkach. Pri triedení: opraviť len to, na čo by narazil aj rozumný hráč. Ráno správa Marošovi: výsledky oboch kôl, opravy, čo je na ňom | `main` |
+| – | Nič nebeží. | – |
 
 ## 👉 Čaká na teba
+- **Vyskúšaj v hre (24. 12.):** súboj s Prastarým krokodílom s Klepetovým kyjom. Slepý hráč ho neporazil, ale hral na ťahy, takže či je boj férový, posúdiš len ty. Pozri aj noc na ostrove, či nie je zem príliš tmavá.
+- **Otázky pre teba (24. 12.):** maják 2 chce 30 dreva, nechať? · aj najslabšia Listová vesta sa dá vyrobiť až v Zbrojnici, dať ju na začiatok? · dlhá plavba je prázdna, pridať udalosti?
 - **Vyskúšaj v hre:** nový úvod, Denník a lode. Najlepšie **nová hra v prázdnom slote** (stará hra ide ďalej tiež). Sleduj, či vždy vieš, čo robiť, prečo a kam. V lodenici (E) si pozri Cesta ďalej a Vylepšenia. Zlúčené 22. 12.
 - **Vyskúšaj v hre:** Infiltrácia F – útek a hľadanosť. Konzola `hra.infiltracia().skok('nahanacka')` (ukradnutá loď, 3 hviezdy, člny za tebou; skús zísť od kormidla k hlavnému stožiaru a drž **E** = obchodná vlajka, z diaľky ťa nespoznajú), `'kotol'` (kraken + kapitán v člne; `hra.kraken().zabi()` = kapitán uteká), `'utek'` na novej hre (laná a kotva pri móle). Zlúčené 17. 12.
 - **Vyskúšaj v hre:** s nenabitou pištoľou pri lodi stlač **R** (nabije; po nabití R otvorí sklad). Polož vec (**Z**) pred dvere a stlač **E** – najprv ju zdvihne, druhé E otvorí dvere. Zlúčené 17. 12.
@@ -35,7 +37,8 @@ Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ*
 2. **Infiltrácia vlna 4:** F je hotová (zlúčená 17. 12.)
 3. ~~Infiltrácia vlna 5: G · Prehratie celého oblúka~~ hotové 23. 12. (spolu s dohrávaním)
 4. Neskôr: H · Priateľský prístav (osada po víťazstve)
-5. **Osada – drobnosti** (jeden robotník, po nábytku): sieť pirátov hlási 67 zlých hrán (`hra.pirati().siet()`) · nikto nevyskúšal paľbu z fortu na loď · kamenné cesty z diaľky miznú. Odovzdania O/A–E sú v shared notes session Piráti 2.0.
+5. **Zo slepého hrania ostalo:** strážca prechádza cez domy na koloch · hra nevaruje pred nebezpečnejším pásmom · hladké strmé svahy · hranatá pec a tehly · strecha prístrešku zakrýva kameru · sudy bez obsahu.
+6. **Osada – drobnosti** (jeden robotník, po nábytku): sieť pirátov hlási 67 zlých hrán (`hra.pirati().siet()`) · nikto nevyskúšal paľbu z fortu na loď · kamenné cesty z diaľky miznú. Odovzdania O/A–E sú v shared notes session Piráti 2.0.
 
 ## 💤 Odložené (nezlúčené staré vetvy, nič sa nestratilo)
 - `claude/panel-uloh-93e43b` (11. 12.): panel so šípkou je už v hre; ostali nepoužité nápovedy krokov pri dielni, bossoch a krakenovi (`napoveda_miest.js`)
@@ -43,6 +46,7 @@ Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ*
 - `claude/zbrojnica-sklad-aac28c` (1. 12.): starší pokus o Zbrojnicu (zrejme nahradený tým, čo je v main)
 
 ## ✅ Hotové posledné dni
+- 24. 12.: **Slepé hranie, 2 kolá.** V 2. kole 12 reportov, hráč prišiel po krokodíla pri 2. majáku. Opravy: loď v piesku, prúdy, pena, noc, úlohy, súboj so strážcom. Reporty `D:/Hranie/report-2-*.md`, podrobne `dennik/2026-12-24.md`
 - 23. 12.: **Celá hra prejdená od novej hry po maják 4**, vyše 20 opráv (loď sa priväzuje, zobudíš sa pri nej, prevlek v lodi, útek s námorníkmi, výhra nad krakenom po načítaní…). Podrobne `dennik/2026-12-23.md`
 - 22. 12.: Nový úvod, Denník s dôvodmi a šípkou, kapitola Búrkové útesy, jedna rada lodí v lodenici
 - 17. 12.: Infiltrácia F – hľadanosť, naháňačka hliadkovými člnmi, vlajka, kapitán pri krakenovi

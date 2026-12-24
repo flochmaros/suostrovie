@@ -373,7 +373,11 @@ export function zasahni(hrac, info, nast, silaDev = 1) {
   const zver = udriZvierata(cx, cz, info.fx, info.fz, dmg, { ...oo, typ: info.typ });   // zvierata na lov (zivocichy_lov.js)
   for (const e of zver) if (e.uskocila) cislo(e.x, e.g.position.y + 0.7, e.z, 'uskočila – chyť ju nožom', false, '#8ae8ff');
   const hity = [...udriNepriatela(cx, cz, info.fx, info.fz, dmg, oo), ...udriBledych(cx, cz, info.fx, info.fz, dmg, oo), ...(cieleNavyse.udri?.(cx, cz, info.fx, info.fz, dmg, oo) ?? []), ...zver.filter(e => !e.uskocila)];   // + Bledi (bledi.js)
-  if (!hity.length) return 0;
+  if (!hity.length) {                                    // vedla: napis nad strazcom, nech hrac vie, ze ho netrafil (inak to vyzera, ze zbran neucinkuje)
+    const b = info.dalsi ? null : zoznamNepriatelov().find(e => e.def?.boss && !e.mrtvy && Math.hypot(e.x - hrac.poz.x, e.z - hrac.poz.z) < 14);
+    if (b) cislo(b.x, (b.g?.position.y ?? hrac.poz.y) + (b.def.vyska || 2) * 0.7, b.z, 'vedľa – pristúp bližšie', false, '#ffd0b0');
+    return 0;
+  }
   const silne = info.silny || info.mult > 1.3, f = FARBY[info.typ];
   for (const e of hity) {
     const y = (e.g?.position.y ?? hrac.poz.y) + 0.9;

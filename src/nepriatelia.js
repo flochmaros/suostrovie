@@ -501,5 +501,5 @@ function animuj(e, dt, cas) {
   e.blik = Math.max(0, e.blik - dt);
   const b = e.blik > 0 ? 1 : wk > 0 ? 0.6 * Math.sin(wk * 20) ** 2 : 0;               // cervene bliknutie pri zasahu, pulz pri napriahu
   const zel = e.jed > 0 && b === 0;                                                     // otraveny: jemne zelena
-  for (const m of e.tela) { m.emissive.setHex(e.blik > 0 ? (e.def.boss ? 0xffffff : 0xff2010) : zel ? 0x40e060 : 0xffa030); m.emissiveIntensity = zel ? 0.3 + 0.12 * Math.sin(cas * 6) : b * (e.def.boss ? 0.28 : 1.2); }   // boss je velky a blizko: silna ziara by zmazala tvar
+  for (const m of e.tela) { m.emissive.setHex(e.blik > 0 ? (e.def.boss ? 0xffffff : 0xff2010) : zel ? 0x40e060 : 0xffa030); m.emissiveIntensity = zel ? 0.3 + 0.12 * Math.sin(cas * 6) : b * (e.def.boss ? (e.blik > 0 ? 0.28 : 0.5) : 1.2); }   // boss je velky a blizko: silna ziara by zmazala tvar
 }
