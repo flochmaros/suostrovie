@@ -96,22 +96,21 @@ export function vytvorGrafiku() {
       float obloha(vec2 uv) {
         float nadObzorom = step(0.0, dot(uHorizont, vec3(uv * 2.0 - 1.0, 1.0)));
         vec2 d = (uv - uSlnko) * vec2(uPomer, 1.0);
-        return step(0.9999, texture2D(tHlbka, uv).r) * nadObzorom * exp(-dot(d, d) * 14.0);
+        return step(0.9999, texture2D(tHlbka, uv).r) * nadObzorom * exp(-dot(d, d) * 160.0);      // uzky zdroj = zretelnejsie pasy medzi stromami
       }
       void main() {
         const int N = 28;
         vec2 krok = (uSlnko - vUv) / float(N);
         float sum = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));   // jemny sum proti pruhom
-        float s = 0.0, vahy = 0.0, v = 1.0;
+        float s = 0.0;
         for (int i = 0; i < N; i++) {
-          s += obloha(vUv + krok * (float(i) + sum)) * v;
-          vahy += v; v *= 0.95;
+          s += obloha(vUv + krok * (float(i) + sum));
         }
         vec2 d = (vUv - uSlnko) * vec2(uPomer, 1.0);
         float utlm = 1.0 - smoothstep(0.15, 1.1, length(d));
         // na samotnej oblohe slabsie (uz je jasna), luce maju byt vidno hlavne popred stromy a skaly
         float naOblohe = 1.0 - 0.6 * step(0.9999, texture2D(tHlbka, vUv).r) * step(0.0, dot(uHorizont, vec3(vUv * 2.0 - 1.0, 1.0)));
-        gl_FragColor = vec4(uFarba * (s / vahy) * utlm * naOblohe, 1.0);
+        gl_FragColor = vec4(uFarba * min(1.0, s / float(N) * 5.0) * utlm * naOblohe, 1.0);
       }`,
     depthTest: false, depthWrite: false,
   }));
