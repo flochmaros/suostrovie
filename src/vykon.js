@@ -8,6 +8,7 @@
 //           hra.vykon('kvalita', 'nizka'|'stredna'|'vysoka')
 // V kode: bod('meno') zapise cas od posledneho bodu (len ked M.zap), bodG('meno') to iste pre grafiku (s gl.finish).
 import * as THREE from 'three';
+import { uPresvit } from './svet/presvit.js';
 
 // ?bezoptim v adrese = povodne spravanie (bez optimalizacii z 14. 12. 2026) na porovnanie pred/po
 export const BEZ_OPTIM = typeof location !== 'undefined' && new URLSearchParams(location.search).has('bezoptim');
@@ -31,12 +32,13 @@ export function bodG(meno) {
 // ---------- kvalita ----------
 // pomer = pixelRatio (strop), tien = velkost mapy tienov, tienKazdy = prepocet tienov kazdy n-ty snimok,
 // msaa = vzorky antialiasingu, bloom = 0 vyp / 0.5 polovicne / 1 plne, podvod = zmensenie textury pod vodou,
-// svetla = kolko bodovych svetiel naraz (najblizsie zapnute), dohlad = koniec hmly (m)
+// svetla = kolko bodovych svetiel naraz (najblizsie zapnute), dohlad = koniec hmly (m),
+// luce = luce slnka (grafika.js), presvit = presvitanie listov a plachiet (svet/presvit.js)
 export const KVALITY = {
-  nizka:   { meno: 'Nízka',   pomer: 0.75, tien: 1024, tienKazdy: 2, tienPcfSoft: false, msaa: 0, bloom: 0,   podvod: 3, svetla: 3, vegetacia: 0.6 },
-  stredna: { meno: 'Stredná', pomer: 1.0,  tien: 2048, tienKazdy: 1, tienPcfSoft: true, msaa: 2, bloom: 0.5, podvod: 2, svetla: 5, vegetacia: 0.85 },
-  povodna: { meno: 'Pôvodná (?bezoptim)', pomer: 1.25, tien: 4096, tienKazdy: 1, tienPcfSoft: true, msaa: 4, bloom: 1, podvod: 2, svetla: 99, vegetacia: 1 },
-  vysoka:  { meno: 'Vysoká',  pomer: 1.25, tien: 4096, tienKazdy: 1, tienPcfSoft: true,  msaa: 4, bloom: 1,   podvod: 2, svetla: 8, vegetacia: 1 },
+  nizka:   { meno: 'Nízka',   pomer: 0.75, tien: 1024, tienKazdy: 2, tienPcfSoft: false, msaa: 0, bloom: 0,   podvod: 3, svetla: 3, vegetacia: 0.6, luce: 0, presvit: 0 },
+  stredna: { meno: 'Stredná', pomer: 1.0,  tien: 2048, tienKazdy: 1, tienPcfSoft: true, msaa: 2, bloom: 0.5, podvod: 2, svetla: 5, vegetacia: 0.85, luce: 1, presvit: 1 },
+  povodna: { meno: 'Pôvodná (?bezoptim)', pomer: 1.25, tien: 4096, tienKazdy: 1, tienPcfSoft: true, msaa: 4, bloom: 1, podvod: 2, svetla: 99, vegetacia: 1, luce: 0, presvit: 0 },
+  vysoka:  { meno: 'Vysoká',  pomer: 1.25, tien: 4096, tienKazdy: 1, tienPcfSoft: true,  msaa: 4, bloom: 1,   podvod: 2, svetla: 8, vegetacia: 1, luce: 1, presvit: 1 },
 };
 
 // ---------- bodove svetla ----------
@@ -73,13 +75,14 @@ export function stavSvetiel() {
 }
 
 // ---------- prepinace casti (na meranie) ----------
-// grafika: tiene, bloom, voda (textura sveta pod vodou), svetla (sprava svetiel vyp = vsetky svetla v shaderi)
+// grafika: tiene, bloom, luce, presvit, voda (textura sveta pod vodou), svetla (sprava svetiel vyp = vsetky svetla v shaderi)
 // scena: vegetacia, skaly, osada = objekty s userData.cast -> vrstva 29 (kamera ju nevidi, ani tiene)
-export const CASTI = ['tiene', 'bloom', 'voda', 'svetla', 'vegetacia', 'skaly', 'osada'];
+export const CASTI = ['tiene', 'bloom', 'luce', 'presvit', 'voda', 'svetla', 'vegetacia', 'skaly', 'osada'];
 const SCENOVE = ['vegetacia', 'skaly', 'osada'];
 function prepniCast(g, cast, vypnut) {
   g.vyp[cast] = vypnut;
   if (cast === 'bloom') g.bloom.enabled = !vypnut && g.K.bloomZap;
+  if (cast === 'presvit') uPresvit.value = vypnut ? 0 : g.K.presvit;
   if (SCENOVE.includes(cast)) g.scena.traverse(o => {
     if (o.userData.cast !== cast) return;
     o.traverse(d => { if (vypnut) d.layers.set(29); else d.layers.set(0); });

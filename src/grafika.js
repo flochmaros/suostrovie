@@ -10,7 +10,9 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { bodG, M, KVALITY, spravujSvetla, BEZ_OPTIM } from './vykon.js';
+import { uPresvit } from './svet/presvit.js';
 
 export const VRSTVA_VODA = 1;
 export const SLNKO = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(58), THREE.MathUtils.degToRad(150));
@@ -70,7 +72,7 @@ export function vytvorGrafiku() {
   scena.add(slnko, slnko.target);
 
   // aktualne nastavenie kvality (nastavKvalitu) + prepinace casti na meranie (vyp)
-  const K = { bloomMierka: 1, bloomZap: true, podvod: 2, tienKazdy: 1, svetla: 99, pomer: 1.25 };
+  const K = { bloomMierka: 1, bloomZap: true, podvod: 2, tienKazdy: 1, svetla: 99, pomer: 1.25, luce: 1, presvit: 1 };
   const vyp = {};
   let cisloSnimky = 0;
   // textura sveta bez vody (polovicne rozlisenie staci)
@@ -81,6 +83,66 @@ export function vytvorGrafiku() {
   });
 
   const ciel = new THREE.WebGLRenderTarget(velkost.x, velkost.y, { type: THREE.HalfFloatType, samples: 4 });
+  // luce slnka: jeden prechod v 1/4 rozliseni (rozmazanie jasnej oblohy od slnka von; co ma hlbku, lúč zatieni)
+  const luce = new THREE.WebGLRenderTarget(velkost.x / 4, velkost.y / 4, { type: THREE.HalfFloatType, depthBuffer: false });
+  const luceQuad = new FullScreenQuad(new THREE.ShaderMaterial({
+    uniforms: {
+      tHlbka: { value: podvod.depthTexture }, uSlnko: { value: new THREE.Vector2() }, uHorizont: { value: new THREE.Vector3() },
+      uFarba: { value: new THREE.Color() }, uPomer: { value: 1 },
+    },
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform sampler2D tHlbka; uniform vec2 uSlnko; uniform vec3 uHorizont, uFarba; uniform float uPomer; varying vec2 vUv;
+      // 1 = volna obloha blizko slnka. Pod vodou a za koncom dna je tiez hlbka 1, preto aj test obzoru.
+      float obloha(vec2 uv) {
+        float nadObzorom = step(0.0, dot(uHorizont, vec3(uv * 2.0 - 1.0, 1.0)));
+        vec2 d = (uv - uSlnko) * vec2(uPomer, 1.0);
+        return step(0.9999, texture2D(tHlbka, uv).r) * nadObzorom * exp(-dot(d, d) * 14.0);
+      }
+      void main() {
+        const int N = 28;
+        vec2 krok = (uSlnko - vUv) / float(N);
+        float sum = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));   // jemny sum proti pruhom
+        float s = 0.0, vahy = 0.0, v = 1.0;
+        for (int i = 0; i < N; i++) {
+          s += obloha(vUv + krok * (float(i) + sum)) * v;
+          vahy += v; v *= 0.95;
+        }
+        vec2 d = (vUv - uSlnko) * vec2(uPomer, 1.0);
+        float utlm = 1.0 - smoothstep(0.15, 1.1, length(d));
+        // na samotnej oblohe slabsie (uz je jasna), luce maju byt vidno hlavne popred stromy a skaly
+        float naOblohe = 1.0 - 0.6 * step(0.9999, texture2D(tHlbka, vUv).r) * step(0.0, dot(uHorizont, vec3(vUv * 2.0 - 1.0, 1.0)));
+        gl_FragColor = vec4(uFarba * (s / vahy) * utlm * naOblohe, 1.0);
+      }`,
+    depthTest: false, depthWrite: false,
+  }));
+  const _sl = new THREE.Vector3(), _pred = new THREE.Vector3();
+  // sila lucov 0..1 a poloha slnka na obrazovke; 0 = prechod sa vobec nekresli
+  function silaLucov() {
+    if (!K.luce || vyp.luce || vyp.voda) return 0;                     // hlbka je z prechodu bez vody
+    if (scena.fog.near < 1) return 0;                                  // kamera pod vodou (main.js zahusti hmlu)
+    const s = obloha.material.uniforms.sunPosition.value;              // skutocne slnko (SLNKO ma orezane y a v noci je to mesiac)
+    const pred = _pred.setFromMatrixColumn(kamera.matrixWorld, 2).negate().dot(s);
+    const hs = THREE.MathUtils.smoothstep;
+    let sila = hs(pred, 0.15, 0.5) * hs(s.y, -0.01, 0.07) * (1 - 0.6 * hs(s.y, 0.2, 0.75));
+    sila *= Math.min(1, slnko.intensity / 3.2 * 1.4) ** 2;             // noc, dazd, zatiahnute
+    if (sila <= 0.01) return 0;
+    _sl.copy(kamera.position).addScaledVector(s, 1000).project(kamera);
+    sila *= 1 - hs(Math.max(Math.abs(_sl.x), Math.abs(_sl.y)), 1.0, 1.7);
+    return sila > 0.01 ? sila : 0;
+  }
+  function kresliLuce() {
+    const sila = silaLucov();
+    grad.uniforms.uLuce.value = sila * 0.7;
+    if (!sila) return;
+    const q = luceQuad.material.uniforms, p = kamera.projectionMatrix.elements, m = kamera.matrixWorld.elements;
+    q.uSlnko.value.set(_sl.x * 0.5 + 0.5, _sl.y * 0.5 + 0.5);
+    q.uHorizont.value.set(m[1] / p[0], m[5] / p[5], -m[9]);            // y smeru luca vo svete = dot(uHorizont, (ndc, 1))
+    q.uFarba.value.copy(slnko.color);
+    q.uPomer.value = kamera.aspect;
+    renderer.setRenderTarget(luce);
+    luceQuad.render(renderer);
+    renderer.setRenderTarget(null);
+  }
   const composer = new EffectComposer(renderer, ciel);
   const renderPass = new RenderPass(scena, kamera);
   composer.addPass(renderPass);
@@ -99,9 +161,9 @@ export function vytvorGrafiku() {
   // farebne ladenie (po tone mappingu): sytost, kontrast, tiene do modra / svetla do tepla, vignetacia
   const uNocGrad = { value: 0 };   // 0 den .. 1 noc (nastavuje pocasie.js)
   const grad = new ShaderPass({
-    uniforms: { tDiffuse: { value: null }, uNoc: uNocGrad },
+    uniforms: { tDiffuse: { value: null }, uNoc: uNocGrad, tLuce: { value: null }, uLuce: { value: 0 } },
     vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `uniform sampler2D tDiffuse; uniform float uNoc; varying vec2 vUv;
+    fragmentShader: `uniform sampler2D tDiffuse, tLuce; uniform float uNoc, uLuce; varying vec2 vUv;
       void main() {
         vec4 c = texture2D(tDiffuse, vUv);
         float l = dot(c.rgb, vec3(0.299, 0.587, 0.114));
@@ -113,12 +175,14 @@ export function vytvorGrafiku() {
         c.rgb = mix(c.rgb, c.rgb * vec3(0.72, 0.88, 1.25), uNoc * (1.0 - smoothstep(0.4, 0.9, l)) * (1.0 - teplo));
         c.rgb = (c.rgb - 0.5) * 1.1 + 0.5;
         c.rgb *= mix(vec3(0.96, 0.99, 1.05), vec3(1.05, 1.0, 0.94), smoothstep(0.25, 0.85, l));
+        if (uLuce > 0.0) c.rgb = 1.0 - (1.0 - clamp(c.rgb, 0.0, 1.0)) * (1.0 - clamp(texture2D(tLuce, vUv).rgb * uLuce, 0.0, 1.0));   // screen
         vec2 d = vUv - 0.5;
         c.rgb *= 1.0 - dot(d, d) * (0.5 + 0.7 * uNoc);
         gl_FragColor = vec4(clamp(c.rgb, 0.0, 1.0), c.a);
       }`,
   });
   composer.addPass(grad);   // ShaderPass si uniformy kopiruje -> uNocGrad ukazuje na jeho kopiu
+  grad.uniforms.tLuce.value = luce.texture;       // textura az po vytvoreni (klonovanie uniformov)
   // strach (strach.js): rozmazane okraje, odfarbenie, tmava vinetacia, zrnenie, pulz s tlkotom srdca.
   // Pri strachu 0 je prechod vypnuty (enabled = false), takze nic nemeni a nic nestoji.
   const strachPass = new ShaderPass({
@@ -169,6 +233,7 @@ export function vytvorGrafiku() {
     composer.setPixelRatio(renderer.getPixelRatio());
     composer.setSize(w, h);
     podvod.setSize(Math.round(velkost.x / K.podvod), Math.round(velkost.y / K.podvod));
+    luce.setSize(Math.max(1, Math.round(velkost.x / 4)), Math.max(1, Math.round(velkost.y / 4)));
     uObrazovka.value.copy(velkost);
   }
 
@@ -178,6 +243,7 @@ export function vytvorGrafiku() {
     const q = KVALITY[meno]; if (!q) return;
     K.meno = meno;
     K.pomer = q.pomer; K.podvod = q.podvod; K.tienKazdy = q.tienKazdy; K.svetla = q.svetla;
+    K.luce = q.luce; K.presvit = q.presvit; uPresvit.value = vyp.presvit ? 0 : q.presvit;
     K.bloomMierka = q.bloom || 1; K.bloomZap = q.bloom > 0 && bloomPovoleny;
     bloom.enabled = K.bloomZap && !vyp.bloom;
     renderer.setPixelRatio(Math.min(devicePixelRatio, q.pomer));
@@ -240,6 +306,8 @@ export function vytvorGrafiku() {
         renderer.setRenderTarget(null);
       }
       bodG('tiene+svetBezVody');
+      kresliLuce();
+      bodG('luce');
       composer.render();
       bodG('svetSVodou+post');
       scena.matrixWorldAutoUpdate = auto;

@@ -3,6 +3,7 @@
 // PIRAT = rozmery a staty (kanoe.js DRUHY), postavPirata() vrati to iste co ostatne lode + dela[] a animujPlachty().
 import * as THREE from 'three';
 import { spoj, texturaTrupu, texturaPlatna } from './kanoe.js';
+import { presvitPlatno } from './svet/presvit.js';
 
 const L = 10;                     // polovica dlzky
 const B = 2.9;                    // polovica sirky
@@ -165,7 +166,7 @@ export function postavPirata(S) {
   o.push(box(0.18, 2.4, 0.8, mat.tmave, 0, -0.1, L + 0.35));
 
   // ---- stozare, rahna a plachty ----
-  const platnoMat = new THREE.MeshStandardMaterial({ color: 0xc9bb9a, map: texturaPlatna(), roughness: 0.95, side: THREE.DoubleSide, transparent: true });
+  const platnoMat = presvitPlatno(new THREE.MeshStandardMaterial({ color: 0xc9bb9a, map: texturaPlatna(), roughness: 0.95, side: THREE.DoubleSide, transparent: true }));
   const plachty = [], rahna = [];
   function stozar(z, vyska, kk) {
     o.push(valec(0.13 * kk, 0.26 * kk, vyska, mat.tmave, 0, PALUBA + vyska / 2, z));

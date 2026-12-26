@@ -16,6 +16,7 @@ import { PIRAT } from './lod_piratska.js';
 import { narazUtesu, odtlacOdBariery } from './utesy.js';
 import { vietor } from './pocasie.js';
 import { drzKotva, kresliKotvu } from './kotva.js';
+import { presvitPlatno } from './svet/presvit.js';
 
 const tlm = THREE.MathUtils.damp;
 const UP = new THREE.Vector3(0, 1, 0);
@@ -274,7 +275,7 @@ export function plachtaModel(k, uroven, mat) {
   tvar.moveTo(0, 0); tvar.quadraticCurveTo(0.4, 1.8, 0.2, 3.4); tvar.quadraticCurveTo(1.3, 1.6, 2.5, 0.5); tvar.quadraticCurveTo(1.2, 0.1, 0, 0);
   const farba = [0, 0, 0xf1e5c8, 0xf7ebd0, 0xefd9ae][uroven];
   const platno = new THREE.Mesh(new THREE.ShapeGeometry(tvar, 14).rotateY(-Math.PI / 2),
-    new THREE.MeshStandardMaterial({ color: farba, map: texturaPlatna(), roughness: 0.9, side: THREE.DoubleSide }));
+    presvitPlatno(new THREE.MeshStandardMaterial({ color: farba, map: texturaPlatna(), roughness: 0.9, side: THREE.DoubleSide })));
   plachta.add(platno);
   // pozdlzny hladky a zadne rameno (krabie klepeto)
   plachta.add(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.034, 2.6, 6).rotateX(Math.PI / 2).translate(0, 0.05, 1.25), mat.lano));

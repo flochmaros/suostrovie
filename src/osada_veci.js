@@ -9,6 +9,7 @@
 // sušiak a iné zdroje (dorastajú), kľúče na klinci, listy a mapy (Denník → Listy), ohnisko (skutočný oheň z ohen.js).
 import { BEZ_OPTIM } from './vykon.js';
 import * as THREE from 'three';
+import { uNoc } from './ocean.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { vyskaTerenu } from './svet.js';
@@ -33,6 +34,15 @@ const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/thr
 // DoubleSide je nutny: tocene tvary v rekvizity.glb (sudy, vedra, flase...) maju plochy otocene dovnutra - pri FrontSide miznu pol steny
 const MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0, side: THREE.DoubleSide });
 const VZORY = {};      // meno -> geometria (pocatok na zemi)
+// lampas: ten isty material, ale teple svetle vrcholy (sklo) samy ziaria, v tme silnejsie
+const MAT_LAMPAS = MAT.clone();
+MAT_LAMPAS.onBeforeCompile = sh => {
+  sh.uniforms.uNoc = uNoc;
+  sh.fragmentShader = 'uniform float uNoc;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+    float sklo = step(0.8, vColor.r) * step(0.45, vColor.g) * step(vColor.b, 0.45);
+    totalEmissiveRadiance += vec3(1.0, 0.55, 0.16) * sklo * mix(0.35, 2.6, uNoc);`);
+};
+MAT_LAMPAS.customProgramCacheKey = () => 'lampas';
 let nacitany = false;
 if (!new URLSearchParams(location.search).has('bezglb')) {
   try {
@@ -149,7 +159,7 @@ function postavBudovu(b) {
   for (const p of polozky) polomer = Math.max(polomer, Math.hypot(p.lx - mx, p.ly - my, p.lz - mz) + 3);
   const gula = new THREE.Sphere(new THREE.Vector3(mx, my, mz), polomer + 4);
   for (const [meno, zoz] of skupiny) {
-    const im = new THREE.InstancedMesh(vzor(meno), MAT, zoz.length);
+    const im = new THREE.InstancedMesh(vzor(meno), meno === 'lampas' ? MAT_LAMPAS : MAT, zoz.length);
     if (BEZ_OPTIM) im.frustumCulled = false; else im.boundingSphere = gula;
     im.receiveShadow = true; im.castShadow = zoz.length > 0 && !/^(zbran|krigel|flase|lampas|kocky|mapa|listy|pohare)/.test(meno);
     zoz.forEach((p, i) => { p.slot[meno] = { im, i }; });
