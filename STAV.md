@@ -8,7 +8,7 @@ Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ*
 ## ⚙️ Beží teraz (max 3)
 | Robotník | Čo robí | Vetva |
 |---|---|---|
-| Veliteľ | **Grafika z videa o three.js (26. 12., zadanie prišlo z iného Marošovho chatu, má byť lacné).** Zistené: kaustiky na dne (`svet.js`, `more.js`) a lom vody (`ocean.js`) už v hre sú, nerobiť znova. **Maroš 26. 12.: spustiť až po 21:00 (reset limitu), automaticky, cez subagenta `robotnik`.** Kód ešte nezmenený, celé zadanie je v `D:/Hranie/zadanie-grafika.md`. Návrh: **1. lúče slnka** v `grafika.js` = prechod v štvrtinovom rozlíšení, z hĺbky textúry `podvod` (obloha = hĺbka 1) radiálne rozmazanie k slnku na obrazovke, pripočíta sa v `grad`; len keď je slnko pred kamerou a nízko alebo za korunami, v daždi a v noci nie. **2. presvitanie** listov (`material()` v `svet/modely.js`: protisvetlo pridané k emissive), plachiet (`kanoe.js`, `lod_piratska.js` `platnoMat`) a lampášov (`osada_veci.js`). Oboje pole v `KVALITY` (`vykon.js`): nízka vypnuté, stredná/vysoká zapnuté, a vypínač `hra.vykon('vyp', …)`. **3. ambient occlusion** len ak ostane rozpočet a len pre „vysoká“. Hotovo = zábery pred/po (`hra.foto('porovnaj', …)`), `await hra.vykon('miesta')` pred/po do denníka, push, správa Marošovi (čo pribudlo, kde pozrieť, koľko stojí výkonu). Nerobiť: stromy s vetvami, procedurálne budovy, PBR textúry, padajúce lístky, filmový finiš. | main |
+| – | Nič nebeží. | – |
 
 ## 👉 Čaká na teba
 - **Vyskúšaj v hre (24. 12.):** súboj s Prastarým krokodílom s Klepetovým kyjom. Slepý hráč ho neporazil, ale hral na ťahy, takže či je boj férový, posúdiš len ty. Pozri aj noc na ostrove, či nie je zem príliš tmavá.
@@ -44,6 +44,7 @@ Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ*
 - `claude/zbrojnica-sklad-aac28c` (1. 12.): starší pokus o Zbrojnicu (zrejme nahradený tým, čo je v main)
 
 ## ✅ Hotové posledné dni
+- **26. 12. Grafika z videa o three.js:** lúče slnka, presvitanie listov a plachiet, žiariace lampáše v osade (nízka kvalita bez lúčov a presvitu, bez merateľného spomalenia). Kaustiky a lom vody už boli. Vynechané: ambient occlusion a veci, ktoré zadanie zakázalo. Pozrieť v hre: domovská pláž o 17:00 smerom na západ.
 - 24. 12.: Udalosti na plavbe, záver príbehu v Hmle, varovanie pred pásmom, krokodíl obchádza domy, svetlejšia noc, lacnejší druhý maják, listová výstroj od začiatku
 - 24. 12.: **Slepé hranie, 2 kolá.** V 2. kole 12 reportov, hráč prišiel po krokodíla pri 2. majáku. Opravy: loď v piesku, prúdy, pena, noc, úlohy, súboj so strážcom. Reporty `D:/Hranie/report-2-*.md`, podrobne `dennik/2026-12-24.md`
 - 23. 12.: **Celá hra prejdená od novej hry po maják 4**, vyše 20 opráv (loď sa priväzuje, zobudíš sa pri nej, prevlek v lodi, útek s námorníkmi, výhra nad krakenom po načítaní…). Podrobne `dennik/2026-12-23.md`
