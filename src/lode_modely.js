@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { DRUHY, trup, spoj, vazby, padloModel, plachtaModel, texturaTrupu } from './kanoe.js';
 import { postavPirata } from './lod_piratska.js';
+import { presvitPlatno } from './svet/presvit.js';
 
 const M = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, ...extra });
 const box = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); return m; };
@@ -81,7 +82,7 @@ function barza(S) {
   const vyska = 4.3, mz = -2.6;
   o.push(valec(0.07, vyska, tmave, 0, 0.5 + vyska / 2, mz));
   const plachta = new THREE.Group();
-  const platno = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 2.7, 6, 4), M(0xefe2c0, { side: THREE.DoubleSide, roughness: 0.9 }));
+  const platno = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 2.7, 6, 4), presvitPlatno(M(0xefe2c0, { side: THREE.DoubleSide, roughness: 0.9 })));
   platno.position.y = 2.2;
   const pos = platno.geometry.attributes.position;                      // jemne vypuklenie plachty
   for (let i = 0; i < pos.count; i++) pos.setZ(i, 0.25 * (1 - (pos.getX(i) / 1.5) ** 2) * (1 - (pos.getY(i) / 1.35) ** 2));

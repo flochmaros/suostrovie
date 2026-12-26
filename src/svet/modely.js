@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ImprovedNoise } from 'three/addons/math/ImprovedNoise.js';
 import { uCas, uNoc } from '../ocean.js';
+import { uPresvit, presvitGLSL } from './presvit.js';
 import { rng } from '../nahoda.js';
 import { nacitajGLB } from './glb.js';
 
@@ -839,6 +840,7 @@ function material(vietor, opts = {}) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, envMapIntensity: 0.4, side: THREE.DoubleSide, ...mo });
   if (!vietor) return m;
   m.onBeforeCompile = sh => {
+    sh.uniforms.uPresvit = uPresvit;
     sh.uniforms.uCas = uCas; sh.uniforms.uNoc = uNoc; sh.uniforms.uClona = uClona; sh.uniforms.uClonaHrac = uClonaHrac;
     sh.vertexShader = 'uniform float uCas;\nuniform float uClona;\nuniform vec2 uClonaHrac;\nvarying float vVyska;\nvarying float vCely;\n' + sh.vertexShader.replace('#include <begin_vertex>', `
       vec3 transformed = vec3(position);
@@ -856,7 +858,7 @@ function material(vietor, opts = {}) {
       vVyska = clamp(position.y / ${gradH.toFixed(3)}, 0.0, 1.0);
       float w = sin(uCas * 1.1 + ip.x * 0.05 + ip.y * 0.07) * 0.7 + sin(uCas * 2.7 + ip.x * 0.31 + ip.y * 0.17) * 0.3;
       transformed.xz += vec2(w, w * 0.6) * ${vietor.toFixed(5)} * vy * vy;`);
-    sh.fragmentShader = 'uniform float uClona;\nuniform float uNoc;\nuniform float uCas;\nvarying float vVyska;\nvarying float vCely;\n' + sh.fragmentShader
+    sh.fragmentShader = 'uniform float uPresvit;\nuniform float uClona;\nuniform float uNoc;\nuniform float uCas;\nvarying float vVyska;\nvarying float vCely;\n' + sh.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
         float klon = 1.0 - smoothstep(uClona - 1.6, uClona - 0.6, 1.0 / gl_FragCoord.w);
         klon *= max(1.0 - smoothstep(0.22, 0.42, length(vViewPosition.xy) / max(vViewPosition.z, 0.01)), 1.0 - smoothstep(2.2, 3.0, 1.0 / gl_FragCoord.w));   // len okolo stredu obrazu, tesne pri kamere vsade
@@ -865,6 +867,8 @@ function material(vietor, opts = {}) {
         if (klon * 1.01 > fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))))) discard;
         diffuseColor.rgb *= mix(vec3(0.5, 0.66, 0.7), vec3(1.12, 1.1, 0.8), vVyska);   // dole chladnejsie a tmavsie, hore zltozelene
         diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.333))), diffuseColor.rgb, 1.08);   // sytejsie`)
+      // presvitanie listov: len zelene plochy (kmene a kvety nie)
+      .replace('#include <lights_fragment_end>', presvitGLSL('vec3(1.25, 1.2, 0.4)', 1.0, 'diffuseColor.g > diffuseColor.r'))
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         ${zar ? `totalEmissiveRadiance += vec3(${zar.map(v => v.toFixed(3)).join(',')}) * uNoc * 0.12 * smoothstep(0.25, 1.0, vVyska) * (0.7 + 0.3 * sin(uCas * 1.3 + vVyska * 6.0));` : ''}`);
   };

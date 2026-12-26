@@ -149,6 +149,8 @@ export function vytvorFoto({ g, ocean, hrac, lod, cas, nastavCas }) {
     hrac.poz.set(kam.x, Math.max(kam.y, 1), kam.z);        // podla hraca sa prepina detail budov; nikdy nie pod vodou
     if (z.front) spustiFront({ x: kam.x, z: kam.z, ...z.front });
     const model = lod().model;
+    const uroven = lod().uroven;
+    if (z.uroven) lod().nastavUroven(z.uroven);
     if (kdeLod) {
       const [x, zz, smer] = kdeLod;
       model.visible = true;
@@ -173,6 +175,7 @@ export function vytvorFoto({ g, ocean, hrac, lod, cas, nastavCas }) {
     const zavriBranu = z.brana === 'otvorena' ? pootvorBranu(scena) : null;
     const obraz = g.zaber(SIRKA, VYSKA);
     zavriBranu?.();
+    if (z.uroven) lod().nastavUroven(uroven);
     return { cesta: await posli(meno, obraz), neuplne };
   }
 

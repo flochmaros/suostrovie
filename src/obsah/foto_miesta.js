@@ -6,10 +6,20 @@
 //   prud: 'id', t    -> kanoe na prude v casti t (0..1) jeho dlzky; kam/na = [bokom, vyska, dopredu po prude] od lode
 //   bez nicoho       -> suradnice sveta
 // Volitelne: hodina (10), pocasie ('jasno' | 'oblacno' | 'dazd' | 'burka'), fov (70), brana: 'otvorena' (len na zabere),
-//   lod: [x, z, smer] (tu postavi kanoe s veslarom), front: { smer, vzdialenost, sila } (burkovy front; smer 0 = pride od zapadu)
+//   lod: [x, z, smer] (tu postavi kanoe s veslarom), uroven (kanoe 1-4, len na zabere), front: { smer, vzdialenost, sila } (burkovy front; smer 0 = pride od zapadu)
 const Z = 'cierny_zub', TY = 32.5;        // TY = vyska nadvoria pevnosti
 
+// smer k slnku (x vychod, y hore, z juh): 7,5 h (.88,.37,.29), 16 h (-.83,.48,.29), 17 h (-.93,.25,.29)
 export const SADY = {
+  svetlo: [
+    { meno: 'dzungla_rano', ostrov: 'dzungla_predkov', zem: true, kam: [-30, 2, 10], na: [-8, 8, 17], hodina: 7.5 },
+    { meno: 'plaz_zapad', ostrov: 'domov', zem: true, kam: [-34, 2.5, 37.5], na: [-42, 7, 39.8], hodina: 17 },
+    { meno: 'plachta', lod: [900, 300, -2.8], uroven: 2, kam: [905.6, 2.2, 298], na: [900, 2.3, 300], hodina: 16 },
+    { meno: 'lampas_krcma', budova: 'krcma', kam: [1.4, 1.7, -0.4], na: [-0.8, 1.1, -2.5], hodina: 20 },
+    { meno: 'lampas_stol', budova: 'krcma', kam: [1.7, 1.5, 1.6], na: [0.1, 0.9, 3.1], hodina: 20 },
+    { meno: 'more_proti', kam: [900, 4, 300], na: [807, 24, 329], hodina: 17 },
+    { meno: 'more_chrbtom', kam: [900, 4, 300], na: [993, 4, 271], hodina: 17 },
+  ],
   osada: [
     { meno: 'brana_zvonka', ostrov: Z, kam: [189, TY + 3.5, 9], na: [209, TY + 2.5, 0] },
     { meno: 'brana_otvorena', ostrov: Z, kam: [193, TY + 2.6, 3], na: [215, TY + 2, 0], brana: 'otvorena' },
