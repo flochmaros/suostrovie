@@ -243,17 +243,17 @@ void main() {
   vec3 c = (col * a + colK * a2 * (1.0 - a)) / max(alfa, 1e-4);
   // stena burkoveho frontu na obzore: tmava, rozstrapkana, blesky vnutri
   float ca = dot(sm, uFrSmer);
-  if (uFrStr > 0.002 && ca > 0.01) {
+  if (uFrStr > 0.002 && ca > 0.01 && h < uFrH * ca / uFrD * 2.1 + 0.1) {   // nad stenou sa nepocita nic
     float dist = uFrD / ca;
     float top = uFrH / sqrt(uFrH * uFrH + dist * dist);                 // sin(vyska hornej hrany)
     float ang = atan(sm.x * uFrSmer.y - sm.y * uFrSmer.x, ca);        // uhol od stredu steny: sev atan je za chrbtom frontu, nie v oblohe
     // obrys aj boky z izotropneho sumu (uhol, vyska) = oble chumace, nie zvisle pasy; bez tvrdej hrany
     vec2 q = vec2(ang * 5.0, h * 8.0) + uOff * 3.0;
-    q += (vec2(fbm(q * 1.3 + 11.0), fbm(q * 1.3 + 27.0)) - 0.5) * 0.65;         // skrutenie, nech okraj nie je pravidelny
-    float n = fbm(q), jemny = fbm(q * 3.7 + 5.0);
+    q += (vec2(sum(q * 1.3 + 11.0), sum(q * 1.3 + 27.0)) - 0.5) * 0.45;         // skrutenie, nech okraj nie je pravidelny
+    float n = fbm(q), jemny = sum(q * 4.0 + 5.0) * 0.65 + sum(q * 9.0) * 0.35;
     float t2 = top * (0.9 + 0.75 * (fbm(vec2(ang * 2.6, 1.3) + uOff * 2.0) - 0.4));  // vysoke a nizke veze mrakov
     float boky = smoothstep(0.02, 0.75, ca);
-    float hr = (t2 - h) / (0.05 + 0.5 * top) + (n - 0.5) * 1.9 + (jemny - 0.5) * 0.6 - (1.0 - boky) * 1.3
+    float hr = (t2 - h) / (0.05 + 0.5 * top) + (n - 0.5) * 1.9 + (jemny - 0.5) * 0.4 - (1.0 - boky) * 1.3
       + 0.9 * boky * (1.0 - smoothstep(0.1, 0.8, h / t2));                      // spodok je suvisly, trha sa az vrch a boky
     float st = smoothstep(-0.3, 0.75, hr) * smoothstep(0.01, 0.35, ca) * min(1.0, uFrStr * 1.4) * 0.97;
     float v = clamp(h / max(t2, 0.01), 0.0, 1.0);
@@ -262,7 +262,7 @@ void main() {
     sc *= 0.7 + 0.6 * svit;
     sc = mix(sc, uAmb * 0.85 + uSlnkoF * 0.12, (1.0 - smoothstep(-0.2, 1.3, hr)) * 0.75);   // redsi okraj prechadza do farby oblohy
     sc *= clamp(uAmb.b * 1.7, 0.12, 1.0);                                        // v noci nech stena nesvieti
-    sc += vec3(0.7, 0.78, 1.0) * uFrFlash * (0.15 + 1.6 * smoothstep(0.42, 0.7, fbm(q * 0.6 + 3.0))) * smoothstep(0.0, 0.8, hr);   // blesk svieti v hniezde mrakov
+    if (uFrFlash > 0.001) sc += vec3(0.7, 0.78, 1.0) * uFrFlash * (0.12 + 0.7 * smoothstep(0.42, 0.7, fbm(q * 0.6 + 3.0))) * smoothstep(0.0, 0.8, hr);   // blesk svieti v hniezde mrakov
     float al2 = st + alfa * (1.0 - st);
     c = (c * alfa * (1.0 - st) + sc * st) / max(al2, 1e-4);
     alfa = al2;
