@@ -1,6 +1,6 @@
 # 🧭 STAV projektu Súostrovie
 *Nástenka. Vedie ju Veliteľ, robotníci ju upravujú na konci svojej práce. Pravidlá: `CLAUDE.md` → „Organizácia práce“.*
-*Naposledy upravené: 24. 12. 2026*
+*Naposledy upravené: 2. 1. 2027*
 
 ## 🧭 Kam písať
 Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ**. Robotníci bežia skryto pod ním.
@@ -8,7 +8,8 @@ Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ*
 ## ⚙️ Beží teraz (max 3)
 | Robotník | Čo robí | Vetva |
 |---|---|---|
-| – | Nič nebeží. | – |
+| Robotník A | Vzhľad: búrková stena bez ostrého okraja, tenšia pena na prúdoch (`pocasie.js`, `prudy.js`, `ocean.js`). Zadanie `D:/Hranie/zadanie-vzhlad.md` | worktree |
+| Robotník B | Vzhľad: strmé svahy, pec a tehly, strecha prístrešku pred kamerou, sudy pri vrakoch (`svet.js`, `funkcne.js`, `stavba.js`, `kamera.js`). To isté zadanie | worktree |
 
 ## 👉 Čaká na teba
 - **Vyskúšaj v hre (24. 12.):** súboj s Prastarým krokodílom s Klepetovým kyjom. Slepý hráč ho neporazil, ale hral na ťahy, takže či je boj férový, posúdiš len ty. Pozri aj noc na ostrove, či nie je zem príliš tmavá.
