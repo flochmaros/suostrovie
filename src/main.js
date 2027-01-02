@@ -829,7 +829,7 @@ function aktualizuj(dt) {
     else if (ohen) { /* napoveda uz je */ }
     else if (stojaca) napoveda = `<kbd>E</kbd> zobrať faklu (${Math.ceil(stojaca.trv)} s)`;
     else if (obs) napoveda = obs.text;
-    else if (predmet) napoveda = `<kbd>E</kbd> zdvihnúť: ${PREDMETY[predmet.userData.typ].meno}`;
+    else if (predmet) napoveda = `<kbd>E</kbd> ${predmet.userData.text ?? `zdvihnúť: ${PREDMETY[predmet.userData.typ].meno}`}`;
     else if (ulovok) napoveda = `<kbd>E</kbd> ${ulovok.text}`;
     else if (zber) napoveda = `<kbd>E</kbd> ${zber.text[0].toLowerCase()}${zber.text.slice(1)}`;
     else if (more) napoveda = `<kbd>E</kbd> ${more.text}`;

@@ -18,6 +18,9 @@ const KAMEN = mat(0x8c8a82, { roughness: 1 });
 const SAZE = mat(0x2b2623, { roughness: 1 });
 const LIST = mat(0x3f7f3c, { side: THREE.DoubleSide });
 const HLINA = mat(0xa5593a);
+// kamenna pec: tri odtiene kamena, zacadeny kamen a malta v skarach
+const PEC1 = mat(0x776b5a, { roughness: 1 }), PEC2 = mat(0x675a4a, { roughness: 1 }), PEC3 = mat(0x866f54, { roughness: 1 });
+const PEC_CADY = mat(0x433d37, { roughness: 1 }), MALTA = mat(0x4a433a, { roughness: 1 });
 const PLATNO = mat(0xd9c79a, { side: THREE.DoubleSide, roughness: 1 });
 const CERVENA = mat(0xa8402f);
 const VLAJKA = mat(0xb8442f, { side: THREE.DoubleSide, roughness: 1 });
@@ -78,6 +81,86 @@ function kamene(ax, az, bx, bz, riadky, y0, v, hr) {
     }
   }
   return out;
+}
+
+// ---------- kamenna pec ----------
+let sp = 23;                                   // vlastne nahodne cisla, aby sa nezmenili kamene ostatnych stavieb
+const rp = () => { sp = (sp * 16807) % 2147483647; return sp / 2147483647; };
+// obly nepravidelny kamen: kocka s mriezkou 2x2x2 (48 trojuholnikov), rohy zaoblene a kazdy bod trochu posunuty
+function kamenPece(w, h, d, x, y, z, ry = 0, rz = 0) {
+  const g = new THREE.BoxGeometry(1, 1, 1, 2, 2, 2), p = g.attributes.position;
+  const posun = new Map();                       // rovnaky bod na dvoch stenach = rovnaky posun (bez dier)
+  for (let i = 0; i < p.count; i++) {
+    const v = [p.getX(i), p.getY(i), p.getZ(i)], k = v.join();
+    if (!posun.has(k)) {
+      const oblo = [1, 0.97, 0.9, 0.77][v.filter(a => a !== 0).length];     // hrany a rohy viac dnu
+      posun.set(k, v.map(a => a * oblo * 1.04 + (rp() - 0.5) * 0.13));
+    }
+    p.setXYZ(i, ...posun.get(k));
+  }
+  return tr(g.scale(w, h, d), x, y, z, 0, ry, rz);
+}
+// kamenna pec: otvor je vpredu (-z), komin vzadu; rozmery ako povodne (kolizia a dym sa nemenia)
+function castiPece() {
+  const kam = [[], [], []], cady = [], malta = [];
+  const daj = (...a) => kam[Math.floor(rp() * 3)].push(kamenPece(...a));
+  const rad = (ax, az, bx, bz, y, v, hr) => {                // jeden rad kamenov od A po B s nahodnymi dlzkami
+    const dx = bx - ax, dz = bz - az, dlzka = Math.hypot(dx, dz), n = Math.max(1, Math.round(dlzka / 0.32));
+    const w = Array.from({ length: n }, () => 0.7 + rp() * 0.6), spolu = w.reduce((a, b) => a + b);
+    let t = 0;
+    for (const k of w) {
+      const s = k / spolu * dlzka, c = (t + s / 2) / dlzka;
+      daj(s - 0.012, v * (0.88 + rp() * 0.14), hr * (0.9 + rp() * 0.18), ax + dx * c, y + (rp() - 0.5) * 0.025, az + dz * c,
+        -Math.atan2(dz, dx) + (rp() - 0.5) * 0.12, (rp() - 0.5) * 0.09);
+      t += s;
+    }
+  };
+  const vysky = [0.25, 0.21, 0.23, 0.19, 0.22];
+  let y = 0;
+  for (const v of vysky) {
+    rad(-0.55, -0.64, -0.55, 0.62, y + v / 2, v, 0.25);
+    rad(0.55, -0.64, 0.55, 0.62, y + v / 2, v, 0.25);
+    rad(-0.43, 0.52, 0.43, 0.52, y + v / 2, v, 0.22);
+    y += v;
+  }
+  // predok: zarubne, klenba z klinov a kamene nad nou
+  for (const s of [-1, 1]) for (const [yy, h] of [[0.11, 0.22], [0.33, 0.2]]) daj(0.16, h, 0.22, s * 0.41, yy, -0.54, 0, (rp() - 0.5) * 0.08);
+  for (let i = 0; i < 7; i++) {
+    const a = PI * (i + 0.5) / 7, g = kamenPece(0.155, 0.17, 0.25, Math.cos(a) * 0.4, 0.42 + Math.sin(a) * 0.4, -0.545, 0, a - PI / 2);
+    (i > 1 && i < 5 ? cady : kam[i % 3]).push(g);
+  }
+  rad(-0.44, -0.54, -0.24, -0.54, 0.75, 0.17, 0.2);
+  rad(0.24, -0.54, 0.44, -0.54, 0.75, 0.17, 0.2);
+  cady.push(kamenPece(0.36, 0.17, 0.21, 0.03, 0.96, -0.535));
+  rad(-0.45, -0.54, -0.15, -0.54, 0.95, 0.2, 0.21);
+  rad(0.21, -0.54, 0.45, -0.54, 0.95, 0.2, 0.21);
+  rad(-0.44, -0.54, 0.44, -0.54, 1.07, 0.09, 0.2);
+  // vrchne platne
+  for (const [x, z, w, d] of [[-0.43, -0.34, 0.65, 0.68], [0.3, -0.36, 0.83, 0.66], [-0.28, 0.35, 0.9, 0.68], [0.48, 0.34, 0.6, 0.66]])
+    daj(w, 0.13, d, x, 1.165 + (rp() - 0.5) * 0.015, z, (rp() - 0.5) * 0.08);
+  // komin: striedavo previazane kamene, hore uzsi; posledne dva rady zacadene
+  for (let i = 0, yy = 1.23; i < 7; i++) {
+    const v = 0.19 + rp() * 0.035, a = 0.56 - i * 0.015, hr = 0.15, o = (i % 2 ? 1 : -1) * hr / 2;
+    for (const [x, z, ry] of [[o, -a / 2 + hr / 2, 0], [-o, a / 2 - hr / 2, 0], [-a / 2 + hr / 2, -o, PI / 2], [a / 2 - hr / 2, o, PI / 2]]) {
+      const g = kamenPece(a - hr - 0.005, v * 0.98, hr, x, yy + v / 2, 0.35 + z, ry + (rp() - 0.5) * 0.08);
+      (i > 5 ? cady : kam[Math.floor(rp() * 3)]).push(g);
+    }
+    yy += v;
+  }
+  for (const [x, z, w, d] of [[0, -0.23, 0.6, 0.16], [0, 0.23, 0.6, 0.16], [-0.23, 0, 0.16, 0.34], [0.23, 0, 0.16, 0.34]])
+    cady.push(kamenPece(w, 0.09, d, x, 2.72, 0.35 + z));
+  // malta za kamenmi (vidno ju len v skarach)
+  malta.push(B(0.17, 1.1, 1.12, -0.53, 0.55, -0.01), B(0.17, 1.1, 1.12, 0.53, 0.55, -0.01), B(0.9, 1.1, 0.14, 0, 0.55, 0.5),
+    B(1.3, 0.06, 1.2, 0, 1.11, 0), B(0.38, 1.46, 0.38, 0, 1.94, 0.35));
+  const celo = new THREE.Shape();                            // celo s klenutym otvorom
+  celo.moveTo(-0.5, 0); celo.lineTo(-0.34, 0); celo.lineTo(-0.34, 0.42); celo.absarc(0, 0.42, 0.34, PI, 0, true);
+  celo.lineTo(0.34, 0); celo.lineTo(0.5, 0); celo.lineTo(0.5, 1.12); celo.lineTo(-0.5, 1.12);
+  malta.push(new THREE.ExtrudeGeometry(celo, { depth: 0.12, bevelEnabled: false, curveSegments: 8 }).translate(0, 0, -0.57));
+  return [
+    [PEC1, kam[0]], [PEC2, kam[1]], [PEC3, kam[2]], [PEC_CADY, cady],
+    [MALTA, malta.map(g => g.index ? g.toNonIndexed() : g)],
+    [SAZE, [B(0.92, 0.06, 1.05, 0, 0.03, -0.02), B(0.88, 0.8, 0.02, 0, 0.43, 0.39), B(0.02, 0.8, 0.9, -0.405, 0.43, -0.02), B(0.02, 0.8, 0.9, 0.405, 0.43, -0.02), B(0.3, 0.02, 0.3, 0, 2.74, 0.35)]],
+  ];
 }
 
 // ---------- steny ----------
@@ -415,18 +498,7 @@ export const STAVBY = {
     popis: 'Ohnisko z kameňov s komínom.',
     prichyt: 'volne', polomer: 0.9,
     model: zloz([
-      [KAMEN, [
-        ...kamene(-0.55, -0.5, -0.55, 0.5, 4, 0.13, 0.26, 0.3),
-        ...kamene(0.55, -0.5, 0.55, 0.5, 4, 0.13, 0.26, 0.3),
-        ...kamene(-0.55, 0.5, 0.55, 0.5, 4, 0.13, 0.26, 0.3),
-        B(1.55, 0.16, 1.4, 0, 1.17, -0.02),
-        ...kamene(-0.3, 0.1, 0.3, 0.1, 5, 1.37, 0.25, 0.2),
-        ...kamene(-0.3, 0.6, 0.3, 0.6, 5, 1.37, 0.25, 0.2),
-        ...kamene(-0.3, 0.1, -0.3, 0.6, 5, 1.37, 0.25, 0.2),
-        ...kamene(0.3, 0.1, 0.3, 0.6, 5, 1.37, 0.25, 0.2),
-        B(0.8, 0.1, 0.8, 0, 2.7, 0.35),
-      ]],
-      [SAZE, [B(1.0, 0.06, 0.95, 0, 0.03, -0.02), B(0.4, 0.02, 0.4, 0, 2.66, 0.35)]],
+      ...castiPece(),
       [KMEN, [C(0.06, 0.06, 0.6, 6, -0.1, 0.1, -0.05, 0, 0.3, PI / 2), C(0.06, 0.06, 0.6, 6, 0.1, 0.1, 0.1, 0, -0.5, PI / 2)]],
       [UHLIK, [B(0.2, 0.06, 0.2, 0, 0.09, 0.05)]],
     ]),

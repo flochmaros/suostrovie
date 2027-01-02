@@ -215,6 +215,10 @@ export default {
     // zvalene polena ako lavicky pri ohnisku
     instancie(new T.CylinderGeometry(0.22, 0.24, 2.2, 7).rotateZ(Math.PI / 2), NAPLAV, [[OHEN[0] - 2.6, OHEN[1] + 0.4, 0.18, 1.7], [OHEN[0] + 0.6, OHEN[1] - 2.6, 0.18, 0.2]]);
 
-    return { objekty, kolizie };
+    // trocha koristi v sudoch a debnach: E pri nom, kazdy len raz
+    const nalezy = [...sudy.map(([x, z], i) => [x, z, ['vlakno', 'kokos', 'drevo'][i % 3], 'sud']),
+      ...bedny.filter((_, i) => i !== 1).map(([x, z], i) => [x, z, ['drevo', 'vlakno', 'kokos'][i % 3], 'debnu'])];
+
+    return { objekty, kolizie, nalezy };
   },
 };

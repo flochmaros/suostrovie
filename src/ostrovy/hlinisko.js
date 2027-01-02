@@ -120,7 +120,7 @@ export default {
       daj(mat, g, M.compose(new T.Vector3(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), new T.Vector3(s, s, s)));
     const rnd = P.rng(4711);
 
-    const TEHLA = P.mat(0xb4522e), TEHLA2 = P.mat(0x8c3c22), SUROVA = P.mat(0xcf9a68), HLINA = P.mat(0xc0703f),
+    const TEHLA = P.mat(0xb4522e), TEHLA2 = P.mat(0x8c3c22), HLINA = P.mat(0xc0703f),
       HLINA2 = P.mat(0x9a5432), DREVO = P.mat(0x7a5a38), DREVO2 = P.mat(0x5e4630), TMA = P.mat(0x1c1410),
       SLAMA = P.mat(0xb89a56, { side: T.DoubleSide }), ZERAV = P.mat(0xff7a2a, { emissive: 0xff4a10, emissiveIntensity: 1.2 });
     const kol = [];
@@ -144,7 +144,27 @@ export default {
     for (let i = 0; i < 6; i++) kus(TMA, new T.DodecahedronGeometry(0.12, 0), PEC[0] + 3.1 + rnd() * 0.8, gP + 0.05, PEC[1] - 0.6 + rnd() * 1.2, rnd(), rnd(), 0, 1);
 
     // ---------- kopy tehal ----------
-    const tehla = () => new T.BoxGeometry(0.42, 0.14, 0.2);
+    // kazda tehla je trochu ina: skosene/odbite rohy, dlzka a odtien (vlastne nahodne cisla, aby sa nic ine neposunulo)
+    const r2 = P.rng(9137), PALENA = P.mat(0xffffff, { vertexColors: true, flatShading: true });
+    const tehla = (farba) => {
+      const g = new T.BoxGeometry(0.42 * (0.92 + r2() * 0.11), 0.14 * (0.88 + r2() * 0.16), 0.2 * (0.9 + r2() * 0.14), 2, 1, 1);
+      const a = g.attributes.position, posun = new Map();
+      for (let i = 0; i < a.count; i++) {
+        const v = [a.getX(i), a.getY(i), a.getZ(i)], k = v.join();
+        if (!posun.has(k)) {
+          const odbity = r2() < 0.09 ? 0.045 : 0.012;
+          posun.set(k, v.map(c => c ? c - Math.sign(c) * r2() * odbity : (r2() - 0.5) * 0.012));
+        }
+        a.setXYZ(i, ...posun.get(k));
+      }
+      g.computeVertexNormals();
+      const f = new T.Color(farba).multiplyScalar(0.82 + r2() * 0.3);
+      f.offsetHSL((r2() - 0.5) * 0.025, (r2() - 0.5) * 0.12, 0);
+      const c = new Float32Array(a.count * 3);
+      for (let i = 0; i < a.count; i++) f.toArray(c, i * 3);
+      g.setAttribute('color', new T.BufferAttribute(c, 3));
+      return g;
+    };
     for (const [kx, kz] of KOPY) {
       const g = P.vyska(kx, kz), ry = rnd() * 3;
       const c = Math.cos(ry), s = Math.sin(ry);
@@ -155,14 +175,16 @@ export default {
           let u = (i - (n - 1) / 2) * 0.44, w = (j - 1) * 0.22;
           if (v % 2) [u, w] = [w * 2, u / 2];
           if (rnd() < 0.08) continue;                              // chybajuca tehla
-          kus(rnd() < 0.2 ? TEHLA2 : TEHLA, tehla(), kx + u * c + w * s, g + 0.07 + v * 0.145, kz - u * s + w * c, 0, ry + (v % 2) * Math.PI / 2 + (rnd() - 0.5) * 0.08, 0);
+          const farba = rnd() < 0.2 ? 0x8c3c22 : 0xab5232;
+          u += (r2() - 0.5) * 0.035; w += (r2() - 0.5) * 0.03;
+          kus(PALENA, tehla(farba), kx + u * c + w * s, g + 0.07 + v * 0.145, kz - u * s + w * c, 0, ry + (v % 2) * Math.PI / 2 + (rnd() - 0.5) * 0.08 + (r2() - 0.5) * 0.12, 0);
         }
       }
       kol.push([kx, kz, 1.3]);
       // rozsypane tehly okolo
       for (let i = 0; i < 5; i++) {
         const a = rnd() * 6.28, d = 1.4 + rnd() * 1.5;
-        kus(TEHLA, tehla(), kx + Math.cos(a) * d, P.vyska(kx + Math.cos(a) * d, kz + Math.sin(a) * d) + 0.06, kz + Math.sin(a) * d, (rnd() - 0.5) * 0.5, rnd() * 3, (rnd() - 0.5) * 0.4);
+        kus(PALENA, tehla(0xab5232), kx + Math.cos(a) * d, P.vyska(kx + Math.cos(a) * d, kz + Math.sin(a) * d) + 0.06, kz + Math.sin(a) * d, (rnd() - 0.5) * 0.5, rnd() * 3, (rnd() - 0.5) * 0.4);
       }
     }
 
@@ -187,7 +209,7 @@ export default {
     for (const y of [0.45, 1.15]) {
       kus(DREVO, new T.BoxGeometry(SX * 2 + 0.2, 0.06, SZ * 2 + 0.1), SUS[0], gS + y, SUS[1]);
       for (let i = 0; i < 9; i++) for (let j = 0; j < 3; j++)                      // surove tehly na policiach
-        kus(SUROVA, tehla(), SUS[0] - 1.9 + i * 0.47, gS + y + 0.1, SUS[1] - 0.55 + j * 0.55, 0, Math.PI / 2 + (rnd() - 0.5) * 0.1, 0);
+        kus(PALENA, tehla(0xc4946a), SUS[0] - 1.9 + i * 0.47 + (r2() - 0.5) * 0.05, gS + y + 0.1, SUS[1] - 0.55 + j * 0.55 + (r2() - 0.5) * 0.06, 0, Math.PI / 2 + (rnd() - 0.5) * 0.1 + (r2() - 0.5) * 0.15, 0);
     }
     // slamena strecha (sikma)
     kus(SLAMA, new T.BoxGeometry(SX * 2 + 0.9, 0.12, SZ * 2 + 1.0), SUS[0], gS + 2.35, SUS[1], -0.16);

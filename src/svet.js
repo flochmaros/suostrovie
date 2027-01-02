@@ -389,9 +389,9 @@ matTeren.defaultAttributeValues = { aDet: [0, 0, 0] };   // geometria bez aDet (
 matTeren.onBeforeCompile = sh => {
   sh.uniforms.uCas = uCas; sh.uniforms.uNoc = uNoc; sh.uniforms.uKaust = uKaust;
   sh.uniforms.uPriliv = uPriliv; sh.uniforms.uMokraZem = uMokraZem;
-  sh.vertexShader = 'varying vec3 vSvetP;\nattribute vec4 aPiesok;\nvarying vec4 vPiesok;\nattribute vec3 aDet;\nvarying vec3 vDet;\n' + sh.vertexShader.replace('#include <begin_vertex>',
-    '#include <begin_vertex>\nvSvetP = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvPiesok = aPiesok;\nvDet = aDet;');
-  sh.fragmentShader = 'uniform float uCas;\nuniform float uPriliv;\nuniform float uNoc;\nuniform float uKaust;\nuniform float uMokraZem;\nvarying vec3 vSvetP;\nvarying vec4 vPiesok;\nvarying vec3 vDet;\n' + KAUSTIKA + SUM_T + sh.fragmentShader
+  sh.vertexShader = 'varying vec3 vSvetN;\nvarying vec3 vSvetP;\nattribute vec4 aPiesok;\nvarying vec4 vPiesok;\nattribute vec3 aDet;\nvarying vec3 vDet;\n' + sh.vertexShader.replace('#include <begin_vertex>',
+    '#include <begin_vertex>\nvSvetN = mat3(modelMatrix) * objectNormal;\nvSvetP = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvPiesok = aPiesok;\nvDet = aDet;');
+  sh.fragmentShader = 'varying vec3 vSvetN;\nuniform float uCas;\nuniform float uPriliv;\nuniform float uNoc;\nuniform float uKaust;\nuniform float uMokraZem;\nvarying vec3 vSvetP;\nvarying vec4 vPiesok;\nvarying vec3 vDet;\n' + KAUSTIKA + SUM_T + sh.fragmentShader
     .replace('#include <color_fragment>', `#include <color_fragment>
       // prechod piesok -> trava: nie ostra ciara, ale trsy travy v piesku (sum v 2 velkostiach)
       float blizkoT = exp(-length(vViewPosition) / 16.0);        // zblizka jemne steblá, z dialky len mäkký prechod (bez blikania)
@@ -428,8 +428,40 @@ matTeren.onBeforeCompile = sh => {
         diffuseColor.rgb *= 1.0 + ((t1 - 0.5) * 0.4 + (t2 - 0.5) * 0.45) * vDet.z;
         diffuseColor.rgb *= mix(vec3(1.0), vec3(1.12, 1.02, 0.8), smoothstep(0.55, 0.8, t2) * vDet.z * 0.6);
       }
+      // strme svahy: skalne vrstvy podla vysky, zvisle pukliny a zrno z troch stran (xz samo by sa na stene rozmazalo)
+      vec3 sn = normalize(vSvetN);
+      float skH = 0.0, strmo = smoothstep(0.14, 0.34, 1.0 - abs(sn.y)) * smoothstep(1.5, 4.5, vSvetP.y);
+      if (strmo > 0.0) {
+        float bx = abs(sn.x) / (abs(sn.x) + abs(sn.z) + 1e-4);
+        float ux = vSvetP.z, uz = vSvetP.x, y = vSvetP.y;
+        float dial = length(vViewPosition);
+        // vrstvy: nerovne, mierne sklonene pasy roznej hrubky, miestami sa stracaju
+        float vlna = y + sumT(vSvetP.xz * 0.06) * 5.0 + sumT(vSvetP.xz * 0.23 + 3.0) * 1.3 + sumT(vec2(uz + ux, y * 0.4) * 0.6) * 0.9;
+        float pas = sumT(vec2(vlna * 0.55, 7.3)) * 0.65 + sumT(vec2(vlna * 1.7, 19.1)) * 0.35;
+        float hruby2 = sumT(vec2(uz + ux, y) * 0.45 + 23.0);
+        float skara = 1.0 - smoothstep(0.0, 0.11, abs(sumT(vec2(vlna * 0.8, 31.7)) - 0.5));          // tmava skara medzi vrstvami
+        skara *= smoothstep(0.42, 0.72, sumT(vSvetP.xz * 0.17 + 11.0)) * smoothstep(0.25, 0.65, hruby2);
+        float puk = mix(sumT(vec2(uz * 0.55, y * 0.11)), sumT(vec2(ux * 0.55 + 40.0, y * 0.11)), bx);
+        float hruby = mix(sumT(vec2(uz, y * 1.5) * 0.75), sumT(vec2(ux + 40.0, y * 1.5) * 0.75), bx);
+        float drobny = mix(sumT(vec2(uz, y) * 3.3), sumT(vec2(ux + 40.0, y) * 3.3), bx);
+        float blizko = 1.0 - smoothstep(25.0, 90.0, dial);                                              // jemne zrno len zblizka (bez blikania)
+        float vzor = (pas - 0.5) * 0.55 + (hruby - 0.5) * 0.35 + (puk - 0.5) * 0.25 + (drobny - 0.5) * 0.3 * blizko
+          - skara * 0.11 - (1.0 - smoothstep(0.0, 0.08, abs(puk - 0.5))) * 0.1;
+        float zel = smoothstep(0.0, 0.08, diffuseColor.g - diffuseColor.r);                             // travnaty svah: len jemne
+        float sila = strmo * (1.0 - 0.45 * zel);
+        diffuseColor.rgb *= 1.0 + vzor * sila * 0.75;
+        diffuseColor.rgb *= mix(vec3(1.0), vec3(1.1, 1.0, 0.88), (smoothstep(0.52, 0.7, pas) - 0.4) * sila * 0.8);   // teplejsie a chladnejsie vrstvy
+        skH = (pas * 0.5 + hruby * 0.45 + drobny * 0.12 * blizko + puk * 0.3) * sila * (1.0 - smoothstep(150.0, 400.0, dial));
+      }
       diffuseColor.rgb *= mix(vec3(1.0), vec3(0.84, 0.78, 0.66), (1.0 - smoothstep(-0.1, 1.0, nadVodou)) * smoothstep(-3.0, -0.4, nadVodou));   // mokry piesok: zlatobezovy, nie hnedy; do hlbky plynulo (nie rovna ciara na dne)
       diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(0.6, 0.5, 0.38), vec3(0.74, 0.8, 0.68), zelen), uMokraZem * smoothstep(-0.2, 0.4, nadVodou));   // dazd: zem stmavne do teplej hnedej`)
+    .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      {   // reliéf skaly: naklon normaly podla skH (ako bumpmap)
+        vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), r1 = cross(py, normal), r2 = cross(normal, px);
+        float det = dot(px, r1) * faceDirection;
+        vec3 grad = sign(det) * (dFdx(skH) * r1 + dFdy(skH) * r2) * 0.4;
+        normal = normalize(abs(det) * normal - grad);
+      }`)
     .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.62, uMokraZem);')
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       float hl = uPriliv - vSvetP.y;
@@ -701,6 +733,15 @@ function postavPamiatky(o, skupina, uzly) {
     g.add(obj);
   }
   skupina.add(g);
+  // nalezy: neviditelny bod v sude / debne, zbiera sa ako predmet zo zeme (raz, ulozi sa v `zobrate`)
+  (v.nalezy || []).forEach(([lx, lz, typ, co], i) => {
+    const id = `${o.bx},${o.bz},n${i}`;
+    if (zobrate.has(id)) return;
+    const m = new THREE.Object3D();
+    m.position.set(o.x + lx, vyskaOstrova(o, o.x + lx, o.z + lz), o.z + lz);
+    m.userData = { id, typ, text: `prehľadať ${co}` };
+    skupina.add(m);
+  });
   for (const [lx, lz, r, navyse] of v.kolizie || [])
     uzly.push({ id: `${o.bx},${o.bz},k${uzly.length}`, typ: 'pamiatka', x: o.x + lx, y: 0, z: o.z + lz, rKolizia: r, rZasah: 0, zniceny: false, casti: [], ...navyse });
 }

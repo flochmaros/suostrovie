@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { mys } from './vstup.js';
 import { vyskaTerenu } from './svet.js';
-import { vzdialenostKStavbe } from './stavba.js';
+import { vzdialenostKStavbe, spriehladniStrechy } from './stavba.js';
 import { vzdialenostKZbrojnici } from './dielna_zbrojnica.js';
 import { vyskaVody } from './ocean.js';
 import { vzdialenostKJaskyni } from './horor_zona.js';
@@ -73,6 +73,7 @@ export function vytvorKameru(kamera) {
       const min = vyskaVody(kamera.position.x, kamera.position.z, t) + 0.35;
       if (kamera.position.y < min) kamera.position.y = min;
     }
+    spriehladniStrechy(CIEL, kamera);
     // pohlad: bezne na hraca; pri miereni v smere yaw/pitch (zameriavac v strede obrazovky)
     POHLAD.set(Math.sin(k.yaw) * Math.cos(k.pitch), Math.sin(k.pitch), Math.cos(k.yaw) * Math.cos(k.pitch)).multiplyScalar(-10).add(kamera.position);
     kamera.lookAt(CIEL.lerp(POHLAD, m));

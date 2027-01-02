@@ -3,6 +3,7 @@
 // Stav kazdej stavby je v d.st (uklada sa spolu so stavbami v stavba.js).
 import { UI } from './ikony.js';
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { diely } from './stavba.js';
 import { PREDMETY } from './obsah/predmety.js';
 import { PECENIE, SUSENIE } from './obsah/jedlo.js';
@@ -68,13 +69,15 @@ export const pecHori = d => d.typ === 'kamenna_pec' && d.st?.p > 0;
 // hladina vody v zberaci a ziara v peci
 const MAT_VODA = new THREE.MeshStandardMaterial({ color: 0x3f8fb0, roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.85 });
 const MAT_ZAR = new THREE.MeshBasicMaterial({ color: 0xff7a20 });
+const GEO_PAHREBA = mergeGeometries([[-0.2, -0.05, 0.12], [0.04, -0.14, 0.15], [0.22, 0.05, 0.11], [-0.06, 0.12, 0.13], [0.15, -0.22, 0.08], [-0.22, -0.24, 0.07]]
+  .map(([x, z, r]) => new THREE.DodecahedronGeometry(r, 0).scale(1, 0.45, 1).translate(x, 0, z)));
 function vizual(d) {
   if (!d.model) return;
   if (!d.viz) {
     d.viz = d.typ === 'zberac_vody'
       ? new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.29, 0.02, 12), MAT_VODA)
-      : new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.12, 0.6), MAT_ZAR);
-    if (d.typ === 'kamenna_pec') d.viz.position.set(0, 0.12, 0);
+      : new THREE.Mesh(GEO_PAHREBA, MAT_ZAR);
+    if (d.typ === 'kamenna_pec') d.viz.position.set(0, 0.08, 0);
     d.model.add(d.viz);
   }
   if (d.typ === 'zberac_vody') { d.viz.visible = d.st.v > 0.05; d.viz.position.y = 0.05 + 0.62 * d.st.v / VODA_MAX; }
