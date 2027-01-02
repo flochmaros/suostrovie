@@ -331,11 +331,19 @@ export function stavStanice(typ, poz) {
   return pri;
 }
 
+// vlastna strecha pri hracovi kamere nezavadzia: lucom sa preskakuje a pri pohlade zhora spriehladnie (ako lodenica)
+const PRIEHLADNA = SLAMA.clone(); PRIEHLADNA.transparent = true; PRIEHLADNA.opacity = 0.16; PRIEHLADNA.depthWrite = false;
+const strechaPri = (d, p) => d.typ === 'strecha' && Math.hypot(d.x - p.x, d.z - p.z) < 5 && p.y < d.y + M + 0.3;   // p = hlava hraca (nie ked stoji na streche)
+export function spriehladniStrechy(hlava, kamera) {
+  for (const d of diely) if (d.typ === 'strecha' && d.model)
+    d.model.children[0].material = strechaPri(d, hlava) && kamera.position.y > d.y + M ? PRIEHLADNA : SLAMA;
+}
+
 // kamera: vzdialenost od bodu po prvu stavbu v smere (alebo max) – raycast na modely stavieb
 // 2 luce nad sebou: medzi gulatymi kmenmi steny su tenke medzery, jeden luc by nimi presiel
 const RAY = new THREE.Raycaster(), OD = new THREE.Vector3();
 export function vzdialenostKStavbe(od, smer, max) {
-  const blizke = diely.filter(d => d.model && Math.hypot(d.x - od.x, d.z - od.z) < max + 4).map(d => d.model);
+  const blizke = diely.filter(d => d.model && !strechaPri(d, od) && Math.hypot(d.x - od.x, d.z - od.z) < max + 4).map(d => d.model);
   let v = max;
   for (const dy of blizke.length ? [0, 0.2] : []) {
     RAY.set(OD.copy(od).setY(od.y + dy), smer); RAY.far = v;
