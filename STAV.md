@@ -9,7 +9,6 @@ Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ*
 | Robotník | Čo robí | Vetva |
 |---|---|---|
 | Robotník A | Vzhľad: búrková stena bez ostrého okraja, tenšia pena na prúdoch (`pocasie.js`, `prudy.js`, `ocean.js`). Zadanie `D:/Hranie/zadanie-vzhlad.md` | worktree |
-| Robotník B | Vzhľad: strmé svahy, pec a tehly, strecha prístrešku pred kamerou, sudy pri vrakoch (`svet.js`, `funkcne.js`, `stavba.js`, `kamera.js`). To isté zadanie | worktree |
 
 ## 👉 Čaká na teba
 - **Vyskúšaj v hre (24. 12.):** súboj s Prastarým krokodílom s Klepetovým kyjom. Slepý hráč ho neporazil, ale hral na ťahy, takže či je boj férový, posúdiš len ty. Pozri aj noc na ostrove, či nie je zem príliš tmavá.
@@ -36,7 +35,7 @@ Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ*
 2. **Infiltrácia vlna 4:** F je hotová (zlúčená 17. 12.)
 3. ~~Infiltrácia vlna 5: G · Prehratie celého oblúka~~ hotové 23. 12. (spolu s dohrávaním)
 4. Neskôr: H · Priateľský prístav (osada po víťazstve)
-5. **Zo slepého hrania ostalo:** hladké strmé svahy · hranatá pec a tehly · strecha prístrešku zakrýva kameru · sudy bez obsahu.
+5. **Zo slepého hrania ostalo:** sudy na ostrovoch pásma 4 bez obsahu · veľká stará tehlová pec na Hlinisku je stále jednoduchá.
 6. **Osada – drobnosti** (jeden robotník, po nábytku): sieť pirátov hlási 67 zlých hrán (`hra.pirati().siet()`) · nikto nevyskúšal paľbu z fortu na loď · kamenné cesty z diaľky miznú. Odovzdania O/A–E sú v shared notes session Piráti 2.0.
 
 ## 💤 Odložené (nezlúčené staré vetvy, nič sa nestratilo)
@@ -45,6 +44,7 @@ Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ*
 - `claude/zbrojnica-sklad-aac28c` (1. 12.): starší pokus o Zbrojnicu (zrejme nahradený tým, čo je v main)
 
 ## ✅ Hotové posledné dni
+- **2. 1. Vzhľad ostrovov a stavieb:** skalné svahy, kamenná pec, tehly, priehľadná strecha prístrešku, korisť v sudoch pri vraku na Domove. Sudy na iných ostrovoch ešte nič nedávajú.
 - **26. 12. Grafika z videa o three.js:** lúče slnka, presvitanie listov a plachiet, žiariace lampáše v osade (nízka kvalita bez lúčov a presvitu, bez merateľného spomalenia). Kaustiky a lom vody už boli. Vynechané: ambient occlusion a veci, ktoré zadanie zakázalo. Pozrieť v hre: domovská pláž o 17:00 smerom na západ.
 - 24. 12.: Udalosti na plavbe, záver príbehu v Hmle, varovanie pred pásmom, krokodíl obchádza domy, svetlejšia noc, lacnejší druhý maják, listová výstroj od začiatku
 - 24. 12.: **Slepé hranie, 2 kolá.** V 2. kole 12 reportov, hráč prišiel po krokodíla pri 2. majáku. Opravy: loď v piesku, prúdy, pena, noc, úlohy, súboj so strážcom. Reporty `D:/Hranie/report-2-*.md`, podrobne `dennik/2026-12-24.md`

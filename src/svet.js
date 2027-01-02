@@ -460,7 +460,7 @@ matTeren.onBeforeCompile = sh => {
         vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), r1 = cross(py, normal), r2 = cross(normal, px);
         float det = dot(px, r1) * faceDirection;
         vec3 grad = sign(det) * (dFdx(skH) * r1 + dFdy(skH) * r2) * 0.4;
-        normal = normalize(abs(det) * normal - grad);
+        if (strmo > 0.0 && abs(det) > 0.0) normal = normalize(abs(det) * normal - grad);
       }`)
     .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.62, uMokraZem);')
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
