@@ -8,7 +8,7 @@ Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ*
 ## ⚙️ Beží teraz (max 3)
 | Robotník | Čo robí | Vetva |
 |---|---|---|
-| Robotník A | Vzhľad: búrková stena bez ostrého okraja, tenšia pena na prúdoch (`pocasie.js`, `prudy.js`, `ocean.js`). Zadanie `D:/Hranie/zadanie-vzhlad.md` | worktree |
+| – | Nič nebeží. | – |
 
 ## 👉 Čaká na teba
 - **Vyskúšaj v hre (24. 12.):** súboj s Prastarým krokodílom s Klepetovým kyjom. Slepý hráč ho neporazil, ale hral na ťahy, takže či je boj férový, posúdiš len ty. Pozri aj noc na ostrove, či nie je zem príliš tmavá.
@@ -29,7 +29,7 @@ Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ*
 - **Vyskúšaj v hre:** novú oblohu (hviezdy, večernica, tieň Zeme, mesiac podľa fázy, červánky). Zlúčené 16. 12.
 
 ## 📋 Ďalej v pláne (Veliteľ spúšťa po jednom, max 3 naraz)
-0. **Vzhľad, čo ostal z dohrávania.** Už vidno na záberoch: zvislý šev v búrkovej stene na západe (`pocasie.js`, `atan` v oblakoch) · pruhy peny na prúde sú veľmi široké s ostrými hranami · vnútra domov v Čiernom zube sú bledé a ploché · osada má najmenej FPS (34 v paneli).
+0. **Vzhľad, čo ostal z dohrávania:** vnútra domov v Čiernom zube sú bledé a ploché · osada má najmenej FPS (34 v paneli).
    Neoverené po vlne 3: výstrel z dela do člna, streľba posádky a mokrý prach v boji (E).
 1. **Infiltrácia vlna 3** (po C): D a E sú hotové (zlúčené 17. 12.), vlna 3 uzavretá.
 2. **Infiltrácia vlna 4:** F je hotová (zlúčená 17. 12.)
@@ -44,6 +44,7 @@ Všetky nápady, chyby a požiadavky píš do pripnutej session **🧭 Veliteľ*
 - `claude/zbrojnica-sklad-aac28c` (1. 12.): starší pokus o Zbrojnicu (zrejme nahradený tým, čo je v main)
 
 ## ✅ Hotové posledné dni
+- **2. 1. Vzhľad mora a oblohy:** oblačná búrková stena, pri príchode búrky sa zatiahne celá obloha, jemnejšia pena na prúdoch.
 - **2. 1. Vzhľad ostrovov a stavieb:** skalné svahy, kamenná pec, tehly, priehľadná strecha prístrešku, korisť v sudoch pri vraku na Domove. Sudy na iných ostrovoch ešte nič nedávajú.
 - **26. 12. Grafika z videa o three.js:** lúče slnka, presvitanie listov a plachiet, žiariace lampáše v osade (nízka kvalita bez lúčov a presvitu, bez merateľného spomalenia). Kaustiky a lom vody už boli. Vynechané: ambient occlusion a veci, ktoré zadanie zakázalo. Pozrieť v hre: domovská pláž o 17:00 smerom na západ.
 - 24. 12.: Udalosti na plavbe, záver príbehu v Hmle, varovanie pred pásmom, krokodíl obchádza domy, svetlejšia noc, lacnejší druhý maják, listová výstroj od začiatku
