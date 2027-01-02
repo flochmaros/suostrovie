@@ -269,7 +269,7 @@ float pruhySmer(vec2 q, float i, float blizko) {
   float u = i * 0.39269908;
   vec2 d = vec2(cos(u), sin(u));
   vec2 c = vec2(dot(q, d), dot(q, vec2(-d.y, d.x))) + i * 37.0;
-  return mix(sumP(vec2(c.x / 70.0, c.y / 7.0)), sumP(vec2(c.x / 15.0, c.y / 1.5)) * 0.65 + sumP(vec2(c.x / 5.0, c.y / 0.6)) * 0.35, blizko);
+  return mix(sumP(vec2(c.x / 34.0, c.y / 3.2)) * 0.7 + sumP(vec2(c.x / 11.0, c.y / 1.9)) * 0.3, sumP(vec2(c.x / 15.0, c.y / 1.5)) * 0.65 + sumP(vec2(c.x / 5.0, c.y / 0.6)) * 0.35, blizko);
 }
 float pruhyPrudu(vec2 q, vec2 dir, float blizko) {
   float a = atan(dir.y, dir.x) / 0.39269908, i = floor(a), w = smoothstep(0.3, 0.7, a - i);
@@ -368,7 +368,10 @@ void main() {
     float pruh = smoothstep(0.52, 0.8, prN);
     // pruh je potrhany na chumace a nitky (bez toho vyzera zblizka ako luc svetla na vode)
     float trh = (texture2D(uVlnky, q0 / 11.0).r * 0.55 + texture2D(uVlnky, q0 / 2.7).g * 0.45) * w0 + (texture2D(uVlnky, q1 / 11.0 + 0.2).r * 0.55 + texture2D(uVlnky, q1 / 2.7 + 0.2).g * 0.45) * w1;
-    pruh *= mix(smoothstep(0.44, 0.62, trh), 0.45, smoothstep(40.0, 160.0, dist));
+    pruh *= mix(smoothstep(0.44, 0.62, trh), 0.6, smoothstep(40.0, 160.0, dist));
+    // hrubsi sum ho aj v dialke rozbije na kratke chumace s makkymi koncami (bez suvislych pasov)
+    float kus = sumP(q0 / 4.5) * w0 + sumP(q1 / 4.5 + 31.0) * w1;
+    pruh *= mix(smoothstep(0.36, 0.68, kus) * 1.25, 0.55, smoothstep(220.0, 450.0, dist));
     // vlnky zo textury sa posuvaju s vodou
     vec3 m0 = texture2D(uVlnky, (p - fv * f0 * PT) / 8.0).xzy * 2.0 - 1.0;
     vec3 m1 = texture2D(uVlnky, (p - fv * f1 * PT) / 8.0 + 0.37).xzy * 2.0 - 1.0;
@@ -376,8 +379,8 @@ void main() {
     float pSs = smoothstep(0.03, 0.35, pS);
     N = normalize(N + vec3(mm.x, 0.0, mm.z) * 0.35 * pSs * exp(-dist / 400.0) + vec3(per.x, 0.0, per.y) * (prN - 0.5) * 0.5 * pSs);
     prudPruh = pruh * pSs;
-    float strih = smoothstep(0.5, 0.72, pd.a) * smoothstep(1.0, 0.8, pd.a);
-    prudPena = strih * smoothstep(0.03, 0.2, pS) * (0.12 + 0.85 * pruh) * (0.5 + 0.5 * pSs) + pruh * pSs * 0.2 * blizko;
+    float strih = smoothstep(0.58, 0.76, pd.a) * smoothstep(0.98, 0.76, pd.a);
+    prudPena = strih * smoothstep(0.03, 0.2, pS) * (0.08 + 0.95 * pruh) * (0.5 + 0.5 * pSs) + pruh * pSs * 0.24 * blizko;
   }
   float pena1 = texture2D(uVlnky, p / 3.1 + uCas * vec2(0.03, -0.02)).r;
   float pena2 = texture2D(uVlnky, p / 9.0 - uCas * vec2(0.01, 0.025)).g;
@@ -434,7 +437,7 @@ void main() {
   if (pS > 0.02) {                       // prud: mierne zeleno-tyrkysovy odtien + svetlejsie pruhy
     float pSs = smoothstep(0.03, 0.5, pS);
     farba = mix(farba, farba * vec3(0.84, 1.0, 1.05) + vec3(0.0, 0.025, 0.03) * uSvetlo, 0.6 * pSs);
-    farba += vec3(0.06, 0.16, 0.16) * prudPruh * uSvetlo;
+    farba += vec3(0.07, 0.19, 0.18) * prudPruh * uSvetlo;
   }
   pena += prudPena;
   // brazda: prevzdusnena voda je svetlejsia (tyrkysova), pena sa trha podla textury
