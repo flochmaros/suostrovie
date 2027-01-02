@@ -376,13 +376,13 @@ function menoPrudu(c, p, X, Z, a, b, n) {
 // ---------- vzhlad: pruhy peny, vlnky, plavajuce riasy a drevo (len okolo hraca) ----------
 const R_VIS = 120;
 let scena = null, pruhy = null, drevo = null, riasy = null, ladLinie = null;
-const N_PRUHOV = 260, N_PLAV = 22;
+const N_PRUHOV = 340, N_PLAV = 22;
 const pr = { x: new Float32Array(N_PRUHOV), z: new Float32Array(N_PRUHOV), vek: new Float32Array(N_PRUHOV).fill(1e9), zivot: new Float32Array(N_PRUHOV), L: new Float32Array(N_PRUHOV), W: new Float32Array(N_PRUHOV), a: new Float32Array(N_PRUHOV) };
 const pl = [];                                                        // plavajuce veci: { x, z, rot, typ, zije }
 const _m = new THREE.Matrix4(), _col = new THREE.Color(), _o = new THREE.Object3D();
 const _v = { vx: 0, vz: 0, sila: 0, id: null };
 
-function textura() {                       // potrhany pruh peny: niekolko tenkych vlakien, konce sa stratia
+function textura() {                       // potrhany pruh peny: tenke prerusovane vlakna, okraje aj konce sa rozplynu
   const W = 256, H = 32, c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d'), id = g.createImageData(W, H);
   const hh = (i, j) => { const q = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return q - Math.floor(q); };
@@ -390,10 +390,11 @@ function textura() {                       // potrhany pruh peny: niekolko tenky
   const sum = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = sm(x - i), v = sm(y - j); return (hh(i, j) * (1 - u) + hh(i + 1, j) * u) * (1 - v) + (hh(i, j + 1) * (1 - u) + hh(i + 1, j + 1) * u) * v; };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const a = x / W, b = Math.abs(y / H * 2 - 1 + 0.35 * (sum(x / 45, 3) - 0.5));
-    const obal = Math.pow(Math.sin(Math.PI * a), 0.8) * Math.max(0, 1 - b * b * 1.3);
+    const obal = Math.pow(Math.sin(Math.PI * a), 1.3) * Math.pow(Math.max(0, 1 - b * b), 2);
     const n = sum(x / 34, y / 4) * 0.6 + sum(x / 11, y / 2.2 + 9) * 0.4;
     const k = (y * W + x) * 4; id.data[k] = id.data[k + 1] = id.data[k + 2] = 255;
-    id.data[k + 3] = Math.round(255 * Math.min(1, Math.max(0, (n - 0.42) * 3.2)) * obal * 0.75);
+    const diery = sm(Math.min(1, Math.max(0, (sum(x / 17, y / 7 + 21) - 0.3) * 2.6)));   // pruh sa trha na chumace
+    id.data[k + 3] = Math.round(255 * Math.min(1, Math.max(0, (n - 0.42) * 3.2)) * obal * diery * 0.9);
   }
   g.putImageData(id, 0, 0);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
@@ -434,7 +435,7 @@ function aktualizujVizual(dt, cas, sx, sz) {
       pr.vek[i] = 1e9; pr.a[i] = 0;
       const u = Math.random() * 6.283, d = 8 + Math.random() * (R_VIS - 8), x = sx + Math.cos(u) * d, z = sz + Math.sin(u) * d, v = prudNa(x, z, _v);
       if (v.sila > 0.08 && Math.random() < 0.15 + v.sila) {
-        pr.x[i] = x; pr.z[i] = z; pr.vek[i] = 0; pr.zivot[i] = 1.8 + Math.random() * 2.2; pr.L[i] = 6 + Math.random() * (6 + 20 * v.sila) * (1 + v.sila); pr.W[i] = 0.9 + Math.random() * 1.7;
+        pr.x[i] = x; pr.z[i] = z; pr.vek[i] = 0; pr.zivot[i] = 1.8 + Math.random() * 2.2; pr.L[i] = 4 + Math.random() * (4 + 9 * v.sila) * (1 + v.sila); pr.W[i] = 0.7 + Math.random() * 1.1;
       }
     }
     if (pr.vek[i] < 1e8) {
@@ -444,7 +445,7 @@ function aktualizujVizual(dt, cas, sx, sz) {
       const y1 = vyskaVody(pr.x[i] - c * L * 0.35, pr.z[i] + s * L * 0.35, cas), y2 = vyskaVody(pr.x[i] + c * L * 0.35, pr.z[i] - s * L * 0.35, cas), y = (y1 + y2) / 2 + 0.07;
       _m.set(L * c, 0, W * s, pr.x[i], (y2 - y1) / 0.7, 1, 0, y, -L * s, 0, W * c, pr.z[i], 0, 0, 0, 1);
       pruhy.setMatrixAt(i, _m);
-      const dl = Math.hypot(pr.x[i] - sx, pr.z[i] - sz), a = pr.a[i] * 1.1 * den * (1 - 0.65 * burkaVlny.k) * Math.min(1, Math.max(0.15, (dl - 6) / 16));   // tesne pri hracovi a v burke slabsie: tam kresli prud sama voda _col.setRGB(a, a, a); pruhy.setColorAt(i, _col);
+      const dl = Math.hypot(pr.x[i] - sx, pr.z[i] - sz), a = pr.a[i] * 1.7 * den * (1 - 0.65 * burkaVlny.k) * Math.min(1, Math.max(0.15, (dl - 6) / 16));   // tesne pri hracovi a v burke slabsie: tam kresli prud sama voda _col.setRGB(a, a, a); pruhy.setColorAt(i, _col);
     } else { _m.makeScale(0, 0, 0); pruhy.setMatrixAt(i, _m); }
   }
   pruhy.instanceMatrix.needsUpdate = true; pruhy.instanceColor.needsUpdate = true;
